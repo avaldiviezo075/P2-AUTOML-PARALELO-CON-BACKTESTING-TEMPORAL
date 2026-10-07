@@ -1,0 +1,26 @@
+# CatBoost logs (generados automaticamente en la raiz al entrenar)
+catboost_info/
+
+# Artefactos de corridas: excluir contenido pero permitir incluir corridas especificas
+data/output/*
+!data/output/.gitkeep
+!data/output/2026-10-07_17-12-39/
+!data/output/2026-10-07_21-40-26/
+
+# PKL grandes (knn_ponderado ~95.5 MB, sobre la recomendacion de 50 MB de GitHub)
+data/output/2026-10-07_17-12-39/knn_ponderado_model.pkl
+data/output/2026-10-07_21-40-26/knn_ponderado_model.pkl
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.env
+venv/
+.venv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Datos (descargar del Drive del curso)
+data/input/*.csv

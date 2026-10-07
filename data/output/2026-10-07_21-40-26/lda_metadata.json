@@ -1,0 +1,32 @@
+{
+    "ml_name": "lda",
+    "performance": {
+        "auc_train": 0.8348,
+        "auc_test": 0.8289,
+        "decay_percent": 0.7013,
+        "training_time_segs": 1.1945
+    },
+    "hyperparameters": {
+        "covariance_estimator": null,
+        "n_components": null,
+        "priors": null,
+        "shrinkage": null,
+        "solver": "svd",
+        "store_covariance": false,
+        "tol": 0.0001
+    },
+    "library_versions": {
+        "scikit-learn": "1.9.0",
+        "numpy": "1.26.4",
+        "pandas": "2.2.3"
+    },
+    "timestamp": "2026-10-07 21:43:22",
+    "parallelism": {
+        "backend": "loky",
+        "n_workers": 24,
+        "t_sequential_s": 41.22,
+        "t_parallel_s": 10.02,
+        "speed_up": 4.12,
+        "compute_device": "gpu"
+    }
+}

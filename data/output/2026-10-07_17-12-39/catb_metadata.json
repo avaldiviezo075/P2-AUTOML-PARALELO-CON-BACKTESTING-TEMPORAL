@@ -1,0 +1,20 @@
+{
+    "ml_name": "catb",
+    "performance": {
+        "auc_train": 0.9229,
+        "auc_test": 0.8457,
+        "decay_percent": 8.3651,
+        "training_time_segs": 8.4716
+    },
+    "hyperparameters": {
+        "verbose": 0,
+        "random_state": 42
+    },
+    "library_versions": {
+        "scikit-learn": "1.9.0",
+        "numpy": "1.26.4",
+        "pandas": "2.2.3",
+        "catboost": "1.2.10"
+    },
+    "timestamp": "2026-10-07 17:12:39 UTC"
+}

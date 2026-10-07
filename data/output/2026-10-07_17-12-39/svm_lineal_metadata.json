@@ -1,0 +1,29 @@
+{
+    "ml_name": "svm_lineal",
+    "performance": {
+        "auc_train": 0.8394,
+        "auc_test": 0.8324,
+        "decay_percent": 0.8422,
+        "training_time_segs": 2.8177
+    },
+    "hyperparameters": {
+        "C": 1.0,
+        "class_weight": null,
+        "dual": "auto",
+        "fit_intercept": true,
+        "intercept_scaling": 1,
+        "loss": "squared_hinge",
+        "max_iter": 5000,
+        "multi_class": "ovr",
+        "penalty": "l2",
+        "random_state": 42,
+        "tol": 0.0001,
+        "verbose": 0
+    },
+    "library_versions": {
+        "scikit-learn": "1.9.0",
+        "numpy": "1.26.4",
+        "pandas": "2.2.3"
+    },
+    "timestamp": "2026-10-07 17:12:39 UTC"
+}

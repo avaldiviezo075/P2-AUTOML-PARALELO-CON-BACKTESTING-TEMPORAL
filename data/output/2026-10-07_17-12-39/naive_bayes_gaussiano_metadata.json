@@ -1,0 +1,19 @@
+{
+    "ml_name": "naive_bayes_gaussiano",
+    "performance": {
+        "auc_train": 0.8041,
+        "auc_test": 0.8028,
+        "decay_percent": 0.168,
+        "training_time_segs": 0.1378
+    },
+    "hyperparameters": {
+        "priors": null,
+        "var_smoothing": 1e-09
+    },
+    "library_versions": {
+        "scikit-learn": "1.9.0",
+        "numpy": "1.26.4",
+        "pandas": "2.2.3"
+    },
+    "timestamp": "2026-10-07 17:12:39 UTC"
+}

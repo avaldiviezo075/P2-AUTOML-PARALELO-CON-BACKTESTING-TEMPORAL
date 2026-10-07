@@ -1,0 +1,79 @@
+# =============================================================================
+# CONFIGURACION DEL SISTEMA AutoML - Venta Financiera
+# =============================================================================
+# Toda la configuracion del pipeline (rutas, semilla, umbrales y parametros
+# de entrenamiento) se centraliza en este archivo. El codigo fuente NO debe
+# contener valores fijos de negocio; solo lee lo que aqui se declara.
+
+# --- Rutas --------------------------------------------------------------------
+# input_dir: directorio o ruta a archivo CSV de entrenamiento. El sistema
+#   acepta (a) un archivo unico (data/input/train.csv) o (b) un directorio
+#   con multiples particiones .csv que se concatenan automaticamente.
+# output_dir: directorio base donde se crea una subcarpeta con timestamp
+#   por cada corrida de entrenamiento.
+input_dir: "data/input"
+output_dir: "data/output"
+
+# --- Reproducibilidad ---------------------------------------------------------
+# random_seed: semilla fija aplicada al split y a todos los modelos.
+random_seed: 42
+
+# --- Particion de datos -------------------------------------------------------
+# test_size: fraccion reservada para test (split estratificado por target).
+test_size: 0.30
+
+# --- Criterios de seleccion del modelo campeon (GetBestModel) -----------------
+# max_decay_percent: decaimiento maximo permitido entre AUC train y AUC test.
+#   decay = (auc_train - auc_test) / auc_train * 100
+# min_auc_test: AUC minimo en test para que un modelo sea elegible.
+max_decay_percent: 10.0
+min_auc_test: 0.55
+
+# --- Columnas del dataset -----------------------------------------------------
+# columnas_id: columnas identificadoras o exogenas que NO son features.
+#   Se excluyen antes de entrenar (fuga de informacion / no predictivas).
+columnas_id:
+  - "partition"
+  - "tip_doc"
+  - "key_value"
+  - "codunicocli"
+  - "prob_value_contact"
+  - "fch_creacion"
+  - "p_fecinformacion"
+
+# columnas_categoricas: variables a codificar con LabelEncoder.
+columnas_categoricas:
+  - "grp_campecs06m"
+  - "ent_1erlntcrallsfm01"
+
+# columna_objetivo: variable binaria a predecir.
+columna_objetivo: "target"
+
+# --- Muestreo estratificado (opcional) ----------------------------------------
+# sample_fraction: fraccion del dataset a usar. 1.0 = usar todo. Valores
+#   menores aceleran la corrida manteniendo la proporcion del target.
+sample_fraction: 0.10
+
+# --- Paralelismo --------------------------------------------------------------
+# parallel: true activa parallelism.py; false = modo secuencial (P1).
+# n_jobs: numero de workers (-1 = todos los nucleos disponibles).
+# use_gpu: auto detecta GPU; true fuerza GPU; false fuerza CPU.
+parallel: true
+n_jobs: -1
+use_gpu: auto
+
+# --- Backtesting temporal -----------------------------------------------------
+# backtest_train_cutoff: numero de particiones usadas para entrenar el modelo
+#   de backtesting (p1 a p_n). Las particiones restantes son las olas.
+# drift_alert_threshold: caida maxima de AUC (pp) antes de emitir alerta.
+backtest_train_cutoff: 6
+drift_alert_threshold: 5.0
+
+# --- HPO (Optimizacion de Hiperparametros) ------------------------------------
+# Modelos a optimizar con RandomizedSearchCV.
+# Los espacios de busqueda se definen en config/hpo_spaces.yaml.
+hpo:
+  strategy: random_search
+  n_iter: 20
+  cv_folds: 3
+  modelos: ["xgb", "lgbm", "arbol_decision"]

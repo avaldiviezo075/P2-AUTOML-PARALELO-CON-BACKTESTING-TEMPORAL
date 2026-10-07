@@ -1,0 +1,30 @@
+{
+    "ml_name": "arbol_decision",
+    "performance": {
+        "auc_train": 0.8316,
+        "auc_test": 0.7983,
+        "decay_percent": 4.0044,
+        "training_time_segs": 2.0216
+    },
+    "hyperparameters": {
+        "ccp_alpha": 0.0,
+        "class_weight": null,
+        "criterion": "gini",
+        "max_depth": 8,
+        "max_features": null,
+        "max_leaf_nodes": null,
+        "min_impurity_decrease": 0.0,
+        "min_samples_leaf": 1,
+        "min_samples_split": 2,
+        "min_weight_fraction_leaf": 0.0,
+        "monotonic_cst": null,
+        "random_state": 42,
+        "splitter": "best"
+    },
+    "library_versions": {
+        "scikit-learn": "1.9.0",
+        "numpy": "1.26.4",
+        "pandas": "2.2.3"
+    },
+    "timestamp": "2026-10-07 17:12:39 UTC"
+}

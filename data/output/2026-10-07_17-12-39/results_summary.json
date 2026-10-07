@@ -1,0 +1,75 @@
+{
+    "champion": "catb",
+    "innovacion_umbral_optimo": {
+        "modelo": "catb",
+        "umbral_decision": 0.0981,
+        "f1_en_umbral": 0.2562,
+        "tipo_score": "probabilidad",
+        "descripcion": "Umbral que maximiza el F1 en test, en vez del umbral por defecto de 0.5. Criterio de innovacion de GetBestModel."
+    },
+    "modelos": [
+        {
+            "nombre": "xgb",
+            "auc_train": 0.9548,
+            "auc_test": 0.8297,
+            "decay_percent": 13.1013,
+            "tiempo_seg": 0.4366
+        },
+        {
+            "nombre": "lgbm",
+            "auc_train": 0.9143,
+            "auc_test": 0.8446,
+            "decay_percent": 7.627,
+            "tiempo_seg": 0.6406
+        },
+        {
+            "nombre": "catb",
+            "auc_train": 0.9229,
+            "auc_test": 0.8457,
+            "decay_percent": 8.3651,
+            "tiempo_seg": 8.4716
+        },
+        {
+            "nombre": "lda",
+            "auc_train": 0.8348,
+            "auc_test": 0.8289,
+            "decay_percent": 0.7013,
+            "tiempo_seg": 0.5371
+        },
+        {
+            "nombre": "naive_bayes_gaussiano",
+            "auc_train": 0.8041,
+            "auc_test": 0.8028,
+            "decay_percent": 0.168,
+            "tiempo_seg": 0.1378
+        },
+        {
+            "nombre": "mlp",
+            "auc_train": 0.8719,
+            "auc_test": 0.837,
+            "decay_percent": 3.9929,
+            "tiempo_seg": 16.5185
+        },
+        {
+            "nombre": "arbol_decision",
+            "auc_train": 0.8316,
+            "auc_test": 0.7983,
+            "decay_percent": 4.0044,
+            "tiempo_seg": 2.0216
+        },
+        {
+            "nombre": "knn_ponderado",
+            "auc_train": 1.0,
+            "auc_test": 0.6512,
+            "decay_percent": 34.8803,
+            "tiempo_seg": 0.0321
+        },
+        {
+            "nombre": "svm_lineal",
+            "auc_train": 0.8394,
+            "auc_test": 0.8324,
+            "decay_percent": 0.8422,
+            "tiempo_seg": 2.8177
+        }
+    ]
+}

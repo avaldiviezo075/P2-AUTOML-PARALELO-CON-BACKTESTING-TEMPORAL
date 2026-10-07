@@ -1,0 +1,22 @@
+# Espacios de busqueda de hiperparametros para RandomizedSearchCV.
+# Cada clave es el nombre del modelo en construir_modelos().
+
+xgb:
+  n_estimators: [100, 200, 300]
+  max_depth: [3, 4, 5, 6]
+  learning_rate: [0.01, 0.05, 0.1, 0.2]
+  subsample: [0.7, 0.8, 1.0]
+  colsample_bytree: [0.7, 0.8, 1.0]
+
+lgbm:
+  n_estimators: [100, 200, 300]
+  max_depth: [3, 4, 5, 6]
+  learning_rate: [0.01, 0.05, 0.1, 0.2]
+  num_leaves: [15, 31, 63]
+  subsample: [0.7, 0.8, 1.0]
+
+arbol_decision:
+  max_depth: [4, 6, 8, 10, null]
+  min_samples_split: [2, 5, 10, 20]
+  min_samples_leaf: [1, 2, 4, 8]
+  criterion: ["gini", "entropy"]

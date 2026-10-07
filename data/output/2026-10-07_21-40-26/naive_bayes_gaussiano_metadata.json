@@ -1,0 +1,27 @@
+{
+    "ml_name": "naive_bayes_gaussiano",
+    "performance": {
+        "auc_train": 0.8041,
+        "auc_test": 0.8028,
+        "decay_percent": 0.168,
+        "training_time_segs": 0.1855
+    },
+    "hyperparameters": {
+        "priors": null,
+        "var_smoothing": 1e-09
+    },
+    "library_versions": {
+        "scikit-learn": "1.9.0",
+        "numpy": "1.26.4",
+        "pandas": "2.2.3"
+    },
+    "timestamp": "2026-10-07 21:43:22",
+    "parallelism": {
+        "backend": "loky",
+        "n_workers": 24,
+        "t_sequential_s": 41.22,
+        "t_parallel_s": 10.02,
+        "speed_up": 4.12,
+        "compute_device": "gpu"
+    }
+}

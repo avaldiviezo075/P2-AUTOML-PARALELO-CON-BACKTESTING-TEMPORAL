@@ -1,0 +1,50 @@
+{
+    "ml_name": "arbol_decision",
+    "performance": {
+        "auc_train": 0.8261,
+        "auc_test": 0.8048,
+        "decay_percent": 2.5806,
+        "training_time_segs": 2.066
+    },
+    "hyperparameters": {
+        "ccp_alpha": 0.0,
+        "class_weight": null,
+        "criterion": "entropy",
+        "max_depth": 6,
+        "max_features": null,
+        "max_leaf_nodes": null,
+        "min_impurity_decrease": 0.0,
+        "min_samples_leaf": 8,
+        "min_samples_split": 2,
+        "min_weight_fraction_leaf": 0.0,
+        "monotonic_cst": null,
+        "random_state": 42,
+        "splitter": "best"
+    },
+    "library_versions": {
+        "scikit-learn": "1.9.0",
+        "numpy": "1.26.4",
+        "pandas": "2.2.3"
+    },
+    "timestamp": "2026-10-07 21:43:22",
+    "hpo": {
+        "strategy": "random_search",
+        "n_trials": 20,
+        "best_params": {
+            "min_samples_split": 2,
+            "min_samples_leaf": 8,
+            "max_depth": 6,
+            "criterion": "entropy"
+        },
+        "best_cv_score": 0.8034,
+        "time_s": 10.03
+    },
+    "parallelism": {
+        "backend": "loky",
+        "n_workers": 24,
+        "t_sequential_s": 41.22,
+        "t_parallel_s": 10.02,
+        "speed_up": 4.12,
+        "compute_device": "gpu"
+    }
+}
