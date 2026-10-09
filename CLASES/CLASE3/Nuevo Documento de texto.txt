@@ -1,0 +1,3 @@
+Fundamentos y evolución del AutoML. Experimentación mediante Notebooks y ejecución mediante scripts. Comparación de estrategias automatizadas de entrenamiento y selección de modelos. Selección de métricas de Machine Learning considerando el impacto y costo del error. Análisis aplicado a casos de lavado de activos, fraude y mantenimiento en minería. Introducción a la relación entre métricas de ML, monitoreo y toma de decisiones.  Importancia del versionamiento de código y trazabilidad de experimentos.
+
+Objetivo de la sesión: Aplicar AutoML para automatizar la selección y entrenamiento de modelos, y gestionar experimentos con trazabilidad completa usando versionamiento de código.

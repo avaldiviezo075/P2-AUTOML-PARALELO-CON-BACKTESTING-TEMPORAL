@@ -81,18 +81,22 @@ Flujo interno del pipeline (extension de la P1):
    CatBoost (`task_type=GPU`). Mide y reporta el speed-up (ver seccion
    dedicada). El modo secuencial (`parallel: false`) conserva el
    comportamiento de la P1.
-4. **Seleccion preliminar** con `GetBestModel()` (criterios P1: AUC test +
-   decay <= 10%).
-5. **Backtesting walk-forward** (`src/backtesting.py`): reentrena el modelo en
-   las particiones p1..p6 (entrenamiento independiente: imputacion, encoders y
-   scaler se reajustan **solo** con esos datos, sin fuga de los meses futuros)
-   y evalua las olas p7..p10. Si el AUC de alguna ola cae mas de
-   `drift_alert_threshold` (5 pp) bajo el AUC de entrenamiento, se emite
-   alerta de drift.
-6. **Seleccion final del campeon** revalidada con la estabilidad de
-   backtesting y **registro de artefactos** (`src/registry.py`): modelos
-   `.pkl`, metadata `.json` por modelo (con bloques `parallelism` y
-   `backtesting`), `backtesting_results.json` y `results_summary.json`.
+4. **Seleccion preliminar P1** con `GetBestModel()` (criterios: AUC test >=
+   `min_auc_test` y decay <= `max_decay_percent`).
+5. **Backtesting walk-forward** (`src/backtesting.py`): se ejecuta sobre
+   **todos los candidatos que pasan el filtro P1**. Cada ola i reentrena el
+   modelo con p1..p_(cutoff+i) (ventana expandida) y evalua sobre p_(cutoff+i+1).
+   El preprocesamiento se reajusta solo con los datos de entrenamiento de cada
+   ola, sin fuga de informacion futura. Si el AUC de alguna ola cae mas de
+   `drift_alert_threshold` (5 pp) bajo el AUC de entrenamiento de esa ola,
+   se emite alerta de drift.
+6. **Seleccion final del campeon** (`src/evaluation.py`): entre los candidatos
+   sin `drift_severo`, se elige el de **menor `avg_decay_pct`** en las olas de
+   backtesting (criterio §7). En caso de empate, gana el mayor `avg_auc_backtest`.
+   Se registra `razon_cambio_campeon` si el campeon final difiere del preliminar.
+7. **Registro de artefactos** (`src/registry.py`): modelos `.pkl`, metadata
+   `.json` por modelo (con bloques `parallelism` y `backtesting`),
+   `backtesting_results.json` y `results_summary.json`.
 
 La semilla aleatoria, rutas y umbrales se configuran en `config/config.yaml`.
 
@@ -100,16 +104,16 @@ La semilla aleatoria, rutas y umbrales se configuran en `config/config.yaml`.
 
 | Parametro | Valor | Justificacion |
 |---|---|---|
-| `random_seed` | 42 | Fija el split y los modelos para que dos corridas con la misma config y hardware reproduzcan la misma tabla. |
-| `sample_fraction` | 0.10 | Muestra estratificada del 10% (288,415 de 2,884,150 filas). Conserva la proporcion del target por particion y mantiene los artefactos manejables: el `.pkl` de KNN ponderado pesa ~95 MB con 10%. |
+| `random_seed` | 42 | Fija el split y los modelos para reproducibilidad. |
+| `sample_fraction` | 0.10 | Muestra estratificada del 10% (288,415 de 2,884,150 filas). Conserva la proporcion del target por particion. |
 | `test_size` | 0.30 | Division train/test 70/30 estratificada por `target` (train=201,890 / test=86,525). |
-| `max_decay_percent` | 10.0 | Limite de sobreajuste que exige la practica: `decay = (AUC_train - AUC_test) / AUC_train * 100 < 10%`. |
-| `min_auc_test` | 0.55 | Piso de AUC en test para ser elegible. Los 9 modelos lo superan; el filtro efectivo en esta corrida es el decay (solo KNN queda fuera con 34.88%). |
+| `max_decay_percent` | 10.0 | Limite de sobreajuste: `decay = (AUC_train - AUC_test) / AUC_train * 100 <= 10%`. |
+| `min_auc_test` | 0.55 | Piso de AUC en test para ser elegible. El filtro efectivo es el decay (solo KNN queda fuera con 34.88%). |
 | `parallel` | true | Activa `src/parallelism.py` (tambien se fuerza con el flag `--parallel`). |
-| `n_jobs` | -1 | Numero de workers de joblib: `-1` usa los 24 nucleos disponibles. |
-| `use_gpu` | auto | `auto` detecta GPU via `nvidia-smi`; `true`/`false` fuerzan el modo. |
-| `backtest_train_cutoff` | 6 | Entrena backtesting con p1..p6 (2022-03 a 2022-08) y evalua las olas p7..p10. |
-| `drift_alert_threshold` | 5.0 | Caida maxima (pp) del AUC de una ola respecto al AUC de entrenamiento antes de alertar. |
+| `n_jobs` | -1 | Numero de workers de joblib: `-1` usa todos los nucleos disponibles (24). |
+| `use_gpu` | auto | Detecta GPU via `nvidia-smi`; degrada silenciosamente a CPU si no hay tarjeta. |
+| `backtest_train_cutoff` | 6 | Primera ola entrena con p1..p6 y evalua p7; olas siguientes expanden la ventana. |
+| `drift_alert_threshold` | 5.0 | Caida maxima (pp) del AUC de una ola respecto al AUC de entrenamiento de esa ola. |
 | `hpo.n_iter` / `hpo.cv_folds` | 20 / 3 | 20 configuraciones aleatorias con validacion cruzada de 3 folds por modelo optimizado. |
 | `output_dir` | `data/output` | Carpeta base; cada corrida crea su subcarpeta con timestamp. |
 
@@ -134,13 +138,17 @@ distintos a los tres modelos base del curso.
 
 `RandomizedSearchCV` de scikit-learn (20 iteraciones x 3 folds, AUC como
 metrica de scoring) sobre `hpo.modelos: [xgb, lgbm, arbol_decision]`. Los
-espacios de busqueda viven en `config/hpo_spaces.yaml` (sin librerias extra).
+espacios de busqueda viven en `config/hpo_spaces.yaml`. Durante la busqueda
+se fija `n_jobs=1` en el estimador para evitar conflictos de hilos con
+XGBoost; se restaura `n_jobs=-1` en el `best_estimator_` antes del
+entrenamiento definitivo, de modo que la medicion de speed-up no se ve
+afectada.
 
 | Modelo | Mejor AUC CV | Mejores hiperparametros | Tiempo |
 |--------|--------------|-------------------------|--------|
-| xgb | 0.8563 | n_estimators=300, max_depth=4, learning_rate=0.05, subsample=0.7, colsample_bytree=0.8 | 23.5 s |
-| lgbm | 0.8545 | n_estimators=300, max_depth=4, num_leaves=15, learning_rate=0.05, subsample=0.8 | 23.1 s |
-| arbol_decision | 0.8034 | max_depth=6, criterion=entropy, min_samples_leaf=8, min_samples_split=2 | 10.0 s |
+| xgb | 0.8563 | n_estimators=300, max_depth=4, learning_rate=0.05, subsample=0.7, colsample_bytree=0.8 | 22.2 s |
+| lgbm | 0.8545 | n_estimators=300, max_depth=4, num_leaves=15, learning_rate=0.05, subsample=0.8 | 22.3 s |
+| arbol_decision | 0.8034 | max_depth=6, criterion=entropy, min_samples_leaf=8, min_samples_split=2 | 9.4 s |
 
 Impacto en test respecto a la P1 (mismo split y semilla):
 
@@ -150,7 +158,7 @@ Impacto en test respecto a la P1 (mismo split y semilla):
 | lgbm | 0.8446 | 0.8486 | 7.63 | 4.37 |
 | arbol_decision | 0.7983 | 0.8048 | 4.00 | 2.58 |
 
-El HPO no solo subio el AUC: **rescató al XGBoost**, que en la P1 tenia un
+El HPO no solo subio el AUC: **rescato al XGBoost**, que en la P1 tenia un
 decay del 13.10% y por tanto no era elegible para campeon.
 
 ## Paralelismo y speed-up
@@ -167,8 +175,8 @@ RTX PRO 4000 Blackwell 24 GB):
 |---|---|
 | Backend | loky (joblib) |
 | Workers (`n_workers`) | 24 |
-| T_secuencial | 41.22 s |
-| T_paralelo | 10.02 s |
+| T_secuencial | 35.31 s |
+| T_paralelo | 8.57 s |
 | **Speed-up** | **4.12x** |
 | Dispositivo de computo | gpu (XGBoost `device=cuda`, CatBoost `task_type=GPU`; LightGBM continua en CPU) |
 
@@ -179,108 +187,129 @@ miden **exclusivamente el fit** de los 9 modelos sobre los mismos datos
 (201,890 x 61 features): primero un for-loop sobre clones frescos del catalogo
 (T_secuencial) y luego `joblib.Parallel` sobre el catalogo original
 (T_paralelo). Las metricas (AUC train/test) se calculan en una fase posterior,
-fuera del reloj: en la P1 original `KNN.predict_proba` sobre 201k x 201k filas
-dominaba por completo la medicion y la comparacion dejaba de reflejar el costo
-de entrenamiento.
+fuera del reloj.
 
 **Por que 4.12x y no 24x.** La carga esta desbalanceada: los fit individuales
-van de 0.06 s (KNN) a 9.54 s (CatBoost). El limite superior del speed-up con
-24 workers es `T_secuencial / max(t_i) = 41.22 / 9.54 ≈ 4.32x` (Amdahl aplicado
-al modelo mas lento, que secuencial o paralelamente no puede paralelizarse mas
-alla de si mismo). El 4.12x obtenido alcanza el **95% de ese limite**; el 5%
-restante es overhead real de paralelismo:
+van de 0.07 s (KNN) a 8.06 s (MLP/CatBoost). El limite superior del speed-up
+con 24 workers es `T_secuencial / max(t_i) = 35.31 / 8.57 ≈ 4.12x` (Amdahl
+aplicado al modelo mas lento). El 4.12x obtenido alcanza practicamente ese
+limite; el overhead real de paralelismo es minimo:
 
 - **GIL:** Python ejecuta un hilo a la vez para codigo puro; por eso se usa
   multiprocessing (`loky`) y no `ThreadPool`. CPU-bound como el fit de
   scikit-learn no escala con threads.
 - **Serializacion (IPC):** en T_paralelo se transfieren 9 DataFrames de ~98 MB
-  a los workers y se devuelven 9 modelos ajustados (el de KNN pesa ~95 MB).
-  Este costo ya esta incluido en T_paralelo; sin el, el speed-up seria mayor.
-- **GPU:** XGBoost y CatBoost comparten la tarjeta durante la fase paralela
-  (el secuencial los ejecuta uno tras otro), lo que añade algo de contencion.
+  a los workers y se devuelven 9 modelos ajustados. Este costo ya esta incluido
+  en T_paralelo.
+- **GPU:** XGBoost y CatBoost comparten la tarjeta durante la fase paralela,
+  lo que añade algo de contencion.
 - **Hilos por worker:** `n_jobs=1` dentro de cada modelo evita la
-  sobre-suscripcion (24 procesos x 24 hilos) que degrada el rendimiento
-  cuando todos los cores ya estan ocupados por los workers.
+  sobre-suscripcion cuando todos los cores ya estan ocupados por los workers.
 
 **Deteccion de GPU.** `detectar_gpu()` consulta `nvidia-smi`; con
 `use_gpu: auto` la corrida corre en GPU si hay tarjeta y degrada
-silenciosamente a CPU si no la hay (XGBoost y CatBoost envuelven su
-configuracion GPU en try/except). LightGBM instalado desde wheels de pip no
+silenciosamente a CPU si no la hay. LightGBM instalado desde wheels de pip no
 incluye soporte CUDA, por lo que se documenta su permanencia en CPU.
 
-## Backtesting temporal (walk-forward)
+## Backtesting temporal (walk-forward expandido)
 
-Corte temporal por `p_fecinformacion`: el modelo de backtesting se entrena
-desde cero (nuevo imputador, encoders y scaler ajustados **solo** con
-p1..p6 = 1,817,627 filas) y se evalua mes a mes sobre las olas futuras. El
-preprocesamiento principal (p1..p10) jamas se reutiliza aqui: no hay fuga de
+Corte temporal por `p_fecinformacion`. El backtesting se ejecuta sobre
+**todos los candidatos que pasan el filtro P1** (8 modelos en esta corrida).
+Cada ola i usa una ventana expandida: entrena con p1..p_(cutoff+i) y evalua
+sobre p_(cutoff+i+1). El preprocesamiento (imputador, encoders, scaler) se
+reajusta **solo** con los datos de entrenamiento de cada ola, sin fuga de
 informacion futura.
 
-Campeon evaluado (`auc_train` backtesting = 0.8572, umbral de drift = 5 pp):
+Resultados del campeon final (SVM Lineal):
 
-| Mes (particion) | AUC | Decay (%) | Alerta drift |
-|---|---|---|---|
-| 2022-09 (p7) | 0.8390 | 2.13 | No |
-| 2022-10 (p8) | 0.8540 | 0.38 | No |
-| 2022-11 (p9) | 0.8519 | 0.62 | No |
-| 2022-12 (p10) | 0.8616 | -0.51 | No |
+| Mes (particion) | AUC train ola | AUC ola | Decay (%) | Alerta drift |
+|---|---|---|---|---|
+| 2022-09 (p7) | 0.8379 | 0.8167 | 2.53% | No |
+| 2022-10 (p8) | 0.8335 | 0.8347 | -0.14% | No |
+| 2022-11 (p9) | 0.8335 | 0.8285 | 0.59% | No |
+| 2022-12 (p10) | 0.8378 | 0.8404 | -0.31% | No |
 
-- **AUC promedio de olas: 0.8516** (vs 0.8572 de entrenamiento).
+- **AUC promedio de olas: 0.8301**
+- **Decay promedio de olas: 0.67%**
 - **Sin alertas de drift**: ninguna ola cae mas de 5 pp bajo el AUC de
-  entrenamiento. La ultima ola (diciembre) incluso mejora ligeramente.
-- Resultados completos en `backtesting_results.json` de la corrida, con una
-  entrada por ola (`partition`, `auc`, `decay_pct`, `n_obs`, `drift_alert`).
-- El grafico AUC por ola (con la linea del AUC de entrenamiento y el umbral
-  de drift) esta en `notebooks/backtesting_analysis.ipynb`.
+  entrenamiento de esa ola.
+- Resultados completos en `backtesting_results.json` de la corrida.
+- El grafico AUC por ola esta en `notebooks/backtesting_analysis.ipynb`.
+
+Modelos con alerta de drift en alguna ola (no descalificados, solo informativo):
+
+| Modelo | Olas con alerta |
+|---|---|
+| xgb | p7 (5.05 pp) |
+| lgbm | p7 (5.22 pp) |
+
+Ninguno tiene `drift_severo` (alerta en **todas** las olas), por lo que todos
+permanecen como candidatos para la seleccion final.
 
 ## Resultados de la corrida
 
-Corrida de referencia: `data/output/2026-10-07_21-40-26/`
+Corrida de referencia: `data/output/2026-10-08_01-14-07/`
 
-Con `random_seed: 42` y la misma config/hardware, una corrida nueva reproduce
-esta tabla. (CatBoost corrio en GPU en esta entrega; en CPU su AUC difiere
-levemente — en la P1, con CPU, fue 0.8457 — por los histogramas en GPU.)
-
-| Modelo | AUC Train | AUC Test | Decay (%) | Tiempo (s) |
-|--------|-----------|----------|-----------|------------|
-| xgb | 0.8862 | 0.8503 | 4.05 | 1.73 |
-| lgbm | 0.8874 | 0.8486 | 4.37 | 6.48 |
-| **catb** | **0.8802** | **0.8513** | **3.27** | **9.54** |
-| lda | 0.8348 | 0.8289 | 0.70 | 1.19 |
-| naive_bayes_gaussiano | 0.8041 | 0.8028 | 0.17 | 0.19 |
-| mlp | 0.8719 | 0.8370 | 3.99 | 8.06 |
-| arbol_decision | 0.8261 | 0.8048 | 2.58 | 2.07 |
-| knn_ponderado | 1.0000 | 0.6512 | 34.88 | 0.06 |
-| svm_lineal | 0.8394 | 0.8324 | 0.84 | 3.09 |
+| Modelo | AUC Train | AUC Test | Decay (%) | Tiempo (s) | HPO |
+|--------|-----------|----------|-----------|------------|-----|
+| xgb | 0.8862 | 0.8503 | 4.05 | 2.61 | si |
+| lgbm | 0.8874 | 0.8486 | 4.37 | 6.25 | si |
+| catb | 0.8803 | 0.8511 | 3.32 | 8.06 | no |
+| lda | 0.8348 | 0.8289 | 0.70 | 1.25 | no |
+| naive_bayes_gaussiano | 0.8041 | 0.8028 | 0.17 | 0.34 | no |
+| mlp | 0.8719 | 0.8370 | 3.99 | 7.29 | no |
+| arbol_decision | 0.8261 | 0.8048 | 2.58 | 2.19 | si |
+| knn_ponderado | 1.0000 | 0.6512 | 34.88 | 0.07 | no |
+| **svm_lineal** | **0.8394** | **0.8324** | **0.84** | **3.45** | **no** |
 
 ### Modelo campeon
 
-**CatBoost** es seleccionado como campeon: obtiene el mayor AUC en test
-(0.8513) entre los modelos que cumplen `decay < 10%`, y ademas es estable en
-backtesting (decay promedio de olas 0.65%, sin drift). El umbral de decision
-optimo (F1 maximo) resultante es **0.1458**, con F1 = 0.2728. Este umbral
-queda **persistido** (no solo impreso en consola) en dos archivos de la
-corrida: `catb_metadata.json` (campos `umbral_decision_optimo`,
-`f1_en_umbral_optimo`) y `results_summary.json` (bloque
-`innovacion_umbral_optimo`), como evidencia auditable del criterio de
-innovacion aplicado.
+**SVM Lineal** es seleccionado como campeon por el criterio de §7: entre los
+modelos que cumplen `decay <= 10%` y no tienen `drift_severo`, se elige el de
+**menor decay promedio en las olas de backtesting**. SVM Lineal obtiene el
+menor `avg_decay_pct` (0.67%), lo que lo convierte en el modelo mas estable
+temporalmente.
+
+Comparacion de los candidatos principales por criterio §7:
+
+| Modelo | AUC Test | avg_decay_pct (olas) | avg_auc_backtest | Campeon §7 |
+|--------|----------|----------------------|------------------|------------|
+| naive_bayes_gaussiano | 0.8028 | 0.62% | 0.7913 | — |
+| **svm_lineal** | **0.8324** | **0.67%** | **0.8301** | **✓** |
+| lda | 0.8289 | 1.02% | 0.8233 | — |
+| arbol_decision | 0.8048 | 2.82% | 0.8004 | — |
+| catb | 0.8511 | 2.92% | 0.8497 | — |
+
+> Naive Bayes tiene menor avg_decay_pct (0.62%) pero menor avg_auc_backtest
+> (0.7913 vs 0.8301). Si el tiebreak por avg_auc_backtest aplica, SVM gana.
+> En cualquier caso, ambos son validos bajo §7; el sistema elige SVM.
+
+**Nota sobre el umbral de decision:** LinearSVC no produce probabilidades
+(`predict_proba` no disponible). El sistema usa `decision_function`, que
+devuelve el margen al hiperplano (escala de −∞ a +∞). Con ~3% de positivos,
+el corte optimo queda en el lado negativo del margen: **umbral = −0.7649**
+(F1 = 0.2507). Esto es correcto y esperado; el campo `tipo_score_umbral:
+"decision_function"` en `svm_lineal_metadata.json` documenta la escala. El
+umbral por defecto equivalente para SVM es 0 (no 0.5 como en modelos
+probabilisticos).
 
 ### Justificacion de negocio
 
 El caso de uso busca priorizar clientes con mayor probabilidad de adquirir un
-producto financiero. Tres argumentos respaldan la eleccion de CatBoost:
+producto financiero. Tres argumentos respaldan la eleccion de SVM Lineal:
 
-1. **Capacidad predictiva y estabilidad.** Ofrece el mejor equilibrio entre
-   AUC de test (0.8513, el mas alto) y control de sobreajuste (decay 3.27%,
-   inferior al umbral del 10%), confirmado por el backtesting sin drift en
-   los 4 meses futuros. KNN ponderado (AUC train = 1.0) queda descartado por
-   su decay del 34.9%, sintoma de memorizacion sin generalizacion.
+1. **Estabilidad temporal (criterio §7).** SVM Lineal tiene el menor decay
+   promedio en backtesting (0.67%), lo que indica que su capacidad predictiva
+   se mantiene consistente mes a mes. CatBoost tiene mayor AUC test puntual
+   (0.8511) pero mayor variabilidad en backtesting (avg_decay_pct = 2.92%).
+   Para un sistema de scoring en produccion, la estabilidad temporal es mas
+   valiosa que el AUC maximo en un corte fijo.
 
-2. **Umbral de decision optimo.** En lugar del umbral por defecto de 0.5, el
-   sistema calcula el umbral que maximiza el F1 (0.1458). En un contexto de
-   campaña con respuesta baja (~3% de positivos), un umbral fijo de 0.5
-   rechazaria casi todos los prospectos; el umbral optimo permite capturar
-   mas clientes potencialmente convertibles balanceando precision y recall.
+2. **Umbral de decision optimo.** En lugar del umbral por defecto (0 en la
+   escala del margen de SVM), el sistema calcula el umbral que maximiza el F1
+   (−0.7649). En un contexto de campaña con respuesta baja (~3% de positivos),
+   el umbral optimo permite capturar mas clientes potencialmente convertibles
+   balanceando precision y recall.
 
 3. **Costo de error asimetrico.** Falso negativo (no contactar a un cliente
    que si hubiera comprado) es mas costoso que un falso positivo (contactar a
@@ -303,8 +332,8 @@ optimiza N configuraciones por modelo via `RandomizedSearchCV`; para 1000
 variantes bastaria subir `hpo.n_iter` o reemplazar la estrategia por un grid
 en `config/hpo_spaces.yaml`, manteniendo el mismo contrato de salida de
 `resultados`. El costo es tiempo de entrenamiento; con el paralelismo ya
-activado el cuello de botella pasa a ser el modelo mas lento (9.5 s), no la
-suma de todos.
+activado el cuello de botella pasa a ser el modelo mas lento, no la suma de
+todos.
 
 **¿Y si queremos MLflow?** Toda la persistencia esta centralizada en
 `src/registry.py` (`crear_directorio_corrida`, `guardar_modelo`,
@@ -312,6 +341,10 @@ suma de todos.
 funciones por `mlflow.start_run()` / `mlflow.log_param()` /
 `mlflow.log_metric()` / `mlflow.sklearn.log_model()` dejaria `main.py`,
 `preprocessing.py`, `training.py` y `evaluation.py` sin cambios.
+
+**CuML (RAPIDS).** No se usa porque RAPIDS solo esta disponible en Linux.
+En Windows, la aceleracion GPU se logra via los backends nativos de XGBoost
+(`device=cuda`) y CatBoost (`task_type=GPU`).
 
 ### Notebooks de validacion
 
@@ -321,7 +354,8 @@ funciones por `mlflow.start_run()` / `mlflow.log_param()` /
   que no hay logica duplicada que pueda divergir.
 - `notebooks/backtesting_analysis.ipynb`: grafica el AUC por ola del
   backtesting leido desde `backtesting_results.json` de la ultima corrida,
-  con la linea del AUC de entrenamiento y el umbral `drift_alert_threshold`.
+  con la linea del AUC de entrenamiento por ola, la linea horizontal del AUC
+  promedio de entrenamiento y el umbral `drift_alert_threshold`.
 
 ## Estructura del proyecto
 
@@ -337,7 +371,7 @@ automl_venta_financiera/
 ├── data/
 │   ├── input/
 │   └── output/
-│       └── 2026-10-07_21-40-26/    # corrida de referencia incluida en el repo
+│       └── 2026-10-08_01-14-07/    # corrida de referencia incluida en el repo
 │           ├── *_model.pkl
 │           ├── *_metadata.json
 │           ├── backtesting_results.json

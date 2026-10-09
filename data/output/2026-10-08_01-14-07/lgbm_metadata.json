@@ -1,0 +1,105 @@
+{
+    "ml_name": "lgbm",
+    "performance": {
+        "auc_train": 0.8874,
+        "auc_test": 0.8486,
+        "decay_percent": 4.3659,
+        "training_time_segs": 6.247
+    },
+    "hyperparameters": {
+        "boosting_type": "gbdt",
+        "class_weight": null,
+        "colsample_bytree": 1.0,
+        "importance_type": "split",
+        "learning_rate": 0.05,
+        "max_depth": 4,
+        "min_child_samples": 20,
+        "min_child_weight": 0.001,
+        "min_split_gain": 0.0,
+        "n_estimators": 300,
+        "n_jobs": -1,
+        "num_leaves": 15,
+        "objective": null,
+        "random_state": 42,
+        "reg_alpha": 0.0,
+        "reg_lambda": 0.0,
+        "subsample": 0.8,
+        "subsample_for_bin": 200000,
+        "subsample_freq": 0,
+        "verbose": -1
+    },
+    "library_versions": {
+        "scikit-learn": "1.9.0",
+        "numpy": "1.26.4",
+        "pandas": "2.2.3",
+        "lightgbm": "4.6.0"
+    },
+    "timestamp": "2026-10-08 01:35:06",
+    "hpo": {
+        "strategy": "random_search",
+        "n_trials": 20,
+        "best_params": {
+            "subsample": 0.8,
+            "num_leaves": 15,
+            "n_estimators": 300,
+            "max_depth": 4,
+            "learning_rate": 0.05
+        },
+        "best_cv_score": 0.8545,
+        "time_s": 22.25
+    },
+    "parallelism": {
+        "backend": "joblib",
+        "joblib_backend": "loky",
+        "n_workers": 24,
+        "t_sequential_s": 35.31,
+        "t_parallel_s": 8.57,
+        "speed_up": 4.12,
+        "compute_device": "gpu"
+    },
+    "backtesting": {
+        "train_cutoff_partition": 6,
+        "drift_alert_threshold": 5.0,
+        "waves": [
+            {
+                "partition": "p7",
+                "auc_train_ola": 0.8872,
+                "auc": 0.835,
+                "decay_pct": 5.8818,
+                "n_obs": 244666,
+                "drift_alert": true
+            },
+            {
+                "partition": "p8",
+                "auc_train_ola": 0.8829,
+                "auc": 0.8493,
+                "decay_pct": 3.8065,
+                "n_obs": 240726,
+                "drift_alert": false
+            },
+            {
+                "partition": "p9",
+                "auc_train_ola": 0.8787,
+                "auc": 0.8514,
+                "decay_pct": 3.1052,
+                "n_obs": 263753,
+                "drift_alert": false
+            },
+            {
+                "partition": "p10",
+                "auc_train_ola": 0.8804,
+                "auc": 0.863,
+                "decay_pct": 1.9679,
+                "n_obs": 317378,
+                "drift_alert": false
+            }
+        ],
+        "avg_auc_backtest": 0.8497,
+        "avg_decay_pct": 3.6904,
+        "drift_alert": true,
+        "drift_severo": false,
+        "olas_con_alerta": [
+            "p7"
+        ]
+    }
+}

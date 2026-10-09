@@ -2,8 +2,8 @@
 
 Define el catalogo de modelos (3 base + 6 adicionales), los entrena
 (secuencial o paralelo segun config), aplica HPO, calcula metricas,
-ejecuta backtesting temporal, selecciona el campeon usando GetBestModel
-y guarda los artefactos de la corrida.
+ejecuta backtesting temporal sobre cada candidato P1, selecciona el
+campeon usando GetBestModel y guarda los artefactos de la corrida.
 
 Modelos base del curso: XGBoost, LightGBM, CatBoost.
 Modelos adicionales: LDA, Naive Bayes Gaussiano, MLP, Arbol de Decision,
@@ -25,8 +25,8 @@ from sklearn.neural_network import MLPClassifier
 from sklearn.svm import LinearSVC
 from sklearn.tree import DecisionTreeClassifier
 
-from src.backtesting import ejecutar_backtesting
-from src.evaluation import calcular_auc, GetBestModel
+from src.backtesting import ejecutar_backtesting, ejecutar_backtesting_modelo
+from src.evaluation import calcular_auc, calcular_decay, GetBestModel
 from src.hpo import ejecutar_hpo
 from src.parallelism import entrenar_paralelo
 from src.registry import (
@@ -35,9 +35,6 @@ from src.registry import (
     guardar_modelo,
     guardar_resumen,
 )
-
-# Mapa de nombre -> clase para instanciar copia fresca en backtesting
-CLASES_MODELOS: Dict[str, Any] = {}
 
 
 def construir_modelos(seed: int) -> Dict[str, Dict[str, Any]]:
@@ -49,7 +46,6 @@ def construir_modelos(seed: int) -> Dict[str, Dict[str, Any]]:
     Returns:
         Diccionario {nombre: {"modelo": estimador, "hiperparametros": dict}}.
     """
-    global CLASES_MODELOS
     catalogo = {
         # --- Modelos base del curso ---
         "xgb": {
@@ -95,7 +91,6 @@ def construir_modelos(seed: int) -> Dict[str, Dict[str, Any]]:
             "hiperparametros": {"max_iter": 5000},
         },
     }
-    CLASES_MODELOS = {nombre: type(entrada["modelo"]) for nombre, entrada in catalogo.items()}
     return catalogo
 
 
@@ -149,6 +144,54 @@ def entrenar_y_evaluar(
     return resultados
 
 
+def _ejecutar_backtesting_candidatos(
+    resultados: List[Dict[str, Any]],
+    max_decay_percent: float,
+    min_auc_test: float,
+    input_dir: str,
+    config: Dict[str, Any],
+) -> None:
+    """Ejecuta backtesting expanding walk-forward sobre cada candidato P1.
+
+    Solo se ejecuta sobre los modelos que pasan el filtro de la P1
+    (decay <= max_decay_percent y auc_test >= min_auc_test). El bloque
+    'bloque_backtesting' se agrega in-place a cada registro candidato.
+
+    Args:
+        resultados: Lista de resultados de entrenamiento (se modifica in-place).
+        max_decay_percent: Umbral maximo de decay para ser candidato.
+        min_auc_test: AUC minimo en test para ser candidato.
+        input_dir: Directorio con las particiones CSV.
+        config: Configuracion del sistema.
+    """
+    print("\n" + "=" * 60)
+    print("  BACKTESTING TEMPORAL — candidatos P1")
+    print("=" * 60)
+
+    candidatos = [
+        r for r in resultados
+        if calcular_decay(r["auc_train"], r["auc_test"]) <= max_decay_percent
+        and r["auc_test"] >= min_auc_test
+    ]
+
+    print(f"[Backtesting] {len(candidatos)} candidatos pasan el filtro P1.")
+
+    for registro in candidatos:
+        nombre = registro["nombre"]
+        print(f"\n[Backtesting] Modelo: {nombre}")
+        try:
+            bloque = ejecutar_backtesting_modelo(
+                modelo=registro["modelo"],
+                nombre_modelo=nombre,
+                input_dir=input_dir,
+                config=config,
+            )
+            registro["bloque_backtesting"] = bloque
+        except Exception as e:
+            print(f"  [Backtesting] {nombre} fallo: {e}. Se omite backtesting.")
+            registro["bloque_backtesting"] = None
+
+
 def _registrar_artefactos_en(
     directorio: str,
     config: Dict[str, Any],
@@ -159,13 +202,17 @@ def _registrar_artefactos_en(
 ) -> str:
     """Guarda modelos, metadata extendida y resumen en un directorio ya creado.
 
+    El bloque 'backtesting' se incluye en el JSON de cada modelo que
+    tenga su propio bloque_backtesting (candidatos P1). El bloque del
+    campeon tambien se guarda en backtesting_results.json (§8.4).
+
     Args:
         directorio: Directorio de corrida ya existente.
         config: Configuracion del sistema.
         campeon: Modelo campeon seleccionado (puede ser None).
         resultados: Lista de resultados de todos los modelos entrenados.
         bloque_parallelism: Metricas de paralelismo (o None).
-        bloque_backtesting: Resultados de backtesting (o None).
+        bloque_backtesting: Bloque del campeon para backtesting_results.json.
 
     Returns:
         Ruta del directorio de corrida.
@@ -181,10 +228,16 @@ def _registrar_artefactos_en(
             "decay_percent": round(registro.get("decay_percent", 0.0), 4),
             "training_time_segs": round(registro["tiempo_seg"], 4),
         }
-        if registro["nombre"] == nombre_campeon and "umbral_optimo" in registro:
-            performance["umbral_decision_optimo"] = round(registro["umbral_optimo"]["umbral"], 4)
-            performance["f1_en_umbral_optimo"] = round(registro["umbral_optimo"]["f1"], 4)
-            performance["tipo_score_umbral"] = registro["umbral_optimo"].get("tipo_score", "probabilidad")
+        if registro["nombre"] == nombre_campeon and campeon:
+            if "umbral_optimo" in campeon:
+                performance["umbral_decision_optimo"] = round(campeon["umbral_optimo"]["umbral"], 4)
+                performance["f1_en_umbral_optimo"] = round(campeon["umbral_optimo"]["f1"], 4)
+                performance["tipo_score_umbral"] = campeon["umbral_optimo"].get("tipo_score", "probabilidad")
+            if campeon.get("razon_cambio_campeon"):
+                performance["razon_cambio_campeon"] = campeon["razon_cambio_campeon"]
+
+        # Bloque backtesting: el propio del modelo si existe, sino None
+        bt_modelo = registro.get("bloque_backtesting")
 
         guardar_metadata(
             nombre=registro["nombre"],
@@ -193,7 +246,7 @@ def _registrar_artefactos_en(
             directorio=directorio,
             hpo=registro.get("hpo"),
             parallelism=bloque_parallelism,
-            backtesting=bloque_backtesting if registro["nombre"] == nombre_campeon else None,
+            backtesting=bt_modelo,
         )
 
     guardar_resumen(
@@ -215,7 +268,7 @@ def registrar_artefactos(
         campeon: Modelo campeon seleccionado (puede ser None).
         resultados: Lista de resultados de todos los modelos entrenados.
         bloque_parallelism: Metricas de paralelismo (o None).
-        bloque_backtesting: Resultados de backtesting (o None).
+        bloque_backtesting: Resultados de backtesting del campeon (o None).
 
     Returns:
         Ruta del directorio de corrida creado.
@@ -228,6 +281,13 @@ def registrar_artefactos(
 
 def ejecutar_entrenamiento(datos: Dict[str, Any], config: Dict[str, Any]) -> Dict[str, Any]:
     """Orquesta el entrenamiento completo, HPO, paralelismo y backtesting.
+
+    Flujo (§8 de la P2):
+      1. HPO sobre los modelos configurados.
+      2. Entrenamiento paralelo o secuencial de todos los modelos.
+      3. Backtesting expanding walk-forward sobre cada candidato P1.
+      4. GetBestModel con criterio §7 (menor avg_decay_pct).
+      5. Guardar artefactos y resumen final con alertas en consola.
 
     Args:
         datos: Salida de preprocessing (X_train, X_test, y_train, y_test, etc).
@@ -242,6 +302,9 @@ def ejecutar_entrenamiento(datos: Dict[str, Any], config: Dict[str, Any]) -> Dic
 
     seed = config.get("random_seed", 42)
     usar_paralelo = config.get("parallel", False)
+    max_decay = config.get("max_decay_percent", 10.0)
+    min_auc = config.get("min_auc_test", 0.55)
+    input_dir = config.get("input_dir", "data/input")
 
     catalogos = construir_modelos(seed)
 
@@ -270,47 +333,37 @@ def ejecutar_entrenamiento(datos: Dict[str, Any], config: Dict[str, Any]) -> Dic
             datos["y_test"],
         )
 
-    print("\n" + "=" * 60)
-    print("  SELECCION PRELIMINAR DEL CAMPEON (GetBestModel)")
-    print("=" * 60)
-
-    campeon_preliminar = GetBestModel(
-        resultados,
-        X_test=datos["X_test"],
-        y_test=datos["y_test"],
-        max_decay_percent=config.get("max_decay_percent", 10.0),
-        min_auc_test=config.get("min_auc_test", 0.55),
-    )
-
-    # Crear directorio de corrida ANTES del backtesting para escribir ahi directamente
+    # Crear directorio de corrida ANTES del backtesting
     directorio = crear_directorio_corrida(config.get("output_dir", "data/output"))
 
-    # Backtesting sobre el campeon preliminar
-    bloque_backtesting = None
-    if campeon_preliminar is not None:
-        clase_campeon = CLASES_MODELOS.get(campeon_preliminar["nombre"], type(campeon_preliminar["modelo"]))
-        bloque_backtesting = ejecutar_backtesting(
-            modelo=campeon_preliminar["modelo"],
-            tipo_modelo=clase_campeon,
-            input_dir=config.get("input_dir", "data/input"),
-            directorio_corrida=directorio,
-            config=config,
-        )
+    # Backtesting sobre cada candidato P1 (§7: "menor decay promedio entre candidatos")
+    _ejecutar_backtesting_candidatos(
+        resultados, max_decay, min_auc, input_dir, config
+    )
 
-    # Revalidar campeon con estabilidad de backtesting
+    # Seleccion final del campeon con criterio §7
     print("\n" + "=" * 60)
-    print("  SELECCION FINAL DEL CAMPEON (con backtesting)")
+    print("  SELECCION FINAL DEL CAMPEON (GetBestModel §7)")
     print("=" * 60)
 
     campeon = GetBestModel(
         resultados,
         X_test=datos["X_test"],
         y_test=datos["y_test"],
-        max_decay_percent=config.get("max_decay_percent", 10.0),
-        min_auc_test=config.get("min_auc_test", 0.55),
-        bloque_backtesting=bloque_backtesting,
+        max_decay_percent=max_decay,
+        min_auc_test=min_auc,
         drift_alert_threshold=config.get("drift_alert_threshold", 5.0),
     )
+
+    # Guardar backtesting_results.json del campeon (§8.4)
+    bloque_backtesting = None
+    if campeon is not None:
+        bloque_backtesting = campeon.get("bloque_backtesting")
+        if bloque_backtesting:
+            import json, os
+            ruta_json = os.path.join(directorio, "backtesting_results.json")
+            with open(ruta_json, "w", encoding="utf-8") as f:
+                json.dump(bloque_backtesting, f, indent=4)
 
     if campeon is None:
         print("  Ningun modelo cumplio los criterios de seleccion.")
@@ -318,8 +371,32 @@ def ejecutar_entrenamiento(datos: Dict[str, Any], config: Dict[str, Any]) -> Dic
         print(f"  Modelo campeon: {campeon['nombre']}")
         print(f"  AUC Test: {campeon['auc_test']:.4f}")
         print(f"  Decay: {campeon['decay_percent']:.2f}%")
-        print(f"  Umbral optimo (F1): {campeon['umbral_optimo']['umbral']:.4f} "
-              f"(F1={campeon['umbral_optimo']['f1']:.4f})")
+        bt = campeon.get("bloque_backtesting")
+        if bt:
+            print(f"  AUC promedio olas: {bt.get('avg_auc_backtest', 'N/A')}")
+            print(f"  Decay promedio olas: {bt.get('avg_decay_pct', 'N/A')}%")
+        print(
+            f"  Umbral optimo (F1): {campeon['umbral_optimo']['umbral']:.4f} "
+            f"(F1={campeon['umbral_optimo']['f1']:.4f})"
+        )
+
+    # Resumen final con alertas de drift en consola (§5.4)
+    print("\n" + "=" * 60)
+    print("  RESUMEN FINAL — ALERTAS DE DRIFT")
+    print("=" * 60)
+    alertas_globales = []
+    for r in resultados:
+        bt = r.get("bloque_backtesting")
+        if bt and bt.get("drift_alert"):
+            alertas_globales.append(
+                f"  {r['nombre']}: olas con alerta = {bt.get('olas_con_alerta', [])}"
+            )
+    if alertas_globales:
+        print("⚠ Modelos con alerta de drift en backtesting:")
+        for msg in alertas_globales:
+            print(msg)
+    else:
+        print("Sin alertas de drift en ningun candidato.")
 
     directorio = _registrar_artefactos_en(
         directorio, config, campeon, resultados, bloque_parallelism, bloque_backtesting

@@ -29,6 +29,14 @@ def _cargar_espacios(ruta_yaml: str) -> Dict[str, Any]:
         espacios = yaml.safe_load(f)
     # Convertir listas con null a listas con None (YAML null -> Python None)
     def _normalizar(espacio: Dict) -> Dict:
+        """Convierte valores YAML null a None de Python en el espacio de busqueda.
+
+        Args:
+            espacio: Diccionario {parametro: lista_de_valores}.
+
+        Returns:
+            Mismo diccionario con 'null' y None convertidos a None de Python.
+        """
         return {
             k: [None if v == "null" or v is None else v for v in vals]
             for k, vals in espacio.items()
@@ -66,9 +74,10 @@ def optimizar_modelo(
     print(f"  [HPO] {nombre}: RandomizedSearchCV ({n_iter} iter, {cv_folds} folds)...")
     inicio = time.time()
 
-    # El paralelismo lo aporta RandomizedSearchCV (n_jobs de config); el
-    # estimador interno se deja con n_jobs=1 para no multiplicar hilos por
-    # worker (24 workers x 24 hilos provoco un access violation de XGBoost).
+    # Durante la HPO el estimador interno corre con n_jobs=1 para evitar
+    # el crash de XGBoost (24 workers x 24 hilos = sobre-suscripcion).
+    # Tras la busqueda, best_estimator_ se restaura a n_jobs=-1 para que
+    # T_secuencial y T_paralelo se midan con la misma configuracion.
     if "n_jobs" in modelo.get_params():
         modelo.set_params(n_jobs=1)
 
@@ -91,8 +100,14 @@ def optimizar_modelo(
 
     print(f"  [HPO] {nombre}: mejor AUC CV = {buscador.best_score_:.4f} ({tiempo:.1f}s)")
 
+    # Restaurar n_jobs=-1 en el mejor estimador para que T_secuencial
+    # y T_paralelo se midan con la misma configuracion de hilos.
+    mejor = buscador.best_estimator_
+    if "n_jobs" in mejor.get_params():
+        mejor.set_params(n_jobs=-1)
+
     return {
-        "mejor_modelo": buscador.best_estimator_,
+        "mejor_modelo": mejor,
         "best_params": buscador.best_params_,
         "hpo": {
             "strategy": "random_search",

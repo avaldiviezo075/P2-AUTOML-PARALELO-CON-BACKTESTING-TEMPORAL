@@ -1,0 +1,3 @@
+Importancia del computo paralelo en la ciencia de datos, tipos de paralelismo. Métricas de eficiencia en el paralelismo y el computo distribuido - Speed-up - y costos asociados. Revisión individual de la Práctica 1: código entregado y buenas prácticas de desarrollo.
+
+Objetivo de la sesión: Entender la importancia de gestionar (beneficios, impactos y métricas) el computo para las actividades de la ciencia de datos.

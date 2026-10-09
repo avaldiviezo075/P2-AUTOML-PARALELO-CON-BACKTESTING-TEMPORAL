@@ -265,7 +265,8 @@ def entrenar_paralelo(
     print(f"[Parallelism] Speed-up = {speed_up:.2f}x | device = {compute_device}")
 
     bloque_parallelism = {
-        "backend": "loky",
+        "backend": "joblib",
+        "joblib_backend": "loky",
         "n_workers": n_workers_real,
         "t_sequential_s": round(t_seq, 2),
         "t_parallel_s": round(t_par, 2),

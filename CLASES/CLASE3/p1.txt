@@ -1,0 +1,160 @@
+PRÁCTICA 1 — AutoML: Extensión del Caso de Venta Financiera
+MCD-402 Machine Learning Operations  ·  Semestre 2026-2  ·  Grupos de 2 o 3 integrantes  ·  Entrega: sábado 19 de septiembre, hasta las 10:00 a.m.
+
+1. Objetivo
+Extender el sistema AutoML desarrollado durante las clases S1-S3 incorporando nuevos algoritmos de clasificación, aplicando los principios MLOps de modularidad, nomenclatura, registro de experimentos y versionamiento de librerías. El resultado de esta práctica será la base sobre la que se construirán los siguientes módulos del curso: paralelismo, experimentación, monitoreo y despliegue en infraestructura como código.
+2. Descripción General
+El notebook trabajado en clase (Entrenamiento.ipynb) contiene un AutoML base con tres modelos: XGBoost, LightGBM y CatBoost. Esos tres modelos ya están implementados y no cuentan para esta práctica. El trabajo consiste en extender ese sistema incorporando al menos cinco modelos adicionales, manteniendo exactamente el mismo patrón de entrenamiento, evaluación, selección y registro de metadata que tiene el notebook base.
+
+El caso de uso es el mismo del curso: clasificación binaria sobre datos de clientes de una entidad financiera para predecir si un cliente adquirirá un producto financiero. El dataset de entrenamiento está disponible en el Drive del curso.
+
+El AutoML extendido debe entregarse modularizado: no como un notebook único, sino como un proyecto Python estructurado ejecutable desde terminal. El notebook puede usarse durante el desarrollo y como herramienta de validación, pero la entrega principal es el código modular.
+3. Dataset
+El dataset de entrenamiento es el mismo utilizado en clase. Contiene 14 meses de información de clientes con variables socioeconómicas, de comportamiento y de contacto, más una variable objetivo binaria.
+
+Enlace al dataset:
+https://drive.google.com/drive/folders/1IKpzgvN9g9SxBO-dOGoWHmc_E-worDXU
+4. Modelos a Incorporar
+El AutoML base ya incluye XGBoost, LightGBM y CatBoost. Cada grupo debe incorporar al menos cinco modelos adicionales distintos a esos tres. La elección es libre: pueden usar librerías de ML de mercado (scikit-learn u otras), implementar algoritmos desde cero, o combinar ambos enfoques. Lo que está prohibido son los frameworks de AutoML automático que abstraen la búsqueda y selección de modelos (ver Sección 7).
+
+Lista de modelos sugeridos para incorporar (elegir mínimo 5):
+
+Modelos lineales
+•	Regresión Logística: sklearn.linear_model.LogisticRegression o implementación propia.
+•	LDA: sklearn.discriminant_analysis.LinearDiscriminantAnalysis.
+•	SVM lineal: sklearn.svm.LinearSVC o implementación con subgradiente.
+•	Ridge Classifier: sklearn.linear_model.RidgeClassifier.
+Basados en árboles y ensambles
+•	Árbol de Decisión: sklearn.tree.DecisionTreeClassifier o implementación propia.
+•	Random Forest: sklearn.ensemble.RandomForestClassifier o bagging propio.
+•	AdaBoost: sklearn.ensemble.AdaBoostClassifier o implementación propia.
+•	Gradient Boosting (sklearn): sklearn.ensemble.GradientBoostingClassifier.
+•	Extra Trees: sklearn.ensemble.ExtraTreesClassifier.
+Basados en instancias
+•	K-Nearest Neighbors (KNN): sklearn.neighbors.KNeighborsClassifier o implementación propia.
+•	Weighted KNN: sklearn.neighbors.KNeighborsClassifier con weights='distance'.
+Probabilísticos
+•	Naive Bayes Gaussiano: sklearn.naive_bayes.GaussianNB o implementación propia.
+•	Naive Bayes Bernoulli: sklearn.naive_bayes.BernoulliNB.
+Redes neuronales
+•	Perceptrón Multicapa (MLP): sklearn.neural_network.MLPClassifier o implementación propia con backpropagation.
+
+Independientemente de si usan una librería o lo implementan desde cero, cada modelo debe integrarse en el mismo diccionario de modelos que tiene el AutoML base, con sus hiperparámetros y con la capacidad de extraer metadata (versión de librería, parámetros y métricas) para el registro de experimentos.
+5. Función GetBestModel() y Criterios de Selección
+El notebook base selecciona el modelo campeón con dos criterios: mayor AUC en test y decaimiento menor al 10% (diferencia relativa entre AUC train y AUC test). Estos criterios deben mantenerse como mínimo. La función GetBestModel() debe recorrer todos los modelos entrenados, aplicar los criterios y retornar el campeón con su configuración completa.
+
+Criterios mínimos de selección:
+•	AUC test mayor entre todos los modelos que cumplan el umbral de decaimiento.
+•	Decaimiento (decay) menor al 10%: decay = (AUC_train - AUC_test) / AUC_train × 100.
+
+Punto extra por innovación en GetBestModel(): se otorgará un punto adicional a los grupos que incorporen criterios de selección más sofisticados, por ejemplo: análisis de costo de error del negocio, umbral de decisión óptimo, incorporación de tiempo de entrenamiento como criterio secundario, o estabilidad mediante validación cruzada. Debe estar justificado.
+6. Registro de Metadata y Versionamiento de Librerías
+El notebook base ya implementa el patrón de registro: por cada modelo se guarda un archivo .pkl con los pesos y un archivo .json con la metadata. Ese patrón debe mantenerse y extenderse para todos los modelos que agreguen.
+
+La metadata de cada modelo debe incluir como mínimo:
+•	ml_name: ml_name: nombre del algoritmo.
+•	performance: AUC train, AUC test, decay (%), tiempo de entrenamiento en segundos.
+•	hyperparameters: configuración de hiperparámetros con la que fue entrenado el modelo.
+•	library_versions: versión de cada librería utilizada por ese modelo (nombre: versión).
+•	timestamp: fecha y hora de entrenamiento en formato YYYY-MM-DD HH:MM:SS.
+
+El directorio de salida debe crearse con un timestamp para que cada corrida quede versionada, tal como lo hace el notebook base. Ese directorio con timestamp es la unidad de experimento registrado.
+7. Proceso de Ejecución
+El sistema se ejecuta desde terminal con un único comando. El main.py orquesta dos módulos en secuencia: preprocessing.py prepara los datos y training.py entrena todos los modelos, aplica GetBestModel() y guarda los resultados. No debe haber lógica de negocio en main.py.
+
+Comando de ejecución:
+python main.py --input data/input/train.csv --config config/config.yaml
+
+Flujo interno:
+1.	preprocessing.py  carga los datos, aplica limpieza, encoding y normalización, y retorna los arrays de entrenamiento y test.
+2.	training.py  recorre el diccionario de modelos, entrena cada uno, registra la metadata, llama a GetBestModel() y guarda el modelo campeón.
+
+Notebook de validación: el archivo notebooks/validacion.ipynb debe poder ejecutarse en Google Colab y reproducir el mismo resultado que el main. No es el entregable principal; es la evidencia de reproducibilidad en otro entorno.
+8. Estructura del Proyecto
+El proyecto debe seguir esta estructura mínima. Los nombres en snake_case. Ninguna lógica de negocio en main.py.
+
+automl_venta_financiera/          ← raíz del proyecto
+│
+├── main.py                          ← ORQUESTADOR: llama a preprocessing → training
+├── README.md                        ← instrucciones + tabla de resultados de todos los modelos
+├── requirements.txt                 ← versiones exactas de las librerías usadas
+│
+├── config/
+│   └── config.yaml                  ← rutas, semilla aleatoria, umbrales (decay, etc.)
+│
+├── data/
+│   ├── input/
+│   │   └── train.csv                ← dataset (no incluir en el .zip de entrega)
+│   └── output/
+│       └── YYYY-MM-DD_HH-MM-SS/     ← directorio por corrida (timestamp)
+│           ├── <modelo>_model.pkl
+│           └── <modelo>_metadata.json
+│
+├── src/
+│   ├── preprocessing.py             ← limpieza, encoding, normalización, split
+│   ├── training.py                  ← entrena modelos, llama a GetBestModel()
+│   ├── evaluation.py                ← métricas: AUC, decay, tiempo
+│   └── registry.py                  ← guarda pkl + metadata JSON por modelo
+│
+└── notebooks/
+    └── validacion.ipynb             ← homologación en Colab
+
+Nota: el dataset no va en el .zip de entrega. El README debe indicar el nombre exacto del archivo y en qué carpeta colocarlo (data/input/) antes de ejecutar el main.
+9. Requisitos Técnicos
+3.	El AutoML se ejecuta desde terminal con un único comando (ver Sección 7).
+4.	Están prohibidas únicamente las librerías de AutoML automático que abstraen la búsqueda y selección de modelos: Optuna, Neptune, TPOT, H2O AutoML, auto-sklearn, PyCaret y equivalentes. Las librerías de ML de mercado (scikit-learn, statsmodels, etc.) están permitidas.
+5.	Los modelos XGBoost, LightGBM y CatBoost no cuentan como modelos adicionales: ya forman parte del AutoML base trabajado en clase.
+6.	Cada modelo debe registrar su metadata en un archivo JSON con el formato del notebook base: ml_name, performance, hyperparameters, library_versions y timestamp.
+7.	El directorio de salida debe crearse con timestamp por cada corrida, tal como lo hace el notebook base.
+8.	La semilla aleatoria debe ser fija y configurable desde config/config.yaml.
+9.	Todas las funciones y clases deben tener docstrings.
+10.	El notebook notebooks/validacion.ipynb debe ejecutarse sin modificaciones en Google Colab usando el dataset del Drive del curso.
+10. Entregables
+•	Archivo .zip con el código fuente completo organizado según la Sección 8.
+•	README.md con instrucciones de instalación, comando de ejecución y tabla comparativa de todos los modelos entrenados (AUC train, AUC test, decay, tiempo).
+•	Notebook notebooks/validacion.ipynb que reproduzca el resultado del main en Colab.
+•	Al menos un directorio de corrida completo (data/output/YYYY-MM-DD_HH-MM-SS/) incluido en el .zip, con los archivos .pkl y .json de cada modelo.
+
+La entrega se realiza subiendo el .zip a la tarea del aula virtual (Moodle) antes del sábado 19 de septiembre a las 10:00 a.m. No se aceptan entregas por correo ni fuera del plazo.
+
+Punto extra por documentación excepcional: se otorgará un punto adicional al README que incluya, además de la tabla de resultados, una justificación del modelo seleccionado en términos del negocio financiero del caso de uso.
+11. Evaluación
+El puntaje total es de 20 puntos. La distribución varía según el tamaño del grupo.
+
+Componente	Grupo de 2 integrantes	Grupo de 3 integrantes
+Código (grupal)	10 pts	8 pts
+Sustentación (individual)	10 pts	12 pts
+Tiempo de sustentación	10 min	20 min
+Total	20 pts	20 pts
+
+Rúbrica del Código
+Criterio	Grupos de 2	Grupos de 3
+Mínimo 5 modelos adicionales integrados
+correctamente en el AutoML base	4 pts	3 pts
+GetBestModel() funcional con criterios
+de AUC y decay correctamente aplicados	2 pts	1 pt
+Estructura modular, nomenclatura
+MLOps y organización del proyecto	2 pts	2 pts
+Metadata JSON por modelo con versiones
+de librerías, hiperparámetros y timestamp	1 pt	1 pt
+Reproducibilidad: semilla fija, config.yaml,
+notebook corre en Colab	1 pt	1 pt
+Total código	10 pts	8 pts
+
+Sustentación Individual
+La sustentación es presencial e individual. Los grupos de 2 disponen de 10 minutos y los grupos de 3 de 20 minutos. Las preguntas cubren la comprensión del código, las decisiones de diseño y los conceptos MLOps del módulo S1-S3. La nota de sustentación es estrictamente individual.
+
+Algunos temas que se preguntarán en la sustentación:
+•	¿Por qué eligieron esos modelos y no otros de la lista?
+•	¿Cómo integraron un modelo de sklearn en el mismo diccionario de modelos del AutoML base?
+•	¿Qué registra el archivo de metadata y para qué sirve ese registro en un sistema productivo?
+•	¿Qué significa un decay del 8%? ¿Es aceptable? ¿Por qué?
+•	¿Qué pasa si el AUC de todos los modelos supera el 10% de decay? ¿Qué haría su sistema?
+•	¿Por qué el directorio de salida lleva timestamp?
+
+Nota: una entrega sin sustentación obtiene 0 en ese componente, independientemente del código. La nota mínima de aprobación del curso es 13.
+12. Consideraciones Finales
+•	Este AutoML es la piedra fundamental del curso. En los módulos siguientes se retomará este mismo código para paralelizar el entrenamiento (S5), gestionar experimentos con MLflow (S6), contenerizarlo con Docker (S9) y monitorearlo en producción (S11-S13). Un mal diseño ahora se arrastra durante todo el semestre.
+•	No se evalúa cuál modelo tiene el mejor AUC. Se evalúa que el sistema funcione de forma genérica, que el registro de metadata sea correcto y que el grupo entienda lo que construyó.
+•	El requirements.txt debe tener versiones exactas (ej: scikit-learn==1.4.2). Un requirements.txt sin versiones no permite reproducibilidad.
+•	Se harán preguntas sobre el diseño: ¿qué habría que cambiar para agregar un sexto modelo?, ¿cómo escalaría el registro de experimentos si entrenaran mil configuraciones distintas?, ¿qué parte del código cambiaría al migrar a MLflow?

@@ -1,0 +1,3 @@
+Fundamentos del paralelismo, diferencia entre procesamiento secuencial, paralelo y distribuido. Paralelismo en CPU y GPU, memoria, procesos, hilos y unidades de ejecución. Migración de código secuencial a paralelo. Laboratorio práctico de paralelización de código de Data Science.
+
+Objetivo de la sesión: Transformar código secuencial de Data Science en código paralelo (CPU/GPU) para reducir significativamente los tiempos de procesamiento y entrenamiento.

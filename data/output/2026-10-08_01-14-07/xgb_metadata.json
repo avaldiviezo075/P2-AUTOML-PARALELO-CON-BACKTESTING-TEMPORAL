@@ -1,0 +1,125 @@
+{
+    "ml_name": "xgb",
+    "performance": {
+        "auc_train": 0.8862,
+        "auc_test": 0.8503,
+        "decay_percent": 4.0512,
+        "training_time_segs": 2.6076
+    },
+    "hyperparameters": {
+        "objective": "binary:logistic",
+        "base_score": null,
+        "booster": null,
+        "callbacks": null,
+        "colsample_bylevel": null,
+        "colsample_bynode": null,
+        "colsample_bytree": 0.8,
+        "device": "cuda",
+        "early_stopping_rounds": null,
+        "enable_categorical": false,
+        "eval_metric": "logloss",
+        "feature_types": null,
+        "feature_weights": null,
+        "gamma": null,
+        "grow_policy": null,
+        "importance_type": null,
+        "interaction_constraints": null,
+        "learning_rate": 0.05,
+        "max_bin": null,
+        "max_cat_threshold": null,
+        "max_cat_to_onehot": null,
+        "max_delta_step": null,
+        "max_depth": 4,
+        "max_leaves": null,
+        "min_child_weight": null,
+        "missing": null,
+        "monotone_constraints": null,
+        "multi_strategy": null,
+        "n_estimators": 300,
+        "n_jobs": -1,
+        "num_parallel_tree": null,
+        "random_state": 42,
+        "reg_alpha": null,
+        "reg_lambda": null,
+        "sampling_method": null,
+        "scale_pos_weight": null,
+        "subsample": 0.7,
+        "tree_method": "hist",
+        "validate_parameters": null,
+        "verbosity": null
+    },
+    "library_versions": {
+        "scikit-learn": "1.9.0",
+        "numpy": "1.26.4",
+        "pandas": "2.2.3",
+        "xgboost": "3.2.0"
+    },
+    "timestamp": "2026-10-08 01:35:06",
+    "hpo": {
+        "strategy": "random_search",
+        "n_trials": 20,
+        "best_params": {
+            "subsample": 0.7,
+            "n_estimators": 300,
+            "max_depth": 4,
+            "learning_rate": 0.05,
+            "colsample_bytree": 0.8
+        },
+        "best_cv_score": 0.8563,
+        "time_s": 22.22
+    },
+    "parallelism": {
+        "backend": "joblib",
+        "joblib_backend": "loky",
+        "n_workers": 24,
+        "t_sequential_s": 35.31,
+        "t_parallel_s": 8.57,
+        "speed_up": 4.12,
+        "compute_device": "gpu"
+    },
+    "backtesting": {
+        "train_cutoff_partition": 6,
+        "drift_alert_threshold": 5.0,
+        "waves": [
+            {
+                "partition": "p7",
+                "auc_train_ola": 0.887,
+                "auc": 0.8366,
+                "decay_pct": 5.6887,
+                "n_obs": 244666,
+                "drift_alert": true
+            },
+            {
+                "partition": "p8",
+                "auc_train_ola": 0.8821,
+                "auc": 0.8512,
+                "decay_pct": 3.5011,
+                "n_obs": 240726,
+                "drift_alert": false
+            },
+            {
+                "partition": "p9",
+                "auc_train_ola": 0.8771,
+                "auc": 0.8517,
+                "decay_pct": 2.9039,
+                "n_obs": 263753,
+                "drift_alert": false
+            },
+            {
+                "partition": "p10",
+                "auc_train_ola": 0.8796,
+                "auc": 0.8636,
+                "decay_pct": 1.8207,
+                "n_obs": 317378,
+                "drift_alert": false
+            }
+        ],
+        "avg_auc_backtest": 0.8508,
+        "avg_decay_pct": 3.4786,
+        "drift_alert": true,
+        "drift_severo": false,
+        "olas_con_alerta": [
+            "p7"
+        ]
+    }
+}

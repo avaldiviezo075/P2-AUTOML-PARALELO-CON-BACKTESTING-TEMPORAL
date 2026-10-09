@@ -109,22 +109,26 @@ def GetBestModel(
 ) -> Dict[str, Any]:
     """Selecciona el modelo campeon segun AUC de test, decaimiento y estabilidad.
 
-    Criterios (en orden):
-      1. Se descartan modelos con decay >= max_decay_percent o
+    Criterios (en orden, segun §7 de la P2):
+      1. Se descartan modelos con decay > max_decay_percent (<=) o
          auc_test < min_auc_test.
-      2. Si se provee bloque_backtesting, se descarta el modelo con mejor
-         AUC test si todas sus olas superan drift_alert_threshold (drift
-         severo), seleccionando el siguiente candidato mas estable.
-      3. Entre los sobrevivientes se elige el de mayor AUC en test.
-      4. (Innovacion) Se reporta el umbral de decision optimo del campeon.
+      2. Si se provee bloque_backtesting con avg_decay_pct por candidato,
+         se ordena por menor avg_decay_pct (mas estable temporalmente).
+         Desempate: mayor avg_auc_backtest.
+      3. Si el candidato con menor avg_decay_pct tiene drift severo
+         (todas las olas superan drift_alert_threshold), se descarta y
+         se selecciona el siguiente, registrando la razon del cambio.
+      4. Sin datos de backtesting por candidato, se elige el mayor AUC test.
+      5. (Innovacion) Se reporta el umbral de decision optimo del campeon.
 
     Args:
-        resultados: Lista de diccionarios con nombre, modelo, auc_train, auc_test.
+        resultados: Lista de diccionarios con nombre, modelo, auc_train,
+            auc_test y opcionalmente bloque_backtesting propio.
         X_test: Matriz de test.
         y_test: Vector objetivo de test.
         max_decay_percent: Umbral maximo de decaimiento permitido (%).
         min_auc_test: AUC minimo en test para ser elegible.
-        bloque_backtesting: Resultado de ejecutar_backtesting() o None.
+        bloque_backtesting: Bloque del campeon preliminar (para compatibilidad).
         drift_alert_threshold: Umbral de drift severo en backtesting (pp).
 
     Returns:
@@ -133,44 +137,60 @@ def GetBestModel(
     candidatos = [
         {**r, "decay_percent": calcular_decay(r["auc_train"], r["auc_test"])}
         for r in resultados
-        if calcular_decay(r["auc_train"], r["auc_test"]) < max_decay_percent
+        if calcular_decay(r["auc_train"], r["auc_test"]) <= max_decay_percent
         and r["auc_test"] >= min_auc_test
     ]
 
     # Propagar decay_percent a los registros originales para que registry lo use
     decay_map = {c["nombre"]: c["decay_percent"] for c in candidatos}
     for r in resultados:
-        if r["nombre"] not in decay_map:
-            r["decay_percent"] = calcular_decay(r["auc_train"], r["auc_test"])
-        else:
-            r["decay_percent"] = decay_map[r["nombre"]]
+        r["decay_percent"] = calcular_decay(r["auc_train"], r["auc_test"])
 
     if not candidatos:
         return None
 
-    # Ordenar por AUC test descendente
-    candidatos = sorted(candidatos, key=lambda r: r["auc_test"], reverse=True)
+    # Ordenar candidatos segun §7:
+    # Si tienen bloque_backtesting propio → menor avg_decay_pct, desempate mayor avg_auc
+    # Si no → mayor AUC test (comportamiento P1)
+    # Candidatos sin backtesting (fallo) se tratan como avg_decay_pct=inf
+    tiene_bt = any(c.get("bloque_backtesting") is not None for c in candidatos)
+    if tiene_bt:
+        def _sort_key(c):
+            bt = c.get("bloque_backtesting") or {}
+            avg_decay = bt.get("avg_decay_pct")
+            avg_auc = bt.get("avg_auc_backtest")
+            return (
+                avg_decay if avg_decay is not None else float("inf"),
+                -(avg_auc if avg_auc is not None else 0.0),
+            )
+        candidatos = sorted(candidatos, key=_sort_key)
+    else:
+        candidatos = sorted(candidatos, key=lambda c: c["auc_test"], reverse=True)
 
-    # Verificar drift severo en backtesting para el mejor candidato
+    # Excluir candidatos con drift severo (todas las olas alertan)
     razon_cambio = None
-    if bloque_backtesting:
-        waves = bloque_backtesting.get("waves", [])
-        mejor = candidatos[0]
-        drift_severo = len(waves) > 0 and all(
-            w["decay_pct"] > drift_alert_threshold for w in waves
-        )
-        if drift_severo and len(candidatos) > 1:
+    campeon = None
+    for i, candidato in enumerate(candidatos):
+        bt = candidato.get("bloque_backtesting") or bloque_backtesting
+        drift_severo = False
+        if bt:
+            drift_severo = bt.get("drift_severo", False)
+        if drift_severo:
+            siguiente = candidatos[i + 1]["nombre"] if i + 1 < len(candidatos) else "ninguno"
             razon_cambio = (
-                f"Modelo '{mejor['nombre']}' descartado: drift severo en backtesting "
+                f"Modelo '{candidato['nombre']}' descartado: drift severo en backtesting "
                 f"(todas las olas superan {drift_alert_threshold}pp). "
-                f"Se selecciona '{candidatos[1]['nombre']}' por mayor estabilidad temporal."
+                f"Se selecciona '{siguiente}' por mayor estabilidad temporal."
             )
             print(f"  [GetBestModel] {razon_cambio}")
-            campeon = candidatos[1]
-        else:
-            campeon = mejor
-    else:
+            continue
+        campeon = candidato
+        break
+
+    if campeon is None:
+        # Todos tienen drift severo: elegir el de menor avg_decay_pct de todas formas
         campeon = candidatos[0]
+        razon_cambio = "Todos los candidatos tienen drift severo; se elige el de menor decay promedio."
 
     campeon["umbral_optimo"] = umbral_optimo(campeon["modelo"], X_test, y_test)
     if razon_cambio:

@@ -86,12 +86,27 @@ def main() -> None:
     datos = ejecutar_preprocesamiento(config)
     resultado = ejecutar_entrenamiento(datos, config)
 
-    if resultado["campeon"] is None:
+    campeon = resultado["campeon"]
+    if campeon is None:
         print(
             "\nAdvertencia: ningun modelo cumplio los criterios de GetBestModel "
             "(decay/AUC). Se registraron todos los modelos entrenados sin "
             "declarar un campeon."
         )
+    else:
+        print(f"\n{'='*60}")
+        print(f"  CAMPEON FINAL: {campeon['nombre']}")
+        print(f"  AUC Test: {campeon['auc_test']:.4f} | Decay: {campeon['decay_percent']:.2f}%")
+        bt = campeon.get("bloque_backtesting")
+        if bt:
+            alertas = bt.get("olas_con_alerta", [])
+            print(f"  AUC promedio olas: {bt.get('avg_auc_backtest', 'N/A')}")
+            print(f"  Decay promedio olas: {bt.get('avg_decay_pct', 'N/A')}%")
+            if alertas:
+                print(f"  ⚠ ALERTA DRIFT en olas: {', '.join(alertas)}")
+            else:
+                print("  Sin alertas de drift.")
+        print(f"{'='*60}")
 
 
 if __name__ == "__main__":

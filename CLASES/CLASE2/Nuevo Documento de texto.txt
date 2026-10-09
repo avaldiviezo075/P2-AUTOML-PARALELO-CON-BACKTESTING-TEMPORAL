@@ -1,0 +1,3 @@
+Presentación formal del caso de uso a nivel de código. Estrategia de Machine Learning y estrategia comercial asociada. Preprocessing, entrenamiento, evaluación e interpretación de modelos con foco en la generación de información prescriptiva. Introducción a buenas prácticas MLOps: estructura, modularidad y organización del código. Construcción de ejecutables en Python y transformación de código en librerías reutilizables.
+
+Objetivo de la sesión: Estructurar un proyecto de Machine Learning aplicado aplicando buenas prácticas de código: modularidad, scripts ejecutables y organización reproducible, como base para cualquier pipeline MLOps.

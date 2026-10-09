@@ -1,0 +1,289 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Page-1" id="ytDVQ--uPF_akIYurvve">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="-RGc3ne3k71W32X3rVs2-1" edge="1" parent="1" source="-RGc3ne3k71W32X3rVs2-2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="-RGc3ne3k71W32X3rVs2-5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Fuentes de datos" vertex="1">
+          <mxGeometry height="50" width="70" x="97.5" y="162.5" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-3" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=3.4762050083706413;" value="" vertex="1">
+          <mxGeometry height="30" width="30" x="150" y="194.5" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-18" edge="1" parent="1" source="-RGc3ne3k71W32X3rVs2-5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;" target="-RGc3ne3k71W32X3rVs2-17">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-5" parent="1" style="shape=process;whiteSpace=wrap;html=1;backgroundOutline=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" value="&lt;b&gt;Código SQL/datos&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="120" x="217.5" y="157.5" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-6" edge="1" parent="1" source="-RGc3ne3k71W32X3rVs2-7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="-RGc3ne3k71W32X3rVs2-8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-7" parent="1" style="shape=process;whiteSpace=wrap;html=1;backgroundOutline=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" value="&lt;b&gt;Código de preprocesamiento&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="140" x="500" y="157.5" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-20" edge="1" parent="1" source="-RGc3ne3k71W32X3rVs2-8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;" target="-RGc3ne3k71W32X3rVs2-15">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-8" parent="1" style="shape=process;whiteSpace=wrap;html=1;backgroundOutline=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" value="&lt;b&gt;Código de Training/ inferencia&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="140" x="680" y="157.5" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-10" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" value="&lt;b&gt;&lt;font style=&quot;font-size: 20px;&quot;&gt;DISCOVERY &lt;/font&gt;&lt;font style=&quot;font-size: 17px;&quot;&gt;(notebooks en collab)&lt;/font&gt;&lt;/b&gt;" vertex="1">
+          <mxGeometry height="30" width="340" x="440" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-12" parent="1" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" value="&lt;b&gt;Pipeline &lt;/b&gt;de datos" vertex="1">
+          <mxGeometry height="30" width="70" x="97.5" y="235" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-13" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Homologación de datos entre ambientes" vertex="1">
+          <mxGeometry height="30" width="92.5" x="86.25" y="107.5" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-14" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;" value="" vertex="1">
+          <mxGeometry height="210" width="120" x="70" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-15" parent="1" style="shape=process;whiteSpace=wrap;html=1;backgroundOutline=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" value="&lt;b&gt;Código de posprocessing &lt;font style=&quot;font-size: 11px;&quot;&gt;(con ponderaciones de negocio)&lt;/font&gt;&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="140" x="864.25" y="157.5" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-16" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Transformación pesada" vertex="1">
+          <mxGeometry height="30" width="92.5" x="231.25" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-19" edge="1" parent="1" source="-RGc3ne3k71W32X3rVs2-17" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;" target="-RGc3ne3k71W32X3rVs2-7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-17" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="EDA" vertex="1">
+          <mxGeometry height="60" width="85" x="383" y="157.5" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-21" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Usuario" vertex="1">
+          <mxGeometry height="60" width="30" x="1100" y="152.5" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-22" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;aspect=fixed;fontSize=16;" value="1" vertex="1">
+          <mxGeometry height="50" width="50" x="390" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-23" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="excel, csv, carga en sandbox" vertex="1">
+          <mxGeometry height="50" width="85" x="1004.25" y="162.5" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-25" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;" value="No automatizar aumenta el costo operativo (hacer trasnformaciones recurrentes, ejecuciones de modelo, monitoreos, etc)" vertex="1">
+          <mxGeometry height="30" width="687" x="383" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-27" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontStyle=1" value="Caso de uso: adquisición de un producto financiero" vertex="1">
+          <mxGeometry height="30" width="330" x="60" y="-120" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-28" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;" value="&lt;div&gt;Contexto: Área de campañas que tiene un limite de prospectos a los que puede internar venderles un producto financiero (contactarlos, explicarles del producto y cerrar la venta).&amp;nbsp;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;Hay más prospectos que capacidad de venta. -- &lt;strike&gt;Hay una comisión al vendedor en base al monto de venta.&lt;/strike&gt;&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;Problema: La tasa de venta no llega a las metas comerciales&lt;div&gt;Solución: Modelo que priorice a que prospectos de clientes debemos apuntar, considerando las restricciones de contorno&lt;/div&gt;" vertex="1">
+          <mxGeometry height="130" width="666" x="74" y="-100" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-29" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;aspect=fixed;fontSize=16;" value="2" vertex="1">
+          <mxGeometry height="50" width="50" x="47.5" y="370" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-30" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" value="&lt;span style=&quot;font-size: 20px;&quot;&gt;&lt;b&gt;Uso del modelo&lt;/b&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="30" width="242.5" x="107.5" y="380" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-31" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="" vertex="1">
+          <mxGeometry height="220" width="42" x="168" y="450" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-33" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="1MM" vertex="1">
+          <mxGeometry height="20" width="60" x="157.5" y="550" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-34" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="" vertex="1">
+          <mxGeometry height="80" width="42" x="410" y="450" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-35" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Base Scoreada (PO)" vertex="1">
+          <mxGeometry height="50" width="60" x="158" y="680" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-36" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Base de Desarrollo&lt;div&gt;(PD)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="50" width="60" x="42.5" y="680" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-37" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="200K" vertex="1">
+          <mxGeometry height="20" width="60" x="401" y="480" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-38" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Base gestionable" vertex="1">
+          <mxGeometry height="50" width="60" x="395.5" y="680" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-39" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="" vertex="1">
+          <mxGeometry height="220" width="22" x="249.5" y="450" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-40" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Puntaje o Score &lt;font style=&quot;font-size: 9px;&quot;&gt;(0 a 1)&lt;/font&gt;" vertex="1">
+          <mxGeometry height="30" width="79" x="221" y="690" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-42" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;b&gt;Dato&lt;/b&gt;:&lt;/div&gt;Un score ML no es una probabilidad. Para transformarlo tienen que calibrarlo" vertex="1">
+          <mxGeometry height="70" width="134" x="210" y="760" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-43" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;" value="Ordenar decrecientemente en base a la propensión" vertex="1">
+          <mxGeometry height="50" width="140" x="280" y="540" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-45" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Quedarse con la base más propensa" vertex="1">
+          <mxGeometry height="50" width="79" x="320" y="465" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-46" parent="1" style="text;whiteSpace=wrap;html=1;" value="&lt;span style=&quot;color: rgb(255, 255, 255); font-family: Helvetica; font-size: 12px; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: left; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; background-color: rgb(27, 29, 30); text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial; display: inline !important; float: none;&quot;&gt;contactarlos, explicarles del producto y cerrar la venta&lt;/span&gt;" vertex="1">
+          <mxGeometry height="20" width="320" x="410" y="390" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-47" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="" vertex="1">
+          <mxGeometry height="50" width="42" x="520" y="450" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-48" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="100K" vertex="1">
+          <mxGeometry height="20" width="60" x="511" y="465" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-49" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Base contactable (que acepto el contacto)" vertex="1">
+          <mxGeometry height="50" width="79" x="501.5" y="540" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-50" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Sesgo/ condiciones del vendedor" vertex="1">
+          <mxGeometry height="50" width="79" x="637.25" y="535" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-51" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=10;" value="Bono x desempeño en&amp;nbsp;&lt;div&gt;Q (cantidad) o P (monto unitario)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="50" width="149.5" x="602" y="450" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-52" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Políticas de descanzo - política de toques - frescura" vertex="1">
+          <mxGeometry height="50" width="115" x="619.25" y="590" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-53" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;dashed=1;" value="" vertex="1">
+          <mxGeometry height="210" width="160" x="597" y="445" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-54" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Condiciones que modelan el posprocessing" vertex="1">
+          <mxGeometry height="30" width="160" x="597" y="663" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-55" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="30K" vertex="1">
+          <mxGeometry height="30" width="42" x="790" y="450" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-56" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="" vertex="1">
+          <mxGeometry height="15" width="42" x="850" y="450" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-57" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="" vertex="1">
+          <mxGeometry height="15" width="42" x="850" y="470" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-58" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="6K ventas (1)" vertex="1">
+          <mxGeometry height="30" width="79" x="904.25" y="462.5" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-59" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="24K ventas" vertex="1">
+          <mxGeometry height="30" width="65.75" x="904.25" y="442.5" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-60" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Funnel de &lt;strike&gt;ventas &lt;/strike&gt;(gestión)" vertex="1">
+          <mxGeometry height="30" width="168" x="752" y="390" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-61" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;b&gt;Nota importante:&lt;/b&gt;&lt;/div&gt;&lt;div&gt;Si usasen solo las ventas como 1 y todo lo demás como 0, estarian sobre-estimando los &#39;0&#39;.&lt;/div&gt;" vertex="1">
+          <mxGeometry height="70" width="134" x="904.25" y="510" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-65" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;aspect=fixed;fontSize=16;" value="3" vertex="1">
+          <mxGeometry height="50" width="50" x="70" y="910" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-66" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;" value="- Fiscalización de uso indebido de conseción de tierras.&lt;div&gt;Ubicación, ndvi (satelital), historial de infracciones del consecionario o de los rrll, etc -&amp;nbsp;&lt;/div&gt;&lt;div&gt;Indicador: % de conseciones potencialmente infractoras revisadas.&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;div&gt;- Fiscalización de la tala de arboles protegidos&lt;/div&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="70" width="325.5" x="130" y="900" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-67" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;aspect=fixed;fontSize=16;" value="0" vertex="1">
+          <mxGeometry height="50" width="50" x="74" y="-400" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-68" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;fontStyle=1" value="A. Descriptiva - Sin target&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;- Tendencias, segmentaciones/ perfilamientos, calculo de indicadores macro.&lt;/span&gt;&lt;div&gt;B. Predictiva - Target - &lt;span style=&quot;font-weight: normal;&quot;&gt;Priorizar - &#39;Con el X% del esfuerzo se consigue el Y% del objetivo&#39;&lt;/span&gt;&lt;/div&gt;&lt;div&gt;C. Prescriptiva - Aterrizar &lt;span style=&quot;font-weight: normal;&quot;&gt;a acciones de negocio/usuario&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="50" width="730" x="140" y="-400" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-69" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="MLOps: gestionar el E2E de modelos" vertex="1">
+          <mxGeometry height="30" width="230" x="150" y="-310" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-70" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="V1" vertex="1">
+          <mxGeometry height="15" width="90" x="1140" y="450" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-71" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="V2" vertex="1">
+          <mxGeometry height="15" width="90" x="1140" y="472.5" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-72" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="V20" vertex="1">
+          <mxGeometry height="15" width="90" x="1140" y="557" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-73" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="División en percentiles (20)" vertex="1">
+          <mxGeometry height="30" width="79" x="1145.5" y="406" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-74" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Base scoreada por veintil" vertex="1">
+          <mxGeometry height="30" width="79" x="1260" y="400" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-75" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Base gestionable" vertex="1">
+          <mxGeometry height="30" width="79" x="1350" y="413" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-76" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Base contactable" vertex="1">
+          <mxGeometry height="30" width="79" x="1440" y="413" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-77" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontStyle=1" value="Indicadores internos" vertex="1">
+          <mxGeometry height="30" width="134" x="1334.25" y="376" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-78" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="50K" vertex="1">
+          <mxGeometry height="30" width="60" x="1269.5" y="442.5" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-79" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="50K" vertex="1">
+          <mxGeometry height="30" width="60" x="1269.5" y="465" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-80" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="50K" vertex="1">
+          <mxGeometry height="30" width="60" x="1269.5" y="549.5" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-81" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="50K" vertex="1">
+          <mxGeometry height="30" width="60" x="1359.5" y="442.5" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-82" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="50K" vertex="1">
+          <mxGeometry height="30" width="60" x="1359.5" y="465" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-85" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="V3" vertex="1">
+          <mxGeometry height="15" width="90" x="1140" y="494.5" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-86" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="V4" vertex="1">
+          <mxGeometry height="15" width="90" x="1140" y="516" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-87" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="50K" vertex="1">
+          <mxGeometry height="30" width="60" x="1269.5" y="485" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-88" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="50K" vertex="1">
+          <mxGeometry height="30" width="60" x="1269.5" y="507.5" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-89" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="50K" vertex="1">
+          <mxGeometry height="30" width="60" x="1359.5" y="485" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-90" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="50K" vertex="1">
+          <mxGeometry height="30" width="60" x="1359.5" y="507.5" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-91" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="30K" vertex="1">
+          <mxGeometry height="30" width="60" x="1449.5" y="442.5" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-92" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="32K" vertex="1">
+          <mxGeometry height="30" width="60" x="1449.5" y="465" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-93" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="35K" vertex="1">
+          <mxGeometry height="30" width="60" x="1449.5" y="485" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-94" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="31K" vertex="1">
+          <mxGeometry height="30" width="60" x="1449.5" y="505.5" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-95" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Target (venta)" vertex="1">
+          <mxGeometry height="30" width="79" x="1540" y="413" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-96" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="2K" vertex="1">
+          <mxGeometry height="30" width="60" x="1549.5" y="443" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-97" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="1.5K" vertex="1">
+          <mxGeometry height="30" width="60" x="1549.5" y="462.5" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-98" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="1.7K" vertex="1">
+          <mxGeometry height="30" width="60" x="1549.5" y="485" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-99" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="1K" vertex="1">
+          <mxGeometry height="30" width="60" x="1549.5" y="505.5" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-100" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;b&gt;Nota importante:&lt;/b&gt; Decimos que un modelo es bueno cuando el ordenamiento del indicador es asintoticamente decreciente." vertex="1">
+          <mxGeometry height="60" width="190" x="1484.5" y="316" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-102" parent="1" style="shape=curlyBracket;whiteSpace=wrap;html=1;rounded=1;flipH=1;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;legacyAnchorPoints=0;rotation=90;" value="" vertex="1">
+          <mxGeometry height="50" width="20" x="1475" y="514.5" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-103" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Deberiamos incluir un modelo de contactabilidad en la solución global para mejorar el ordenamiento" vertex="1">
+          <mxGeometry height="53" width="180.5" x="1389.25" y="557" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-104" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;" value="1: Propensión a que el fenómeno ocurra&lt;div&gt;0: prop a que no ocurra el fenómeno&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="221" x="290" y="610" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-106" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Target/Base" vertex="1">
+          <mxGeometry height="30" width="79" x="1650" y="413" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-107" parent="1" style="shape=curlyBracket;whiteSpace=wrap;html=1;rounded=1;flipH=1;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;legacyAnchorPoints=0;rotation=90;" value="" vertex="1">
+          <mxGeometry height="50" width="20" x="1679.5" y="514.5" as="geometry" />
+        </mxCell>
+        <mxCell id="-RGc3ne3k71W32X3rVs2-109" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Para este ejemplo en el que falta un modelo de contacto deberiamos considerar este indicador de eficiencia para analizar que tan bien ordena el modelo" vertex="1">
+          <mxGeometry height="53" width="220.75" x="1579.13" y="570" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
