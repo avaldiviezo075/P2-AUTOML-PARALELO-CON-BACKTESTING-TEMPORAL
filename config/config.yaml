@@ -58,7 +58,7 @@ sample_fraction: 0.10
 # parallel: true activa parallelism.py; false = modo secuencial (P1).
 # n_jobs: numero de workers (-1 = todos los nucleos disponibles).
 # use_gpu: auto detecta GPU; true fuerza GPU; false fuerza CPU.
-parallel: true
+parallel: false
 n_jobs: -1
 use_gpu: auto
 

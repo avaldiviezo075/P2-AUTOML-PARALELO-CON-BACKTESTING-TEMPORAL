@@ -267,22 +267,24 @@ Corrida de referencia: `data/output/2026-10-08_01-14-07/`
 **SVM Lineal** es seleccionado como campeon por el criterio de §7: entre los
 modelos que cumplen `decay <= 10%` y no tienen `drift_severo`, se elige el de
 **menor decay promedio en las olas de backtesting**. SVM Lineal obtiene el
-menor `avg_decay_pct` (0.67%), lo que lo convierte en el modelo mas estable
-temporalmente.
+menor `avg_decay_pct` (0.67%), por encima de LDA (0.97%) y Naive Bayes (1.12%),
+lo que lo convierte en el modelo mas estable temporalmente.
 
 Comparacion de los candidatos principales por criterio §7:
 
 | Modelo | AUC Test | avg_decay_pct (olas) | avg_auc_backtest | Campeon §7 |
 |--------|----------|----------------------|------------------|------------|
-| naive_bayes_gaussiano | 0.8028 | 0.62% | 0.7913 | — |
 | **svm_lineal** | **0.8324** | **0.67%** | **0.8301** | **✓** |
-| lda | 0.8289 | 1.02% | 0.8233 | — |
+| lda | 0.8289 | 0.97% | 0.8233 | — |
+| naive_bayes_gaussiano | 0.8028 | 1.12% | 0.7913 | — |
+| mlp | 0.8370 | 1.49% | 0.8341 | — |
 | arbol_decision | 0.8048 | 2.82% | 0.8004 | — |
 | catb | 0.8511 | 2.92% | 0.8497 | — |
+| xgb | 0.8503 | 3.48% | 0.8508 | — |
+| lgbm | 0.8486 | 3.69% | 0.8497 | — |
 
-> Naive Bayes tiene menor avg_decay_pct (0.62%) pero menor avg_auc_backtest
-> (0.7913 vs 0.8301). Si el tiebreak por avg_auc_backtest aplica, SVM gana.
-> En cualquier caso, ambos son validos bajo §7; el sistema elige SVM.
+> SVM Lineal tiene el menor avg_decay_pct (0.67%) entre los candidatos elegibles,
+> lo que lo convierte en el modelo mas estable temporalmente segun el criterio §7.
 
 **Nota sobre el umbral de decision:** LinearSVC no produce probabilidades
 (`predict_proba` no disponible). El sistema usa `decision_function`, que
