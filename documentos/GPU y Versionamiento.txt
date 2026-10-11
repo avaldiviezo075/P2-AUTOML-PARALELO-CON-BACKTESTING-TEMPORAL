@@ -1,0 +1,292 @@
+<mxfile host="app.diagrams.net" pages="3">
+  <diagram name="GPU" id="q_N_Vgel2v2o_rOtYXfo">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="o6TTOfeT8hc6IDIZyOV--3" edge="1" parent="1" source="o6TTOfeT8hc6IDIZyOV--1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="o6TTOfeT8hc6IDIZyOV--2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="o6TTOfeT8hc6IDIZyOV--6" edge="1" parent="1" source="o6TTOfeT8hc6IDIZyOV--1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="o6TTOfeT8hc6IDIZyOV--5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="o6TTOfeT8hc6IDIZyOV--8" edge="1" parent="1" source="o6TTOfeT8hc6IDIZyOV--1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="o6TTOfeT8hc6IDIZyOV--7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="o6TTOfeT8hc6IDIZyOV--1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Master" vertex="1">
+          <mxGeometry height="30" width="70" x="110" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="o6TTOfeT8hc6IDIZyOV--2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="" vertex="1">
+          <mxGeometry height="30" width="35" x="75" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="o6TTOfeT8hc6IDIZyOV--4" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Orquesta (distribuye las actividades, guarda en memoria los resultados finales)" vertex="1">
+          <mxGeometry height="30" width="240" x="200" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="o6TTOfeT8hc6IDIZyOV--5" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="" vertex="1">
+          <mxGeometry height="30" width="35" x="127.5" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="o6TTOfeT8hc6IDIZyOV--7" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="" vertex="1">
+          <mxGeometry height="30" width="35" x="180" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="o6TTOfeT8hc6IDIZyOV--9" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;fontSize=8;" value="share memory" vertex="1">
+          <mxGeometry height="20" width="87.5" x="240" y="280" as="geometry" />
+        </mxCell>
+        <mxCell id="o6TTOfeT8hc6IDIZyOV--10" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;fontSize=8;" value="caché memory" vertex="1">
+          <mxGeometry height="20" width="87.5" x="240" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="o6TTOfeT8hc6IDIZyOV--12" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Aumentar la estructura y organización" vertex="1">
+          <mxGeometry height="30" width="117.5" x="100" y="260" as="geometry" />
+        </mxCell>
+        <mxCell id="o6TTOfeT8hc6IDIZyOV--13" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Mejora" vertex="1">
+          <mxGeometry height="30" width="60" x="20" y="260" as="geometry" />
+        </mxCell>
+        <UserObject label="&lt;img src=&quot;https://www.researchgate.net/profile/Ricardo_Brito11/publication/294139209/figure/fig1/AS:962179624882189@1606412907598/A-block-diagram-of-the-GPU-architecture.gif&quot; alt=&quot;A block diagram of the GPU architecture | Download Scientific Diagram&quot;&gt;" link="&lt;img src=&quot;https://www.researchgate.net/profile/Ricardo_Brito11/publication/294139209/figure/fig1/AS:962179624882189@1606412907598/A-block-diagram-of-the-GPU-architecture.gif&quot; alt=&quot;A block diagram of the GPU architecture | Download Scientific Diagram&quot;&gt;" id="o6TTOfeT8hc6IDIZyOV--14">
+          <mxCell parent="1" style="text;whiteSpace=wrap;html=1;" vertex="1">
+            <mxGeometry height="40" width="30" x="410" y="240" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="o6TTOfeT8hc6IDIZyOV--16" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="GPU" vertex="1">
+          <mxGeometry height="20" width="80" x="480" y="252" as="geometry" />
+        </mxCell>
+        <mxCell id="o6TTOfeT8hc6IDIZyOV--17" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="CPU" vertex="1">
+          <mxGeometry height="20" width="80" x="750" y="520" as="geometry" />
+        </mxCell>
+        <mxCell id="o6TTOfeT8hc6IDIZyOV--18" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;" value="1. Transferir información + instrucción" vertex="1">
+          <mxGeometry height="30" width="250" x="600" y="660" as="geometry" />
+        </mxCell>
+        <mxCell id="o6TTOfeT8hc6IDIZyOV--21" edge="1" parent="1" source="o6TTOfeT8hc6IDIZyOV--19" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="o6TTOfeT8hc6IDIZyOV--20">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="o6TTOfeT8hc6IDIZyOV--19" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="wraps" vertex="1">
+          <mxGeometry height="20" width="55" x="355" y="400" as="geometry" />
+        </mxCell>
+        <mxCell id="o6TTOfeT8hc6IDIZyOV--20" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="CUDA CORE" vertex="1">
+          <mxGeometry height="20" width="95" x="240" y="400" as="geometry" />
+        </mxCell>
+        <mxCell id="o6TTOfeT8hc6IDIZyOV--22" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="NVIDIA" vertex="1">
+          <mxGeometry height="20" width="95" x="650" y="252" as="geometry" />
+        </mxCell>
+        <mxCell id="o6TTOfeT8hc6IDIZyOV--23" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;" value="Poca memoria interna&lt;div&gt;Poco RAM&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="125" x="240" y="430" as="geometry" />
+        </mxCell>
+        <UserObject label="&lt;div class=&quot;otQkpb&quot; aria-level=&quot;3&quot; role=&quot;heading&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 20px; font-weight: 600; margin: 24px 0px 12px; text-decoration: none; border-bottom: 0px rgb(238, 240, 255);&quot;&gt;Cantidad de núcleos CUDA por modelo actual (Serie RTX 50 / Blackwell)&lt;/div&gt;&lt;ul class=&quot;KsbFXc U6u95&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 12px 0px 16px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;div class=&quot;&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;li class=&quot;Z1qcYe&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px 0px 12px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;span class=&quot;iNqyIf&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;strong class=&quot;rQesXe MPyX&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;span class=&quot;iNqyIf&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;RTX 5090&lt;/span&gt;&lt;/strong&gt;: &lt;strong class=&quot;rQesXe MPyX&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;21,760&lt;/strong&gt; núcleos CUDA (gama ultra alta).&lt;/span&gt;&lt;/li&gt;&lt;/div&gt;&lt;div class=&quot;&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;li class=&quot;Z1qcYe&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px 0px 12px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;span class=&quot;iNqyIf&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;strong class=&quot;rQesXe MPyX&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;span class=&quot;iNqyIf&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;RTX 5080&lt;/span&gt;&lt;/strong&gt;: &lt;strong class=&quot;rQesXe MPyX&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;10,752&lt;/strong&gt; núcleos CUDA (gama alta).&lt;/span&gt;&lt;/li&gt;&lt;/div&gt;&lt;div class=&quot;&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;li class=&quot;Z1qcYe&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px 0px 12px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;span class=&quot;iNqyIf&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;strong class=&quot;rQesXe MPyX&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;span class=&quot;iNqyIf&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;RTX 5070 Ti&lt;/span&gt;&lt;/strong&gt;: &lt;strong class=&quot;rQesXe MPyX&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;8,960&lt;/strong&gt; núcleos CUDA.&lt;/span&gt;&lt;/li&gt;&lt;/div&gt;&lt;div class=&quot;&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;li class=&quot;Z1qcYe&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px 0px 12px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;span class=&quot;iNqyIf&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;strong class=&quot;rQesXe MPyX&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;span class=&quot;iNqyIf&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;RTX 5070&lt;/span&gt;&lt;/strong&gt;: &lt;strong class=&quot;rQesXe MPyX&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;6,144&lt;/strong&gt; núcleos CUDA.&lt;/span&gt;&lt;span&gt; [&lt;a href=&quot;https://www.pccomponentes.com/blog/tarjetas-graficas-de-nvidia-de-mejor-a-peor&quot;&gt;1&lt;/a&gt;]&lt;/span&gt;&lt;/li&gt;&lt;/div&gt;&lt;/ul&gt;&lt;div class=&quot;yhAwj&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;/div&gt;&lt;div class=&quot;&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;div class=&quot;otQkpb&quot; aria-level=&quot;3&quot; role=&quot;heading&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 20px; font-weight: 600; margin: 24px 0px 12px; text-decoration: none; border-bottom: 0px rgb(238, 240, 255);&quot;&gt;Generaciones anteriores comunes&lt;/div&gt;&lt;/div&gt;&lt;ul class=&quot;KsbFXc U6u95&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 12px 0px 16px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;div class=&quot;&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;li class=&quot;Z1qcYe&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px 0px 12px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;span class=&quot;iNqyIf&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;strong class=&quot;rQesXe MPyX&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;span class=&quot;iNqyIf&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;RTX 4090&lt;/span&gt;&lt;/strong&gt;: &lt;strong class=&quot;rQesXe MPyX&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;16,384&lt;/strong&gt; núcleos CUDA (Arquitectura Ada Lovelace).&lt;/span&gt;&lt;/li&gt;&lt;/div&gt;&lt;div class=&quot;&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;li class=&quot;Z1qcYe&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px 0px 12px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;span class=&quot;iNqyIf&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;strong class=&quot;rQesXe MPyX&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;span class=&quot;iNqyIf&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;RTX 4070&lt;/span&gt;&lt;/strong&gt;: &lt;strong class=&quot;rQesXe MPyX&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;5,888&lt;/strong&gt; núcleos CUDA.&lt;/span&gt;&lt;/li&gt;&lt;/div&gt;&lt;div class=&quot;&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;li class=&quot;Z1qcYe&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px 0px 12px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;span class=&quot;iNqyIf&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;strong class=&quot;rQesXe MPyX&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;span class=&quot;iNqyIf&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;RTX 3060&lt;/span&gt;&lt;/strong&gt;: &lt;strong class=&quot;rQesXe MPyX&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;3,584&lt;/strong&gt; núcleos CUDA (Arquitectura Ampere).&lt;/span&gt;&lt;span&gt; [&lt;a href=&quot;https://translate.google.com/translate?u=https://www.wevolver.com/article/understanding-nvidia-cuda-cores-a-comprehensive-guide-for-2026&amp;amp;hl=es&amp;amp;sl=en&amp;amp;tl=es&amp;amp;client=sge&quot;&gt;1&lt;/a&gt;, &lt;a href=&quot;https://www.youtube.com/shorts/bSVv1wMoj5M&quot;&gt;2&lt;/a&gt;]&lt;/span&gt;&lt;/li&gt;&lt;/div&gt;&lt;/ul&gt;" link="&lt;div class=&quot;otQkpb&quot; aria-level=&quot;3&quot; role=&quot;heading&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 20px; font-weight: 600; margin: 24px 0px 12px; text-decoration: none; border-bottom: 0px rgb(238, 240, 255);&quot;&gt;Cantidad de núcleos CUDA por modelo actual (Serie RTX 50 / Blackwell)&lt;/div&gt;&lt;ul class=&quot;KsbFXc U6u95&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 12px 0px 16px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;div class=&quot;&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;li class=&quot;Z1qcYe&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px 0px 12px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;span class=&quot;iNqyIf&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;strong class=&quot;rQesXe MPyX&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;span class=&quot;iNqyIf&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;RTX 5090&lt;/span&gt;&lt;/strong&gt;: &lt;strong class=&quot;rQesXe MPyX&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;21,760&lt;/strong&gt; núcleos CUDA (gama ultra alta).&lt;/span&gt;&lt;/li&gt;&lt;/div&gt;&lt;div class=&quot;&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;li class=&quot;Z1qcYe&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px 0px 12px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;span class=&quot;iNqyIf&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;strong class=&quot;rQesXe MPyX&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;span class=&quot;iNqyIf&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;RTX 5080&lt;/span&gt;&lt;/strong&gt;: &lt;strong class=&quot;rQesXe MPyX&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;10,752&lt;/strong&gt; núcleos CUDA (gama alta).&lt;/span&gt;&lt;/li&gt;&lt;/div&gt;&lt;div class=&quot;&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;li class=&quot;Z1qcYe&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px 0px 12px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;span class=&quot;iNqyIf&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;strong class=&quot;rQesXe MPyX&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;span class=&quot;iNqyIf&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;RTX 5070 Ti&lt;/span&gt;&lt;/strong&gt;: &lt;strong class=&quot;rQesXe MPyX&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;8,960&lt;/strong&gt; núcleos CUDA.&lt;/span&gt;&lt;/li&gt;&lt;/div&gt;&lt;div class=&quot;&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;li class=&quot;Z1qcYe&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px 0px 12px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;span class=&quot;iNqyIf&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;strong class=&quot;rQesXe MPyX&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;span class=&quot;iNqyIf&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;RTX 5070&lt;/span&gt;&lt;/strong&gt;: &lt;strong class=&quot;rQesXe MPyX&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;6,144&lt;/strong&gt; núcleos CUDA.&lt;/span&gt;&lt;span&gt; [&lt;a href=&quot;https://www.pccomponentes.com/blog/tarjetas-graficas-de-nvidia-de-mejor-a-peor&quot;&gt;1&lt;/a&gt;]&lt;/span&gt;&lt;/li&gt;&lt;/div&gt;&lt;/ul&gt;&lt;div class=&quot;yhAwj&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;/div&gt;&lt;div class=&quot;&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;div class=&quot;otQkpb&quot; aria-level=&quot;3&quot; role=&quot;heading&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 20px; font-weight: 600; margin: 24px 0px 12px; text-decoration: none; border-bottom: 0px rgb(238, 240, 255);&quot;&gt;Generaciones anteriores comunes&lt;/div&gt;&lt;/div&gt;&lt;ul class=&quot;KsbFXc U6u95&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 12px 0px 16px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;div class=&quot;&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;li class=&quot;Z1qcYe&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px 0px 12px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;span class=&quot;iNqyIf&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;strong class=&quot;rQesXe MPyX&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;span class=&quot;iNqyIf&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;RTX 4090&lt;/span&gt;&lt;/strong&gt;: &lt;strong class=&quot;rQesXe MPyX&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;16,384&lt;/strong&gt; núcleos CUDA (Arquitectura Ada Lovelace).&lt;/span&gt;&lt;/li&gt;&lt;/div&gt;&lt;div class=&quot;&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;li class=&quot;Z1qcYe&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px 0px 12px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;span class=&quot;iNqyIf&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;strong class=&quot;rQesXe MPyX&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;span class=&quot;iNqyIf&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;RTX 4070&lt;/span&gt;&lt;/strong&gt;: &lt;strong class=&quot;rQesXe MPyX&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;5,888&lt;/strong&gt; núcleos CUDA.&lt;/span&gt;&lt;/li&gt;&lt;/div&gt;&lt;div class=&quot;&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;li class=&quot;Z1qcYe&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px 0px 12px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;span class=&quot;iNqyIf&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 400; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;strong class=&quot;rQesXe MPyX&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;&lt;span class=&quot;iNqyIf&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;RTX 3060&lt;/span&gt;&lt;/strong&gt;: &lt;strong class=&quot;rQesXe MPyX&quot; style=&quot;font-family: &amp;quot;Google Sans&amp;quot;, Arial, sans-serif, &amp;quot;Noto Color Emoji&amp;quot;; font-size: 16px; font-weight: 700; margin: 0px; text-decoration: none; border-bottom: 0px rgb(230, 232, 240);&quot;&gt;3,584&lt;/strong&gt; núcleos CUDA (Arquitectura Ampere).&lt;/span&gt;&lt;span&gt; [&lt;a href=&quot;https://translate.google.com/translate?u=https://www.wevolver.com/article/understanding-nvidia-cuda-cores-a-comprehensive-guide-for-2026&amp;amp;hl=es&amp;amp;sl=en&amp;amp;tl=es&amp;amp;client=sge&quot;&gt;1&lt;/a&gt;, &lt;a href=&quot;https://www.youtube.com/shorts/bSVv1wMoj5M&quot;&gt;2&lt;/a&gt;]&lt;/span&gt;&lt;/li&gt;&lt;/div&gt;&lt;/ul&gt;" id="o6TTOfeT8hc6IDIZyOV--24">
+          <mxCell parent="1" style="text;whiteSpace=wrap;html=1;" vertex="1">
+            <mxGeometry height="380" width="720" x="970" y="260" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="o6TTOfeT8hc6IDIZyOV--25" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="DS" vertex="1">
+          <mxGeometry height="60" width="30" x="860" y="550" as="geometry" />
+        </mxCell>
+        <mxCell id="o6TTOfeT8hc6IDIZyOV--26" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="reloj interno" vertex="1">
+          <mxGeometry height="20" width="80" x="327.5" y="600" as="geometry" />
+        </mxCell>
+        <mxCell id="o6TTOfeT8hc6IDIZyOV--27" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="reloj interno" vertex="1">
+          <mxGeometry height="20" width="80" x="750" y="600" as="geometry" />
+        </mxCell>
+        <mxCell id="o6TTOfeT8hc6IDIZyOV--28" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;" value="2. Sincronización de los relojes internos" vertex="1">
+          <mxGeometry height="30" width="250" x="600" y="693" as="geometry" />
+        </mxCell>
+        <mxCell id="BkM_NSa0_r2eU7hGcPjo-1" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontStyle=1;fontSize=15;" value="Tipos de monitoreo" vertex="1">
+          <mxGeometry height="30" width="170" x="145" y="800" as="geometry" />
+        </mxCell>
+        <mxCell id="BkM_NSa0_r2eU7hGcPjo-2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Procesos" vertex="1">
+          <mxGeometry height="30" width="120" x="40" y="850" as="geometry" />
+        </mxCell>
+        <mxCell id="BkM_NSa0_r2eU7hGcPjo-3" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=10;" value="logs" vertex="1">
+          <mxGeometry height="30" width="40" x="40" y="900" as="geometry" />
+        </mxCell>
+        <mxCell id="BkM_NSa0_r2eU7hGcPjo-4" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=10;" value="speed-up" vertex="1">
+          <mxGeometry height="20" width="80" x="80" y="890" as="geometry" />
+        </mxCell>
+        <mxCell id="BkM_NSa0_r2eU7hGcPjo-5" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=10;" value="alertas de memoria (70%)" vertex="1">
+          <mxGeometry height="30" width="80" x="80" y="910" as="geometry" />
+        </mxCell>
+        <mxCell id="BkM_NSa0_r2eU7hGcPjo-6" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=10;" value="..." vertex="1">
+          <mxGeometry height="20" width="80" x="80" y="940" as="geometry" />
+        </mxCell>
+        <mxCell id="BkM_NSa0_r2eU7hGcPjo-7" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="ML (data, modelos)" vertex="1">
+          <mxGeometry height="30" width="120" x="170" y="850" as="geometry" />
+        </mxCell>
+        <mxCell id="BkM_NSa0_r2eU7hGcPjo-8" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Negocio (KPIs)" vertex="1">
+          <mxGeometry height="30" width="120" x="300" y="850" as="geometry" />
+        </mxCell>
+        <mxCell id="BkM_NSa0_r2eU7hGcPjo-9" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;fontSize=10;" value="1. Llaman al modelo .pkl&lt;div&gt;2. model.predict(data_nueva)&lt;/div&gt;&lt;div&gt;3. model.predict_proba(data_nueva)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="45" width="195" x="530" y="860" as="geometry" />
+        </mxCell>
+        <mxCell id="BkM_NSa0_r2eU7hGcPjo-10" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Inferencia" vertex="1">
+          <mxGeometry height="30" width="60" x="500" y="830" as="geometry" />
+        </mxCell>
+        <mxCell id="BkM_NSa0_r2eU7hGcPjo-11" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Training" vertex="1">
+          <mxGeometry height="30" width="60" x="500" y="770" as="geometry" />
+        </mxCell>
+        <mxCell id="BkM_NSa0_r2eU7hGcPjo-12" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;fontSize=10;" value="1. Definen el modelo y HPs&lt;div&gt;2. modelo.fit(data_train, data_test)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="45" width="195" x="530" y="790" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="lzCvY3vb3zP_mDvW4hru" name="Versionamiento">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="wmEtU0mFJBCSVbdV2iZx-1" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=7.437219528924828;" value="Data" vertex="1">
+          <mxGeometry height="80" width="60" x="60" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="wmEtU0mFJBCSVbdV2iZx-5" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Usuario" vertex="1">
+          <mxGeometry height="60" width="30" x="610" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="wmEtU0mFJBCSVbdV2iZx-6" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="DS" vertex="1">
+          <mxGeometry height="60" width="30" x="150" y="-90" as="geometry" />
+        </mxCell>
+        <mxCell id="wmEtU0mFJBCSVbdV2iZx-7" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="MLE" vertex="1">
+          <mxGeometry height="60" width="30" x="200" y="-90" as="geometry" />
+        </mxCell>
+        <mxCell id="wmEtU0mFJBCSVbdV2iZx-8" edge="1" parent="1" style="shape=flexArrow;endArrow=classic;html=1;rounded=0;" value="">
+          <mxGeometry height="50" relative="1" width="50" as="geometry">
+            <mxPoint x="120" y="69.66" as="sourcePoint" />
+            <mxPoint x="600" y="69.66" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="wmEtU0mFJBCSVbdV2iZx-2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;" value="Preprocessing" vertex="1">
+          <mxGeometry height="60" width="120" x="170" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="wmEtU0mFJBCSVbdV2iZx-3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;" value="Entrenamiento/&lt;div&gt;Inferencia&lt;/div&gt;" vertex="1">
+          <mxGeometry height="60" width="120" x="310" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="wmEtU0mFJBCSVbdV2iZx-4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;" value="Posprocessing" vertex="1">
+          <mxGeometry height="60" width="120" x="450" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="wmEtU0mFJBCSVbdV2iZx-9" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Versionar código (git) - py, sql - cambios en el código" vertex="1">
+          <mxGeometry height="30" width="340" x="200" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="wmEtU0mFJBCSVbdV2iZx-10" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Versionar data" vertex="1">
+          <mxGeometry height="30" width="120" x="30" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="wmEtU0mFJBCSVbdV2iZx-13" edge="1" parent="1" source="wmEtU0mFJBCSVbdV2iZx-11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;" target="wmEtU0mFJBCSVbdV2iZx-12">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="wmEtU0mFJBCSVbdV2iZx-11" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Versionar librerias (txt), versión de python (), sistema operativo (??)" vertex="1">
+          <mxGeometry height="20" width="370" x="130" y="190" as="geometry" />
+        </mxCell>
+        <mxCell id="wmEtU0mFJBCSVbdV2iZx-12" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Docker&lt;div&gt;Dockerizar&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="95" x="530" y="185" as="geometry" />
+        </mxCell>
+        <mxCell id="wmEtU0mFJBCSVbdV2iZx-14" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Versionar docker" vertex="1">
+          <mxGeometry height="30" width="60" x="320" y="220" as="geometry" />
+        </mxCell>
+        <mxCell id="wmEtU0mFJBCSVbdV2iZx-18" edge="1" parent="1" source="wmEtU0mFJBCSVbdV2iZx-15" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="wmEtU0mFJBCSVbdV2iZx-16">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="wmEtU0mFJBCSVbdV2iZx-15" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="empaquetado de ML" vertex="1">
+          <mxGeometry height="30" width="120" x="310" y="-10" as="geometry" />
+        </mxCell>
+        <mxCell id="wmEtU0mFJBCSVbdV2iZx-16" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Versionado de modelos (model registry)" vertex="1">
+          <mxGeometry height="30" width="155" x="470" y="-10" as="geometry" />
+        </mxCell>
+        <mxCell id="wmEtU0mFJBCSVbdV2iZx-19" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Versión actual del proyecto: Definición del target." vertex="1">
+          <mxGeometry height="30" width="280" x="250" y="-60" as="geometry" />
+        </mxCell>
+        <mxCell id="wmEtU0mFJBCSVbdV2iZx-21" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Versionar el stock de modelos (gestión del stock de modelos)" vertex="1">
+          <mxGeometry height="30" width="180" x="660" y="55" as="geometry" />
+        </mxCell>
+        <mxCell id="wmEtU0mFJBCSVbdV2iZx-23" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontStyle=1" value="Soporte tech" vertex="1">
+          <mxGeometry height="30" width="95" x="42.5" y="290" as="geometry" />
+        </mxCell>
+        <mxCell id="wmEtU0mFJBCSVbdV2iZx-24" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Logs - operativos" vertex="1">
+          <mxGeometry height="30" width="120" x="70" y="320" as="geometry" />
+        </mxCell>
+        <mxCell id="wmEtU0mFJBCSVbdV2iZx-25" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;Arquitectura de datos en el datalake&lt;/div&gt;(simulación en DVC)" vertex="1">
+          <mxGeometry height="30" width="210" x="-15" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="wmEtU0mFJBCSVbdV2iZx-26" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;EMR&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="70" x="542.5" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="wmEtU0mFJBCSVbdV2iZx-27" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;dynatrace&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="95" x="117.5" y="290" as="geometry" />
+        </mxCell>
+        <mxCell id="wmEtU0mFJBCSVbdV2iZx-28" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;Software de gestión de modelos&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="95" x="702.5" y="100" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="1_AO4XKxZGhu5tC2SSLh" name="Gestión de experimentos">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="drqor4gbKNUdRhUpBCjM-1" edge="1" parent="1" source="drqor4gbKNUdRhUpBCjM-2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="drqor4gbKNUdRhUpBCjM-3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="drqor4gbKNUdRhUpBCjM-2" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="empaquetado de ML" vertex="1">
+          <mxGeometry height="30" width="120" x="60" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="drqor4gbKNUdRhUpBCjM-3" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Versionado de modelos (model registry)" vertex="1">
+          <mxGeometry height="30" width="155" x="250" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="drqor4gbKNUdRhUpBCjM-9" edge="1" parent="1" source="drqor4gbKNUdRhUpBCjM-4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;" target="drqor4gbKNUdRhUpBCjM-8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="drqor4gbKNUdRhUpBCjM-4" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontStyle=1" value="Gestión de experimentos" vertex="1">
+          <mxGeometry height="30" width="155" x="25" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="drqor4gbKNUdRhUpBCjM-7" edge="1" parent="1" source="drqor4gbKNUdRhUpBCjM-5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="drqor4gbKNUdRhUpBCjM-3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="drqor4gbKNUdRhUpBCjM-5" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Resultados (train, test, validation)" vertex="1">
+          <mxGeometry height="30" width="120" x="60" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="drqor4gbKNUdRhUpBCjM-8" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="MLFlow" vertex="1">
+          <mxGeometry height="30" width="60" x="220" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="drqor4gbKNUdRhUpBCjM-10" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Frontend de gestión de la experimentación" vertex="1">
+          <mxGeometry height="30" width="132.5" x="290" y="45" as="geometry" />
+        </mxCell>
+        <UserObject label="https://mlflow.org/" link="https://mlflow.org/" id="drqor4gbKNUdRhUpBCjM-11">
+          <mxCell parent="1" style="text;whiteSpace=wrap;" vertex="1">
+            <mxGeometry height="40" width="130" x="295" y="10" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="drqor4gbKNUdRhUpBCjM-15" edge="1" parent="1" source="drqor4gbKNUdRhUpBCjM-12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="drqor4gbKNUdRhUpBCjM-14">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="drqor4gbKNUdRhUpBCjM-12" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontStyle=1" value="Orquestación" vertex="1">
+          <mxGeometry height="30" width="110" x="40" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="drqor4gbKNUdRhUpBCjM-14" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="main.py" vertex="1">
+          <mxGeometry height="30" width="60" x="170" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="drqor4gbKNUdRhUpBCjM-16" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="(pipeline)" vertex="1">
+          <mxGeometry height="30" width="60" x="170" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="iCjeCXAnRARN1V0b7J5J-3" edge="1" parent="1" source="wD0HEc8Y4SAa0egXDEI9-1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="iCjeCXAnRARN1V0b7J5J-2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="wD0HEc8Y4SAa0egXDEI9-1" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontStyle=1" value="Automatizado" vertex="1">
+          <mxGeometry height="30" width="110" x="40" y="290" as="geometry" />
+        </mxCell>
+        <mxCell id="iCjeCXAnRARN1V0b7J5J-1" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;" value="Trigger - gatillador&lt;div&gt;Cron - Calendarización&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="130" x="60" y="360" as="geometry" />
+        </mxCell>
+        <mxCell id="iCjeCXAnRARN1V0b7J5J-5" edge="1" parent="1" source="iCjeCXAnRARN1V0b7J5J-2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="iCjeCXAnRARN1V0b7J5J-4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="iCjeCXAnRARN1V0b7J5J-2" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="AirFlow" vertex="1">
+          <mxGeometry height="30" width="60" x="200" y="290" as="geometry" />
+        </mxCell>
+        <mxCell id="iCjeCXAnRARN1V0b7J5J-4" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;" value="Orquestar desde la ingesta de datos, hasta el delivery en algún API" vertex="1">
+          <mxGeometry height="30" width="210" x="290" y="290" as="geometry" />
+        </mxCell>
+        <UserObject label="https://airflow.apache.org/" link="https://airflow.apache.org/" id="iCjeCXAnRARN1V0b7J5J-6">
+          <mxCell parent="1" style="text;whiteSpace=wrap;" vertex="1">
+            <mxGeometry height="40" width="170" x="252.5" y="330" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="iCjeCXAnRARN1V0b7J5J-7" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;" value="Monitorear los procesos" vertex="1">
+          <mxGeometry height="20" width="155" x="65" y="320" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

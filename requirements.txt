@@ -1,12 +1,28 @@
 # Dependencias del sistema AutoML - Venta Financiera
 # Reproducibilidad: versiones fijadas con == exacto.
+
+# --- Core ML ------------------------------------------------------------------
 numpy==1.26.4
 pandas==2.2.3
 scipy==1.15.3
-scikit-learn==1.9.0
-xgboost==3.2.0
+scikit-learn==1.6.1
+xgboost==2.1.4
 lightgbm==4.6.0
 catboost==1.2.10
+joblib==1.4.2
+matplotlib==3.9.4
+
+# --- Configuracion ------------------------------------------------------------
 PyYAML==6.0.2
-joblib==1.5.0
-matplotlib==3.11.1
+
+# --- HPO ----------------------------------------------------------------------
+optuna==4.3.0
+
+# --- Experimentos -------------------------------------------------------------
+mlflow==2.22.0
+
+# --- Logs de computo ----------------------------------------------------------
+psutil==6.1.1
+
+# --- Orquestacion (solo dentro del contenedor Airflow) ------------------------
+apache-airflow==2.10.5

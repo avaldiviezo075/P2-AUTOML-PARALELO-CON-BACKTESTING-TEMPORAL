@@ -77,3 +77,20 @@ hpo:
   n_iter: 20
   cv_folds: 3
   modelos: ["xgb", "lgbm", "arbol_decision"]
+
+# --- MLflow -------------------------------------------------------------------
+# tracking_uri: URI del servidor de MLflow.
+#   - Local sin Docker:  sqlite:///mlflow/mlflow.db
+#   - Dentro de Docker:  http://mlflow:5000
+# experiment_name: nombre del experimento en MLflow.
+mlflow:
+  tracking_uri: "http://mlflow:5000"
+  experiment_name: "AutoML_VentaFinanciera"
+
+# --- Metrica de negocio -------------------------------------------------------
+# Se usa en GetBestModel como criterio de desempate cuando dos modelos
+# tienen el mismo avg_decay_pct en backtesting.
+# ganancia = recall * valor_cliente - (1 - precision) * costo_contacto
+metrica_negocio:
+  valor_cliente: 500
+  costo_contacto: 50

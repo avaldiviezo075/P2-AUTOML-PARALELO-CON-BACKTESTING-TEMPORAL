@@ -3,28 +3,131 @@
 Guarda cada modelo entrenado como archivo .pkl junto con su metadata en
 formato JSON dentro de un directorio versionado por timestamp. Tambien
 registra las versiones de las librerias utilizadas por cada modelo.
+
+Parcial P3: se agrega trazabilidad completa via MLflow. Las firmas de
+todas las funciones existentes se mantienen identicas para que training.py
+no requiera cambios.
 """
 
 from __future__ import annotations
 
+import hashlib
 import importlib.metadata
 import json
 import math
 import os
+import subprocess
 from datetime import datetime, timezone
 from typing import Any, Dict, List
 
 import joblib
+import psutil
 
-# Mapea el nombre/clave de cada modelo a su libreria especifica adicional.
-# scikit-learn, numpy y pandas se reportan siempre porque son la base del
-# pipeline (preprocesamiento + wrappers de todos los modelos).
+# MLflow es opcional en tiempo de import para no romper corridas sin servidor
+try:
+    import mlflow
+    import mlflow.sklearn
+    _MLFLOW_DISPONIBLE = True
+except ImportError:
+    _MLFLOW_DISPONIBLE = False
+
 LIBRERIA_ESPECIFICA_POR_MODELO: Dict[str, str] = {
     "xgb": "xgboost",
     "lgbm": "lightgbm",
     "catb": "catboost",
 }
 
+# Run activo de MLflow compartido durante una corrida completa
+_mlflow_run_ids: Dict[str, str] = {}
+
+
+# =============================================================================
+# Configuracion de MLflow
+# =============================================================================
+
+def configurar_mlflow(config: Dict[str, Any]) -> None:
+    """Configura el servidor de tracking y el experimento de MLflow.
+
+    Debe llamarse una vez al inicio de la corrida, antes de guardar
+    cualquier artefacto. Si MLflow no esta disponible o la URI no esta
+    configurada, la funcion no hace nada (degradacion silenciosa).
+
+    Args:
+        config: Configuracion del sistema (incluye bloque 'mlflow').
+    """
+    if not _MLFLOW_DISPONIBLE:
+        return
+    mlflow_cfg = config.get("mlflow", {})
+    uri = mlflow_cfg.get("tracking_uri", os.environ.get("MLFLOW_TRACKING_URI", ""))
+    if not uri:
+        return
+    mlflow.set_tracking_uri(uri)
+    experimento = mlflow_cfg.get("experiment_name", "AutoML_VentaFinanciera")
+    mlflow.set_experiment(experimento)
+    print(f"[MLflow] Tracking URI: {uri}  |  Experimento: {experimento}")
+
+
+# =============================================================================
+# Trazabilidad: git, datos, Docker
+# =============================================================================
+
+def _git_commit() -> str:
+    """Retorna el hash corto del commit actual de git."""
+    try:
+        resultado = subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"],
+            capture_output=True, text=True, timeout=5
+        )
+        return resultado.stdout.strip() or "sin-git"
+    except Exception:
+        return "sin-git"
+
+
+def _hash_datos(input_dir: str) -> str:
+    """Calcula el hash MD5 de todos los CSV en input_dir (orden alfabetico).
+
+    Args:
+        input_dir: Directorio o archivo CSV de entrada.
+
+    Returns:
+        Hash MD5 hexadecimal de los datos.
+    """
+    md5 = hashlib.md5()
+    if os.path.isfile(input_dir):
+        archivos = [input_dir]
+    else:
+        archivos = sorted(
+            os.path.join(input_dir, f)
+            for f in os.listdir(input_dir)
+            if f.endswith(".csv")
+        )
+    for ruta in archivos:
+        try:
+            with open(ruta, "rb") as f:
+                md5.update(f.read())
+        except Exception:
+            pass
+    return md5.hexdigest()
+
+
+def _imagen_docker() -> str:
+    """Retorna el nombre de la imagen Docker activa (via variable de entorno)."""
+    return os.environ.get("DOCKER_IMAGE", "automl-venta-financiera:latest")
+
+
+def _logs_computo() -> Dict[str, Any]:
+    """Captura metricas operativas del sistema en el momento de la llamada."""
+    mem = psutil.virtual_memory()
+    return {
+        "cpu_percent": psutil.cpu_percent(interval=0.5),
+        "ram_used_mb": round(mem.used / 1024 / 1024, 1),
+        "ram_total_mb": round(mem.total / 1024 / 1024, 1),
+    }
+
+
+# =============================================================================
+# Funciones originales (firmas sin cambios)
+# =============================================================================
 
 def crear_directorio_corrida(output_dir: str) -> str:
     """Crea un directorio de salida unico con timestamp de la corrida.
@@ -43,24 +146,11 @@ def crear_directorio_corrida(output_dir: str) -> str:
 
 
 def obtener_versiones(nombre_modelo: str) -> Dict[str, str]:
-    """Obtiene las versiones de las librerias relevantes para un modelo.
-
-    Siempre incluye scikit-learn/numpy/pandas (base del pipeline) y, solo
-    si corresponde, la libreria especifica del modelo (xgboost, lightgbm
-    o catboost). Evita reportar librerias irrelevantes para un modelo
-    (por ejemplo, no reporta xgboost para un GaussianNB).
-
-    Args:
-        nombre_modelo: Nombre/clave del modelo (ver construir_modelos).
-
-    Returns:
-        Diccionario {libreria: version}.
-    """
+    """Obtiene las versiones de las librerias relevantes para un modelo."""
     paquetes = ["scikit-learn", "numpy", "pandas"]
     especifica = LIBRERIA_ESPECIFICA_POR_MODELO.get(nombre_modelo)
     if especifica:
         paquetes.append(especifica)
-
     versiones: Dict[str, str] = {}
     for paquete in paquetes:
         try:
@@ -94,8 +184,13 @@ def guardar_metadata(
     hpo: Dict[str, Any] | None = None,
     parallelism: Dict[str, Any] | None = None,
     backtesting: Dict[str, Any] | None = None,
+    config: Dict[str, Any] | None = None,
 ) -> str:
-    """Escribe la metadata de un modelo en un archivo JSON.
+    """Escribe la metadata de un modelo en JSON y la registra en MLflow.
+
+    La firma es compatible con la P2; el parametro 'config' es nuevo y
+    opcional: si se pasa, activa el registro en MLflow con trazabilidad
+    completa (commit, hash de datos, imagen Docker, logs de computo).
 
     Args:
         nombre: Nombre del algoritmo.
@@ -105,6 +200,7 @@ def guardar_metadata(
         hpo: Bloque HPO si el modelo fue optimizado (o None).
         parallelism: Bloque de paralelismo de la corrida (o None).
         backtesting: Bloque de backtesting si es el campeon (o None).
+        config: Configuracion completa del sistema (activa MLflow si presente).
 
     Returns:
         Ruta del archivo JSON.
@@ -124,7 +220,6 @@ def guardar_metadata(
         metadata["backtesting"] = backtesting
 
     def _sanear(objeto: Any) -> Any:
-        """Convierte valores no serializables o invalidos (NaN/Inf) para JSON."""
         if isinstance(objeto, dict):
             return {k: _sanear(v) for k, v in objeto.items()}
         if isinstance(objeto, (list, tuple)):
@@ -140,6 +235,21 @@ def guardar_metadata(
     ruta = os.path.join(directorio, f"{nombre}_metadata.json")
     with open(ruta, "w", encoding="utf-8") as archivo:
         json.dump(_sanear(metadata), archivo, indent=4, allow_nan=False)
+
+    # --- MLflow ---
+    if _MLFLOW_DISPONIBLE and config is not None:
+        _registrar_en_mlflow(
+            nombre=nombre,
+            performance=performance,
+            hiperparametros=hiperparametros,
+            hpo=hpo,
+            parallelism=parallelism,
+            backtesting=backtesting,
+            ruta_metadata=ruta,
+            directorio=directorio,
+            config=config,
+        )
+
     return ruta
 
 
@@ -150,20 +260,7 @@ def guardar_resumen(
     parallelism: Dict[str, Any] | None = None,
     backtesting: Dict[str, Any] | None = None,
 ) -> str:
-    """Guarda un resumen consolidado de la corrida.
-
-    Incluye el detalle del umbral de decision optimo (innovacion en
-    GetBestModel) para que quede como evidencia auditable en un archivo,
-    no solo impreso en consola.
-
-    Args:
-        directorio: Directorio de la corrida.
-        campeon: Diccionario del modelo campeon (o None si no hubo).
-        resultados: Lista con los metadatos de todos los modelos.
-
-    Returns:
-        Ruta del archivo de resumen.
-    """
+    """Guarda un resumen consolidado de la corrida."""
     innovacion = None
     if campeon and "umbral_optimo" in campeon:
         innovacion = {
@@ -203,3 +300,158 @@ def guardar_resumen(
     with open(ruta, "w", encoding="utf-8") as archivo:
         json.dump(resumen, archivo, indent=4, allow_nan=False)
     return ruta
+
+
+# =============================================================================
+# MLflow: registro interno
+# =============================================================================
+
+def _registrar_en_mlflow(
+    nombre: str,
+    performance: Dict[str, float],
+    hiperparametros: Dict[str, Any],
+    hpo: Dict[str, Any] | None,
+    parallelism: Dict[str, Any] | None,
+    backtesting: Dict[str, Any] | None,
+    ruta_metadata: str,
+    directorio: str,
+    config: Dict[str, Any],
+) -> None:
+    """Abre un run de MLflow para el modelo y registra toda la trazabilidad.
+
+    Registra:
+    - Tags: commit git, hash MD5 datos, imagen Docker, dag_run_id
+    - Params: hiperparametros + config completa
+    - Metrics: AUC train/test, decay, tiempo, CPU%, RAM, tamaño .pkl
+    - Artifacts: metadata JSON, modelo .pkl
+
+    Args:
+        nombre: Nombre del modelo.
+        performance: Metricas de rendimiento.
+        hiperparametros: Hiperparametros del modelo.
+        hpo: Bloque HPO (o None).
+        parallelism: Bloque de paralelismo (o None).
+        backtesting: Bloque de backtesting (o None).
+        ruta_metadata: Ruta al JSON de metadata ya guardado.
+        directorio: Directorio de la corrida.
+        config: Configuracion completa del sistema.
+    """
+    try:
+        input_dir = config.get("input_dir", "data/input")
+        computo = _logs_computo()
+
+        ruta_pkl = os.path.join(directorio, f"{nombre}_model.pkl")
+        tamanio_pkl_kb = round(os.path.getsize(ruta_pkl) / 1024, 1) if os.path.exists(ruta_pkl) else 0
+
+        with mlflow.start_run(run_name=nombre):
+            # Trazabilidad completa (requisito parcial)
+            mlflow.set_tags({
+                "git_commit":   _git_commit(),
+                "data_hash":    _hash_datos(input_dir),
+                "docker_image": _imagen_docker(),
+                "dag_run_id":   os.environ.get("AIRFLOW_RUN_ID", "manual"),
+                "modelo":       nombre,
+            })
+
+            # Config completa como parametros
+            mlflow.log_params({
+                "random_seed":       config.get("random_seed", 42),
+                "sample_fraction":   config.get("sample_fraction", 1.0),
+                "test_size":         config.get("test_size", 0.3),
+                "max_decay_percent": config.get("max_decay_percent", 10.0),
+                "min_auc_test":      config.get("min_auc_test", 0.55),
+                "parallel":          config.get("parallel", False),
+                "hpo_strategy":      config.get("hpo", {}).get("strategy", "none"),
+                "hpo_n_iter":        config.get("hpo", {}).get("n_iter", 0),
+            })
+
+            # Hiperparametros del modelo
+            params_limpios = {
+                k: str(v) for k, v in hiperparametros.items()
+                if isinstance(v, (int, float, str, bool)) or v is None
+            }
+            if params_limpios:
+                mlflow.log_params(params_limpios)
+
+            # Metricas de rendimiento
+            mlflow.log_metrics({
+                "auc_train":    performance.get("auc_train", 0),
+                "auc_test":     performance.get("auc_test", 0),
+                "decay_pct":    performance.get("decay_percent", 0),
+                "tiempo_seg":   performance.get("training_time_segs", 0),
+                "cpu_percent":  computo["cpu_percent"],
+                "ram_used_mb":  computo["ram_used_mb"],
+                "pkl_size_kb":  tamanio_pkl_kb,
+            })
+
+            # Metricas de backtesting si existen
+            if backtesting:
+                mlflow.log_metrics({
+                    "avg_auc_backtest": backtesting.get("avg_auc_backtest", 0),
+                    "avg_decay_pct_bt": backtesting.get("avg_decay_pct", 0),
+                })
+
+            # Metricas de paralelismo si existen
+            if parallelism:
+                mlflow.log_metrics({
+                    "speedup":        parallelism.get("speedup", 0),
+                    "t_paralelo_s":   parallelism.get("t_paralelo_s", 0),
+                    "t_secuencial_s": parallelism.get("t_secuencial_s", 0),
+                })
+
+            # HPO: mejor score CV
+            if hpo:
+                mlflow.log_metric("hpo_best_cv_score", hpo.get("best_cv_score", 0))
+
+            # Artefactos
+            mlflow.log_artifact(ruta_metadata, artifact_path="metadata")
+            if os.path.exists(ruta_pkl):
+                mlflow.log_artifact(ruta_pkl, artifact_path="modelos")
+
+        print(f"[MLflow] Run registrado: {nombre}")
+
+    except Exception as e:
+        print(f"[MLflow] Advertencia: no se pudo registrar {nombre} ({e})")
+
+
+def promover_campeon(nombre: str, experiment_name: str) -> None:
+    """Promueve el modelo campeon al Model Registry de MLflow en etapa Production.
+
+    Busca el run con mayor auc_test en el experimento y registra el modelo
+    como version Production. Punto extra del parcial.
+
+    Args:
+        nombre: Nombre del modelo campeon.
+        experiment_name: Nombre del experimento en MLflow.
+    """
+    if not _MLFLOW_DISPONIBLE:
+        return
+    try:
+        from mlflow.tracking import MlflowClient
+        client = MlflowClient()
+        exp = client.get_experiment_by_name(experiment_name)
+        if exp is None:
+            return
+
+        runs = client.search_runs(
+            experiment_ids=[exp.experiment_id],
+            filter_string=f"tags.modelo = '{nombre}'",
+            order_by=["metrics.auc_test DESC"],
+            max_results=1,
+        )
+        if not runs:
+            return
+
+        run_id = runs[0].info.run_id
+        model_uri = f"runs:/{run_id}/modelos/{nombre}_model.pkl"
+
+        mv = mlflow.register_model(model_uri, nombre)
+        client.transition_model_version_stage(
+            name=nombre,
+            version=mv.version,
+            stage="Production",
+            archive_existing_versions=True,
+        )
+        print(f"[MLflow] Campeon '{nombre}' promovido a Production (version {mv.version})")
+    except Exception as e:
+        print(f"[MLflow] Advertencia: no se pudo promover campeon ({e})")

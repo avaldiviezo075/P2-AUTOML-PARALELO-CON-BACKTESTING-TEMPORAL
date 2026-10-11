@@ -3,6 +3,14 @@
 Calcula el AUC de train/test, el decaimiento (decay) relativo y aplica
 los criterios de seleccion del campeon. Como criterio de innovacion se
 incorpora el umbral de decision optimo (F1-maximo) para el modelo ganador.
+
+Parcial P3 (D4 - Metrica de negocio):
+  Ganancia Esperada por Campana (GEC):
+    GEC = recall * valor_cliente - (1 - precision) * costo_contacto
+
+  Rol en GetBestModel: desempate cuando dos candidatos tienen el mismo
+  avg_decay_pct en backtesting. Gana el de mayor GEC.
+  Los valores se leen de config.yaml (bloque metrica_negocio).
 """
 
 from __future__ import annotations
@@ -10,7 +18,7 @@ from __future__ import annotations
 from typing import Any, Dict, List
 
 import numpy as np
-from sklearn.metrics import roc_auc_score, precision_recall_curve
+from sklearn.metrics import roc_auc_score, precision_recall_curve, precision_score, recall_score
 
 
 def obtener_puntajes(modelo: Any, X: np.ndarray) -> tuple[np.ndarray, str]:
@@ -98,6 +106,38 @@ def umbral_optimo(modelo: Any, X: np.ndarray, y: np.ndarray) -> Dict[str, Any]:
     }
 
 
+def calcular_ganancia_esperada(
+    modelo: Any,
+    X_test: Any,
+    y_test: Any,
+    umbral: float,
+    valor_cliente: float = 500.0,
+    costo_contacto: float = 50.0,
+) -> float:
+    """Calcula la Ganancia Esperada por Campana (GEC) con un umbral dado.
+
+    GEC = recall * valor_cliente - (1 - precision) * costo_contacto
+
+    Args:
+        modelo: Modelo entrenado.
+        X_test: Matriz de test.
+        y_test: Vector objetivo binario.
+        umbral: Umbral de decision (de umbral_optimo).
+        valor_cliente: Ingreso esperado por cliente convertido.
+        costo_contacto: Costo de contactar a un cliente que no compra.
+
+    Returns:
+        Ganancia esperada de la campana.
+    """
+    puntajes, _ = obtener_puntajes(modelo, X_test)
+    y_pred = (puntajes >= umbral).astype(int)
+    if y_pred.sum() == 0:
+        return 0.0
+    prec = float(precision_score(y_test, y_pred, zero_division=0))
+    rec  = float(recall_score(y_test, y_pred, zero_division=0))
+    return rec * valor_cliente - (1.0 - prec) * costo_contacto
+
+
 def GetBestModel(
     resultados: List[Dict[str, Any]],
     X_test: Any,
@@ -106,30 +146,27 @@ def GetBestModel(
     min_auc_test: float,
     bloque_backtesting: Dict[str, Any] | None = None,
     drift_alert_threshold: float = 5.0,
+    config: Dict[str, Any] | None = None,
 ) -> Dict[str, Any]:
     """Selecciona el modelo campeon segun AUC de test, decaimiento y estabilidad.
 
-    Criterios (en orden, segun §7 de la P2):
-      1. Se descartan modelos con decay > max_decay_percent (<=) o
-         auc_test < min_auc_test.
-      2. Si se provee bloque_backtesting con avg_decay_pct por candidato,
-         se ordena por menor avg_decay_pct (mas estable temporalmente).
-         Desempate: mayor avg_auc_backtest.
-      3. Si el candidato con menor avg_decay_pct tiene drift severo
-         (todas las olas superan drift_alert_threshold), se descarta y
-         se selecciona el siguiente, registrando la razon del cambio.
-      4. Sin datos de backtesting por candidato, se elige el mayor AUC test.
-      5. (Innovacion) Se reporta el umbral de decision optimo del campeon.
+    Criterios (en orden):
+      1. Se descartan modelos con decay > max_decay_percent o auc_test < min_auc_test.
+      2. Con backtesting: menor avg_decay_pct. Desempate: mayor avg_auc_backtest.
+         Desempate final (P3 D4): mayor Ganancia Esperada por Campana (GEC).
+      3. Drift severo descalifica al candidato; se registra razon_cambio.
+      4. Sin backtesting: mayor AUC test.
+      5. Se reporta umbral optimo y GEC del campeon.
 
     Args:
-        resultados: Lista de diccionarios con nombre, modelo, auc_train,
-            auc_test y opcionalmente bloque_backtesting propio.
+        resultados: Lista de diccionarios con nombre, modelo, auc_train, auc_test.
         X_test: Matriz de test.
         y_test: Vector objetivo de test.
         max_decay_percent: Umbral maximo de decaimiento permitido (%).
         min_auc_test: AUC minimo en test para ser elegible.
-        bloque_backtesting: Bloque del campeon preliminar (para compatibilidad).
+        bloque_backtesting: Bloque del campeon preliminar (compatibilidad P2).
         drift_alert_threshold: Umbral de drift severo en backtesting (pp).
+        config: Configuracion del sistema (lee metrica_negocio si presente).
 
     Returns:
         Diccionario del modelo campeon, o None si ninguno cumple los criterios.
@@ -149,19 +186,36 @@ def GetBestModel(
     if not candidatos:
         return None
 
-    # Ordenar candidatos segun §7:
-    # Si tienen bloque_backtesting propio → menor avg_decay_pct, desempate mayor avg_auc
-    # Si no → mayor AUC test (comportamiento P1)
-    # Candidatos sin backtesting (fallo) se tratan como avg_decay_pct=inf
+    # Leer parametros de metrica de negocio desde config
+    mn_cfg = (config or {}).get("metrica_negocio", {})
+    valor_cliente  = float(mn_cfg.get("valor_cliente",  500.0))
+    costo_contacto = float(mn_cfg.get("costo_contacto",  50.0))
+
+    # Pre-calcular umbral optimo y GEC para cada candidato
+    for c in candidatos:
+        umb = umbral_optimo(c["modelo"], X_test, y_test)
+        c["_umbral_tmp"] = umb
+        c["ganancia_esperada"] = calcular_ganancia_esperada(
+            c["modelo"], X_test, y_test,
+            umbral=umb["umbral"],
+            valor_cliente=valor_cliente,
+            costo_contacto=costo_contacto,
+        )
+
+    # Ordenar candidatos:
+    # Con backtesting: menor avg_decay_pct, desempate mayor avg_auc, desempate mayor GEC
+    # Sin backtesting: mayor AUC test
     tiene_bt = any(c.get("bloque_backtesting") is not None for c in candidatos)
     if tiene_bt:
         def _sort_key(c):
             bt = c.get("bloque_backtesting") or {}
             avg_decay = bt.get("avg_decay_pct")
-            avg_auc = bt.get("avg_auc_backtest")
+            avg_auc   = bt.get("avg_auc_backtest")
+            gec       = c.get("ganancia_esperada", 0.0)
             return (
                 avg_decay if avg_decay is not None else float("inf"),
                 -(avg_auc if avg_auc is not None else 0.0),
+                -gec,
             )
         candidatos = sorted(candidatos, key=_sort_key)
     else:
@@ -192,7 +246,15 @@ def GetBestModel(
         campeon = candidatos[0]
         razon_cambio = "Todos los candidatos tienen drift severo; se elige el de menor decay promedio."
 
-    campeon["umbral_optimo"] = umbral_optimo(campeon["modelo"], X_test, y_test)
+    campeon["umbral_optimo"] = campeon.pop("_umbral_tmp")
+    for c in candidatos:
+        c.pop("_umbral_tmp", None)
+
+    print(
+        f"  [GetBestModel] GEC campeon '{campeon['nombre']}': "
+        f"{campeon['ganancia_esperada']:.2f} "
+        f"(valor_cliente={valor_cliente}, costo_contacto={costo_contacto})"
+    )
     if razon_cambio:
         campeon["razon_cambio_campeon"] = razon_cambio
     return campeon

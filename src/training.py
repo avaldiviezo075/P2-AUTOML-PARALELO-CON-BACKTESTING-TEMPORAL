@@ -30,10 +30,12 @@ from src.evaluation import calcular_auc, calcular_decay, GetBestModel
 from src.hpo import ejecutar_hpo
 from src.parallelism import entrenar_paralelo
 from src.registry import (
+    configurar_mlflow,
     crear_directorio_corrida,
     guardar_metadata,
     guardar_modelo,
     guardar_resumen,
+    promover_campeon,
 )
 
 
@@ -247,6 +249,7 @@ def _registrar_artefactos_en(
             hpo=registro.get("hpo"),
             parallelism=bloque_parallelism,
             backtesting=bt_modelo,
+            config=config,
         )
 
     guardar_resumen(
@@ -299,6 +302,8 @@ def ejecutar_entrenamiento(datos: Dict[str, Any], config: Dict[str, Any]) -> Dic
     print("=" * 60)
     print("  ENTRENAMIENTO")
     print("=" * 60)
+
+    configurar_mlflow(config)
 
     seed = config.get("random_seed", 42)
     usar_paralelo = config.get("parallel", False)
@@ -353,6 +358,7 @@ def ejecutar_entrenamiento(datos: Dict[str, Any], config: Dict[str, Any]) -> Dic
         max_decay_percent=max_decay,
         min_auc_test=min_auc,
         drift_alert_threshold=config.get("drift_alert_threshold", 5.0),
+        config=config,
     )
 
     # Guardar backtesting_results.json del campeon (§8.4)
@@ -401,6 +407,11 @@ def ejecutar_entrenamiento(datos: Dict[str, Any], config: Dict[str, Any]) -> Dic
     directorio = _registrar_artefactos_en(
         directorio, config, campeon, resultados, bloque_parallelism, bloque_backtesting
     )
+
+    # Punto extra: promover campeon al Model Registry
+    if campeon is not None:
+        experimento = config.get("mlflow", {}).get("experiment_name", "AutoML_VentaFinanciera")
+        promover_campeon(campeon["nombre"], experimento)
 
     return {
         "campeon": campeon,
