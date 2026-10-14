@@ -17,11 +17,6 @@ services:
       - "5000:5000"
     volumes:
       - .:/app
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
 
   # ---------------------------------------------------------------------------
   # Airflow — inicializa la base de datos (se ejecuta una sola vez)
@@ -30,8 +25,7 @@ services:
     build: .
     container_name: airflow_init
     depends_on:
-      mlflow:
-        condition: service_healthy
+      - mlflow
     environment:
       AIRFLOW__CORE__LOAD_EXAMPLES: "False"
       AIRFLOW__CORE__DAGS_FOLDER: /app/dags
@@ -41,6 +35,7 @@ services:
       - .:/app
     command: >
       bash -c "
+        sleep 10 &&
         mkdir -p /app/airflow &&
         airflow db migrate &&
         airflow users create
