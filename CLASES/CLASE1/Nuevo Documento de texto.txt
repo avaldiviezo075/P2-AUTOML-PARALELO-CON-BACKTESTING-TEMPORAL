@@ -1,4 +1,0 @@
-S1 - Introducción a MLOps y ciclo de vida de modelos
-Conceptos clave, motivación, relación con DevOps, alcance del curso y forma de evaluación. Presentación del caso de uso y representación del ciclo de vida de un modelo de Machine Learning, identificando las diferentes etapas y módulos MLOps que serán abordados durante el curso.
-
-Objetivo de la sesión: Comprender qué es MLOps, por qué existe y cómo organiza el ciclo de vida completo de un modelo de Machine Learning desde su desarrollo hasta su operación en producción.

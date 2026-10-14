@@ -40,3 +40,16 @@ documentos/*.pptx
 documentos/*.ppt
 documentos/*.xlsx
 documentos/*.xls
+
+# CLASES — material del curso, no forma parte del entregable
+CLASES/
+
+# AIRFLOW — base de datos y logs internos
+airflow/airflow.db
+airflow/logs/
+
+# MLFLOW — base de datos local (los artifacts si se versionan)
+mlflow/mlflow.db
+
+# REFERENCIA DEL PROFESOR — no es codigo propio
+mcd402-mlops-main/
