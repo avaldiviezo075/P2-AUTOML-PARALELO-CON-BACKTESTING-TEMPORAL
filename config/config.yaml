@@ -94,3 +94,10 @@ mlflow:
 metrica_negocio:
   valor_cliente: 500
   costo_contacto: 50
+
+# --- Airflow ------------------------------------------------------------------
+# retries: numero de reintentos por tarea del DAG ante fallo.
+# retry_delay_minutes: minutos de espera entre reintentos.
+airflow:
+  retries: 2
+  retry_delay_minutes: 3

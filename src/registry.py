@@ -83,6 +83,32 @@ def _git_commit() -> str:
         return "sin-git"
 
 
+def _git_branch() -> str:
+    """Retorna el nombre de la rama activa de git."""
+    try:
+        resultado = subprocess.run(
+            ["git", "rev-parse", "--abbrev-ref", "HEAD"],
+            capture_output=True, text=True, timeout=5
+        )
+        return resultado.stdout.strip() or "sin-git"
+    except Exception:
+        return "sin-git"
+
+
+def _config_hash(config: Dict[str, Any]) -> str:
+    """Calcula el hash MD5 del contenido serializado de config.yaml.
+
+    Args:
+        config: Diccionario de configuracion del sistema.
+
+    Returns:
+        Hash MD5 hexadecimal de la configuracion.
+    """
+    import json as _json
+    contenido = _json.dumps(config, sort_keys=True, default=str).encode()
+    return hashlib.md5(contenido).hexdigest()
+
+
 def _hash_datos(input_dir: str) -> str:
     """Calcula el hash MD5 de todos los CSV en input_dir (orden alfabetico).
 
@@ -347,8 +373,10 @@ def _registrar_en_mlflow(
             # Trazabilidad completa (requisito parcial)
             mlflow.set_tags({
                 "git_commit":   _git_commit(),
+                "git_branch":   _git_branch(),
                 "data_hash":    _hash_datos(input_dir),
                 "docker_image": _imagen_docker(),
+                "config_hash":  _config_hash(config),
                 "dag_run_id":   os.environ.get("AIRFLOW_RUN_ID", "manual"),
                 "modelo":       nombre,
             })

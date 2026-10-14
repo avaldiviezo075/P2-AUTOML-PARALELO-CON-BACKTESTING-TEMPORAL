@@ -28,6 +28,7 @@ from sklearn.tree import DecisionTreeClassifier
 from src.backtesting import ejecutar_backtesting, ejecutar_backtesting_modelo
 from src.evaluation import calcular_auc, calcular_decay, GetBestModel
 from src.hpo import ejecutar_hpo
+from src.monitoring import registrar_log_modelo, guardar_compute_logs
 from src.parallelism import entrenar_paralelo
 from src.registry import (
     configurar_mlflow,
@@ -141,6 +142,7 @@ def entrenar_y_evaluar(
             "auc_test": auc_test,
             "tiempo_seg": tiempo,
             "hpo": entrada.get("hpo"),
+            "_tiempo_seg_raw": tiempo,
         })
 
     return resultados
@@ -407,6 +409,13 @@ def ejecutar_entrenamiento(datos: Dict[str, Any], config: Dict[str, Any]) -> Dic
     directorio = _registrar_artefactos_en(
         directorio, config, campeon, resultados, bloque_parallelism, bloque_backtesting
     )
+
+    # Generar compute_logs.json (Seccion 9 del parcial)
+    logs_modelos = [
+        registrar_log_modelo(r["nombre"], r["tiempo_seg"], directorio)
+        for r in resultados
+    ]
+    guardar_compute_logs(directorio, logs_modelos)
 
     # Punto extra: promover campeon al Model Registry
     if campeon is not None:

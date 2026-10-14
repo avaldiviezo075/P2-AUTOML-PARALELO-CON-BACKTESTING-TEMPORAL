@@ -58,12 +58,15 @@ def _cargar_config() -> dict:
     return cfg
 
 
+_cfg_global = _cargar_config()
+_airflow_cfg = _cfg_global.get("airflow", {})
+
 default_args = {
     "owner": "mlops-mcd402",
     "depends_on_past": False,
     "start_date": datetime(2026, 1, 1),
-    "retries": 2,                          # D7: reintentos configurables
-    "retry_delay": timedelta(minutes=3),
+    "retries": _airflow_cfg.get("retries", 2),
+    "retry_delay": timedelta(minutes=_airflow_cfg.get("retry_delay_minutes", 3)),
     "email_on_failure": False,
 }
 
