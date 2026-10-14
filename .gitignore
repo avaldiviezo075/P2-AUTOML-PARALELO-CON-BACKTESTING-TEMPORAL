@@ -34,12 +34,8 @@ venv/
 # CATBOOST — logs generados automaticamente al entrenar
 catboost_info/
 
-# DOCUMENTOS — excluir binarios de Office, mantener .md .ipynb .drawio
-documentos/*.docx
-documentos/*.pptx
-documentos/*.ppt
-documentos/*.xlsx
-documentos/*.xls
+# DOCUMENTOS — material del curso, no forma parte del entregable
+documentos/
 
 # CLASES — material del curso, no forma parte del entregable
 CLASES/
