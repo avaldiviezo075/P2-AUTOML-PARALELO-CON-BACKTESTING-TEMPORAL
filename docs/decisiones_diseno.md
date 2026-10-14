@@ -136,10 +136,12 @@ MLflow fue elegido sobre Neptune y otras alternativas por:
    automáticamente.
 4. **UI web:** comparación visual de experimentos en `http://localhost:5000`.
 
-**Trazabilidad registrada por run:**
+**Trazabilidad registrada por run (tags obligatorios §5.2):**
 - `git_commit`: hash corto del commit activo (`git rev-parse --short HEAD`)
+- `git_branch`: rama activa (`git rev-parse --abbrev-ref HEAD`)
 - `data_hash`: MD5 de todos los CSV de entrada (orden alfabético)
 - `docker_image`: nombre de la imagen via variable de entorno `DOCKER_IMAGE`
+- `config_hash`: MD5 del `config.yaml` serializado (orden de claves fijo)
 - `dag_run_id`: ID del run de Airflow via variable de entorno `AIRFLOW_RUN_ID`
 - Config completa como parámetros
 - Métricas: AUC train/test, decay, tiempo, CPU%, RAM, tamaño del .pkl
@@ -229,6 +231,14 @@ schedule="0 1 1 * *"   # primer día de cada mes a la 1:00 AM
 de un nuevo archivo CSV en `data/input/`), que es más robusto que el cron
 cuando la llegada de datos no es exactamente el día 1.
 
+**Reintentos:** configurables desde `config.yaml` (bloque `airflow`):
+```yaml
+airflow:
+  retries: 2
+  retry_delay_minutes: 3
+```
+El DAG lee estos valores en `default_args`; no hay valores fijos en el código.
+
 ---
 
 ## Resumen de archivos modificados por decisión
@@ -236,11 +246,12 @@ cuando la llegada de datos no es exactamente el día 1.
 | Decisión | Archivos afectados |
 |---|---|
 | D1 — Decay relativo | `src/evaluation.py`, `config/config.yaml` |
-| D2 — Paralelismo | `src/parallelism.py`, `src/training.py`, `config/config.yaml` |
+| D2 — Paralelismo | `src/parallelism.py`, `src/training.py`, `src/monitoring.py`, `config/config.yaml` |
 | D3 — Granularidad DAG | `dags/automl_dag.py` |
 | D4 — Métrica negocio | `src/evaluation.py`, `config/config.yaml` |
 | D5 — Optuna TPE | `src/hpo.py`, `requirements.txt` |
 | D6 — MLflow | `src/registry.py`, `config/config.yaml`, `requirements.txt` |
 | D7 — Idempotencia | `dags/automl_dag.py`, `src/registry.py` |
 | D8 — GetBestModel | `src/evaluation.py` |
-| D9 — Periodicidad | `dags/automl_dag.py` |
+| D9 — Periodicidad | `dags/automl_dag.py`, `config/config.yaml` |
+| Logs de cómputo | `src/monitoring.py`, `src/training.py` |
