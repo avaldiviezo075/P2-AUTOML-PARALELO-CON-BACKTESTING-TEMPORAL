@@ -1,0 +1,71 @@
+{
+    "ml_name": "naive_bayes_gaussiano",
+    "performance": {
+        "auc_train": 0.8041,
+        "auc_test": 0.8028,
+        "decay_percent": 0.168,
+        "training_time_segs": 0.2256
+    },
+    "hyperparameters": {
+        "priors": null,
+        "var_smoothing": 1e-09
+    },
+    "library_versions": {
+        "scikit-learn": "1.6.1",
+        "numpy": "1.26.4",
+        "pandas": "2.2.3"
+    },
+    "timestamp": "2026-10-15 04:00:49",
+    "parallelism": {
+        "backend": "joblib",
+        "joblib_backend": "loky",
+        "n_workers": 24,
+        "t_sequential_s": 977.38,
+        "t_parallel_s": 18.76,
+        "speed_up": 52.09,
+        "compute_device": "cpu"
+    },
+    "backtesting": {
+        "train_cutoff_partition": 6,
+        "drift_alert_threshold": 5.0,
+        "waves": [
+            {
+                "partition": "p7",
+                "auc_train_ola": 0.8029,
+                "auc": 0.7778,
+                "decay_pct": 3.1214,
+                "n_obs": 244666,
+                "drift_alert": false
+            },
+            {
+                "partition": "p8",
+                "auc_train_ola": 0.802,
+                "auc": 0.8035,
+                "decay_pct": -0.1808,
+                "n_obs": 240726,
+                "drift_alert": false
+            },
+            {
+                "partition": "p9",
+                "auc_train_ola": 0.7986,
+                "auc": 0.7817,
+                "decay_pct": 2.111,
+                "n_obs": 263753,
+                "drift_alert": false
+            },
+            {
+                "partition": "p10",
+                "auc_train_ola": 0.7976,
+                "auc": 0.8022,
+                "decay_pct": -0.5811,
+                "n_obs": 317378,
+                "drift_alert": false
+            }
+        ],
+        "avg_auc_backtest": 0.7913,
+        "avg_decay_pct": 1.1176,
+        "drift_alert": false,
+        "drift_severo": false,
+        "olas_con_alerta": []
+    }
+}

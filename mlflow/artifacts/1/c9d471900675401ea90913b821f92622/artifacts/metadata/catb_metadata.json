@@ -1,0 +1,68 @@
+{
+    "ml_name": "catb",
+    "performance": {
+        "auc_train": 0.9229,
+        "auc_test": 0.8457,
+        "decay_percent": 8.3651,
+        "training_time_segs": 16.053
+    },
+    "hyperparameters": {
+        "verbose": 0,
+        "random_state": 42
+    },
+    "library_versions": {
+        "scikit-learn": "1.6.1",
+        "numpy": "1.26.4",
+        "pandas": "2.2.3",
+        "catboost": "1.2.10"
+    },
+    "timestamp": "2026-10-11 21:01:56",
+    "backtesting": {
+        "train_cutoff_partition": 6,
+        "drift_alert_threshold": 5.0,
+        "waves": [
+            {
+                "partition": "p7",
+                "auc_train_ola": 0.9198,
+                "auc": 0.8324,
+                "decay_pct": 9.5064,
+                "n_obs": 244666,
+                "drift_alert": true
+            },
+            {
+                "partition": "p8",
+                "auc_train_ola": 0.9182,
+                "auc": 0.8441,
+                "decay_pct": 8.0727,
+                "n_obs": 240726,
+                "drift_alert": true
+            },
+            {
+                "partition": "p9",
+                "auc_train_ola": 0.907,
+                "auc": 0.8436,
+                "decay_pct": 6.9917,
+                "n_obs": 263753,
+                "drift_alert": true
+            },
+            {
+                "partition": "p10",
+                "auc_train_ola": 0.914,
+                "auc": 0.8579,
+                "decay_pct": 6.1351,
+                "n_obs": 317378,
+                "drift_alert": true
+            }
+        ],
+        "avg_auc_backtest": 0.8445,
+        "avg_decay_pct": 7.6765,
+        "drift_alert": true,
+        "drift_severo": true,
+        "olas_con_alerta": [
+            "p7",
+            "p8",
+            "p9",
+            "p10"
+        ]
+    }
+}

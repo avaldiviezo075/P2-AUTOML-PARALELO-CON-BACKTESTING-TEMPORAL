@@ -1,0 +1,25 @@
+{
+    "ml_name": "knn_ponderado",
+    "performance": {
+        "auc_train": 1.0,
+        "auc_test": 0.6512,
+        "decay_percent": 34.8803,
+        "training_time_segs": 0.0437
+    },
+    "hyperparameters": {
+        "algorithm": "auto",
+        "leaf_size": 30,
+        "metric": "minkowski",
+        "metric_params": null,
+        "n_jobs": null,
+        "n_neighbors": 7,
+        "p": 2,
+        "weights": "distance"
+    },
+    "library_versions": {
+        "scikit-learn": "1.6.1",
+        "numpy": "1.26.4",
+        "pandas": "2.2.3"
+    },
+    "timestamp": "2026-10-11 21:02:26"
+}

@@ -1,0 +1,94 @@
+{
+    "ml_name": "arbol_decision",
+    "performance": {
+        "auc_train": 0.8359,
+        "auc_test": 0.797,
+        "decay_percent": 4.6535,
+        "training_time_segs": 2.6776
+    },
+    "hyperparameters": {
+        "ccp_alpha": 0.0,
+        "class_weight": null,
+        "criterion": "gini",
+        "max_depth": 8,
+        "max_features": null,
+        "max_leaf_nodes": null,
+        "min_impurity_decrease": 0.0,
+        "min_samples_leaf": 3,
+        "min_samples_split": 16,
+        "min_weight_fraction_leaf": 0.0,
+        "monotonic_cst": null,
+        "random_state": 42,
+        "splitter": "best"
+    },
+    "library_versions": {
+        "scikit-learn": "1.6.1",
+        "numpy": "1.26.4",
+        "pandas": "2.2.3"
+    },
+    "timestamp": "2026-10-15 12:59:42",
+    "hpo": {
+        "strategy": "optuna_tpe",
+        "n_trials": 20,
+        "best_params": {
+            "max_depth": 8,
+            "min_samples_split": 16,
+            "min_samples_leaf": 3,
+            "criterion": "gini"
+        },
+        "best_cv_score": 0.8044,
+        "time_s": 104.63
+    },
+    "parallelism": {
+        "backend": "joblib",
+        "joblib_backend": "loky",
+        "n_workers": 24,
+        "t_sequential_s": 993.24,
+        "t_parallel_s": 12.6,
+        "speed_up": 78.84,
+        "compute_device": "gpu"
+    },
+    "backtesting": {
+        "train_cutoff_partition": 6,
+        "drift_alert_threshold": 5.0,
+        "waves": [
+            {
+                "partition": "p7",
+                "auc_train_ola": 0.8402,
+                "auc": 0.7915,
+                "decay_pct": 5.802,
+                "n_obs": 244666,
+                "drift_alert": false
+            },
+            {
+                "partition": "p8",
+                "auc_train_ola": 0.8328,
+                "auc": 0.7967,
+                "decay_pct": 4.3354,
+                "n_obs": 240726,
+                "drift_alert": false
+            },
+            {
+                "partition": "p9",
+                "auc_train_ola": 0.8315,
+                "auc": 0.7855,
+                "decay_pct": 5.5277,
+                "n_obs": 263753,
+                "drift_alert": false
+            },
+            {
+                "partition": "p10",
+                "auc_train_ola": 0.8344,
+                "auc": 0.8106,
+                "decay_pct": 2.8538,
+                "n_obs": 317378,
+                "drift_alert": false
+            }
+        ],
+        "avg_auc_backtest": 0.7961,
+        "avg_decay_pct": 4.6297,
+        "drift_alert": false,
+        "drift_severo": false,
+        "olas_con_alerta": []
+    }
+}

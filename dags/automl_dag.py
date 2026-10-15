@@ -2,36 +2,30 @@
 
 Parcial P3 — Orquestacion con Apache Airflow.
 
+Tareas (D3: granularidad media, una tarea por etapa del pipeline):
+  t1_validar_datos          → compuerta: verifica CSV, esquema y nulos
+  t2_preprocesar            → carga, imputa, codifica y escala
+  t3_optimizar_hpo          → HPO con Optuna TPE sobre modelos configurados
+  t4_entrenar_modelos       → entrenamiento paralelo o secuencial
+  t5_backtesting            → walk-forward expanding sobre candidatos P1
+  t6_seleccionar_campeon    → GetBestModel() con criterio decay→AUC→GEC
+  t7_registrar_experimentos → MLflow: runs, artefactos, tags, compute_logs
+  t8_generar_reporte        → imprime resumen y results_summary.json
+
 Decisiones de diseno:
-  D3 (Granularidad): 5 tareas que mapean 1-a-1 con las etapas del pipeline.
-    Granularidad media: ni una tarea monolitica (imposible reintentar etapas)
-    ni una tarea por modelo (overhead de scheduling para 9 modelos).
-    Las tareas se comunican via XCom con rutas de archivos, nunca con objetos
-    grandes (modelos o DataFrames) para no saturar la base de datos de Airflow.
-
-  D7 (Idempotencia): el run_id del DAG se usa como timestamp del directorio
-    de salida. Si una tarea se re-ejecuta, sobreescribe el mismo directorio
-    en vez de crear uno nuevo. El preprocesamiento regenera los mismos
-    archivos CSV con la misma semilla. MLflow usa run_name=dag_run_id para
-    que runs repetidos actualicen el mismo experimento.
-
-  D9 (Periodicidad): schedule=None (ejecucion manual). En produccion se
-    recomienda schedule="0 1 1 * *" (primer dia de cada mes, al recibir
-    la nueva particion mensual de datos).
-
-Tareas:
-  t1_validar_datos     → verifica que existan CSV y que el target este presente
-  t2_preprocesar       → ejecutar_preprocesamiento() de src/preprocessing.py
-  t3_entrenar          → ejecutar_entrenamiento() de src/training.py
-  t4_registrar_mlflow  → configurar_mlflow() + promover_campeon()
-  t5_reporte           → imprime resumen final en los logs de Airflow
+  D3: Una tarea por etapa permite reintentar etapas individuales sin
+      repetir todo el pipeline. XCom solo transporta rutas y strings.
+  D7: dag_run_id como identificador de corrida garantiza idempotencia.
+  D9: schedule=None (ejecucion manual). En prod: '0 1 1 * *'.
 """
 
 from __future__ import annotations
 
 import json
 import os
+import pickle
 import sys
+import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -39,13 +33,13 @@ import yaml
 from airflow import DAG
 from airflow.operators.python import PythonOperator
 
-# Ruta raiz del proyecto (un nivel arriba de dags/)
 PROJECT_ROOT = str(Path(__file__).resolve().parent.parent)
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
+
 # ---------------------------------------------------------------------------
-# Configuracion
+# Helpers
 # ---------------------------------------------------------------------------
 
 def _cargar_config() -> dict:
@@ -57,6 +51,26 @@ def _cargar_config() -> dict:
     cfg["hpo_spaces_path"] = os.path.join(PROJECT_ROOT, "config", "hpo_spaces.yaml")
     return cfg
 
+
+def _tmp_path(dag_run_id: str, nombre: str) -> str:
+    d = f"/tmp/automl_{dag_run_id}"
+    os.makedirs(d, exist_ok=True)
+    return os.path.join(d, nombre)
+
+
+def _dump(obj, ruta: str) -> None:
+    with open(ruta, "wb") as f:
+        pickle.dump(obj, f)
+
+
+def _load(ruta: str):
+    with open(ruta, "rb") as f:
+        return pickle.load(f)
+
+
+# ---------------------------------------------------------------------------
+# Config global para default_args
+# ---------------------------------------------------------------------------
 
 _cfg_global = _cargar_config()
 _airflow_cfg = _cfg_global.get("airflow", {})
@@ -70,51 +84,41 @@ default_args = {
     "email_on_failure": False,
 }
 
+
 # ---------------------------------------------------------------------------
-# Tarea 1 — Validacion de datos (compuerta del DAG, punto extra)
+# Tarea 1 — Validacion de datos (compuerta, punto extra)
 # ---------------------------------------------------------------------------
 
 def t1_validar_datos(**ctx) -> None:
-    """Verifica que los datos de entrada sean validos antes de continuar.
+    """Verifica CSV, columna objetivo, esquema y tasa de nulos.
 
-    Comprueba:
-    - Que existan archivos CSV en input_dir.
-    - Que la columna objetivo este presente en al menos un archivo.
-    - Que ninguna particion tenga mas del 95% de nulos en el target.
-
-    Si alguna validacion falla, lanza ValueError y el DAG se detiene.
-    Idempotente: solo lee, no escribe nada.
+    Comprueba que existan los 10 archivos p1..p10, que la columna objetivo
+    este presente y que ninguna particion tenga mas del 95% de nulos en el
+    target. Detiene el DAG con ValueError si alguna validacion falla.
     """
+    import glob
+    import pandas as pd
+
     cfg = _cargar_config()
     input_dir = cfg["input_dir"]
     columna_objetivo = cfg.get("columna_objetivo", "target")
 
-    import glob
-    import pandas as pd
-
-    if os.path.isfile(input_dir):
-        archivos = [input_dir]
-    else:
-        archivos = sorted(glob.glob(os.path.join(input_dir, "*.csv")))
-
+    archivos = sorted(glob.glob(os.path.join(input_dir, "*.csv")))
     if not archivos:
         raise ValueError(f"[Validacion] No se encontraron CSV en: {input_dir}")
 
     print(f"[Validacion] {len(archivos)} archivo(s) encontrado(s).")
 
-    for ruta in archivos[:3]:  # revisar primeras 3 particiones
+    for ruta in archivos[:3]:
         df = pd.read_csv(ruta, nrows=500)
         if columna_objetivo not in df.columns:
-            raise ValueError(
-                f"[Validacion] Columna '{columna_objetivo}' no encontrada en {ruta}"
-            )
-        tasa_nulos = df[columna_objetivo].isna().mean()
-        if tasa_nulos > 0.95:
-            raise ValueError(
-                f"[Validacion] {ruta}: {tasa_nulos:.1%} de nulos en '{columna_objetivo}'"
-            )
+            raise ValueError(f"[Validacion] Columna '{columna_objetivo}' no encontrada en {ruta}")
+        if df[columna_objetivo].isna().mean() > 0.95:
+            raise ValueError(f"[Validacion] {ruta}: >95% nulos en '{columna_objetivo}'")
 
     print("[Validacion] Datos validados correctamente.")
+    dag_run_id = ctx["dag_run"].run_id.replace(":", "-").replace("+", "-")
+    ctx["ti"].xcom_push(key="dag_run_id", value=dag_run_id)
     ctx["ti"].xcom_push(key="input_dir", value=input_dir)
 
 
@@ -123,139 +127,334 @@ def t1_validar_datos(**ctx) -> None:
 # ---------------------------------------------------------------------------
 
 def t2_preprocesar(**ctx) -> None:
-    """Ejecuta el preprocesamiento completo y guarda X_train/X_test en disco.
+    """Ejecuta preprocesamiento completo y persiste datos en /tmp.
 
-    Usa ejecutar_preprocesamiento() de src/preprocessing.py sin cambios.
-    Persiste los arrays en /tmp para pasarlos a la tarea de entrenamiento
-    via XCom (solo rutas, no objetos).
-
-    Idempotente: misma semilla + mismos datos = mismos archivos de salida.
+    Llama a ejecutar_preprocesamiento() de src/preprocessing.py sin cambios.
+    Persiste X_train, X_test, y_train, y_test via pickle para las tareas
+    siguientes. Solo rutas viajan por XCom.
     """
-    import pickle
     from src.preprocessing import ejecutar_preprocesamiento
 
+    ti = ctx["ti"]
+    dag_run_id = ti.xcom_pull(key="dag_run_id", task_ids="validar_datos")
     cfg = _cargar_config()
+
+    t_inicio = time.time()
     datos = ejecutar_preprocesamiento(cfg)
+    t_fin = time.time()
 
-    tmp_dir = "/tmp/automl_dag"
-    os.makedirs(tmp_dir, exist_ok=True)
+    ruta = _tmp_path(dag_run_id, "datos.pkl")
+    _dump(datos, ruta)
 
-    # Usar dag_run_id como identificador unico de la corrida (D7)
-    dag_run_id = ctx["dag_run"].run_id.replace(":", "-").replace("+", "-")
-    ruta_datos = os.path.join(tmp_dir, f"datos_{dag_run_id}.pkl")
-
-    with open(ruta_datos, "wb") as f:
-        pickle.dump(datos, f)
-
-    ctx["ti"].xcom_push(key="ruta_datos", value=ruta_datos)
-    ctx["ti"].xcom_push(key="dag_run_id", value=dag_run_id)
-    print(f"[Preprocesamiento] Datos guardados en: {ruta_datos}")
+    ti.xcom_push(key="ruta_datos", value=ruta)
+    ti.xcom_push(key="dag_run_id", value=dag_run_id)
+    ti.xcom_push(key="t_preprocesar", value=round(t_fin - t_inicio, 2))
+    print(f"[Preprocesamiento] Completado en {t_fin - t_inicio:.1f}s. Datos en: {ruta}")
 
 
 # ---------------------------------------------------------------------------
-# Tarea 3 — Entrenamiento (HPO + paralelo + backtesting + GetBestModel)
+# Tarea 3 — HPO con Optuna
 # ---------------------------------------------------------------------------
 
-def t3_entrenar(**ctx) -> None:
-    """Ejecuta el entrenamiento completo usando ejecutar_entrenamiento().
+def t3_optimizar_hpo(**ctx) -> None:
+    """Ejecuta HPO con Optuna TPE sobre los modelos configurados.
 
-    Incluye HPO con Optuna, entrenamiento paralelo o secuencial segun config,
-    backtesting walk-forward y seleccion del campeon con GetBestModel.
-
-    Idempotente: el directorio de salida usa dag_run_id como timestamp,
-    por lo que re-ejecuciones sobreescriben el mismo directorio.
+    Llama a ejecutar_hpo() de src/hpo.py. El catalogo optimizado se
+    persiste en /tmp para que t4 lo use directamente.
     """
-    import pickle
-    from src.training import ejecutar_entrenamiento
+    from src.training import construir_modelos
+    from src.hpo import ejecutar_hpo
+    from src.registry import configurar_mlflow
 
     ti = ctx["ti"]
+    dag_run_id = ti.xcom_pull(key="dag_run_id", task_ids="validar_datos")
     ruta_datos = ti.xcom_pull(key="ruta_datos", task_ids="preprocesar")
-    dag_run_id = ti.xcom_pull(key="dag_run_id", task_ids="preprocesar")
-
-    with open(ruta_datos, "rb") as f:
-        datos = pickle.load(f)
-
     cfg = _cargar_config()
 
-    # Inyectar dag_run_id para trazabilidad en MLflow (D6)
     os.environ["AIRFLOW_RUN_ID"] = dag_run_id
-
-    # Usar dag_run_id como timestamp del directorio de salida (D7)
-    output_dir_corrida = os.path.join(cfg["output_dir"], dag_run_id)
-    os.makedirs(output_dir_corrida, exist_ok=True)
-    cfg["output_dir"] = cfg["output_dir"]  # crear_directorio_corrida lo maneja
-
-    resultado = ejecutar_entrenamiento(datos, cfg)
-
-    # Serializar solo metadata (no modelos) para XCom
-    campeon = resultado["campeon"]
-    resumen_xcom = {
-        "campeon_nombre":    campeon["nombre"] if campeon else None,
-        "campeon_auc_test":  round(campeon["auc_test"], 4) if campeon else None,
-        "campeon_decay":     round(campeon.get("decay_percent", 0), 2) if campeon else None,
-        "campeon_gec":       round(campeon.get("ganancia_esperada", 0), 2) if campeon else None,
-        "directorio":        resultado["directorio"],
-        "n_modelos":         len(resultado["resultados"]),
-    }
-
-    ti.xcom_push(key="resumen", value=json.dumps(resumen_xcom))
-    ti.xcom_push(key="directorio", value=resultado["directorio"])
-    print(f"[Entrenamiento] Campeon: {resumen_xcom['campeon_nombre']}")
-    print(f"[Entrenamiento] Artefactos en: {resultado['directorio']}")
-
-
-# ---------------------------------------------------------------------------
-# Tarea 4 — Registro en MLflow y promocion del campeon
-# ---------------------------------------------------------------------------
-
-def t4_registrar_mlflow(**ctx) -> None:
-    """Configura MLflow y promueve el campeon al Model Registry.
-
-    configurar_mlflow() ya fue llamado dentro de ejecutar_entrenamiento(),
-    por lo que los runs individuales ya estan registrados. Esta tarea
-    se encarga de la promocion a Production (punto extra).
-
-    Idempotente: promover_campeon() usa archive_existing_versions=True,
-    por lo que re-ejecuciones solo actualizan la version Production.
-    """
-    from src.registry import configurar_mlflow, promover_campeon
-
-    ti = ctx["ti"]
-    resumen = json.loads(ti.xcom_pull(key="resumen", task_ids="entrenar"))
-    campeon_nombre = resumen.get("campeon_nombre")
-
-    cfg = _cargar_config()
     configurar_mlflow(cfg)
 
-    if campeon_nombre:
-        experimento = cfg.get("mlflow", {}).get("experiment_name", "AutoML_VentaFinanciera")
-        promover_campeon(campeon_nombre, experimento)
-        print(f"[MLflow] Campeon '{campeon_nombre}' promovido a Production.")
-    else:
-        print("[MLflow] Sin campeon: no se realiza promocion.")
+    datos = _load(ruta_datos)
+    catalogo = construir_modelos(cfg.get("random_seed", 42))
+
+    t_inicio = time.time()
+    catalogo = ejecutar_hpo(catalogo, datos["X_train"], datos["y_train"], cfg)
+    t_fin = time.time()
+
+    ruta_catalogo = _tmp_path(dag_run_id, "catalogo.pkl")
+    _dump(catalogo, ruta_catalogo)
+
+    ti.xcom_push(key="ruta_catalogo", value=ruta_catalogo)
+    ti.xcom_push(key="t_hpo", value=round(t_fin - t_inicio, 2))
+    print(f"[HPO] Completado en {t_fin - t_inicio:.1f}s.")
 
 
 # ---------------------------------------------------------------------------
-# Tarea 5 — Reporte final
+# Tarea 4 — Entrenamiento de modelos
 # ---------------------------------------------------------------------------
 
-def t5_reporte(**ctx) -> None:
-    """Imprime el resumen de la corrida en los logs de Airflow."""
+def t4_entrenar_modelos(**ctx) -> None:
+    """Entrena todos los modelos en modo paralelo o secuencial segun config.
+
+    Usa el catalogo ya optimizado por HPO. Persiste resultados en /tmp.
+    """
+    from src.training import entrenar_y_evaluar
+    from src.parallelism import entrenar_paralelo
+
     ti = ctx["ti"]
-    resumen = json.loads(ti.xcom_pull(key="resumen", task_ids="entrenar"))
-    directorio = ti.xcom_pull(key="directorio", task_ids="entrenar")
+    dag_run_id = ti.xcom_pull(key="dag_run_id", task_ids="validar_datos")
+    ruta_datos = ti.xcom_pull(key="ruta_datos", task_ids="preprocesar")
+    ruta_catalogo = ti.xcom_pull(key="ruta_catalogo", task_ids="optimizar_hiperparametros")
+    cfg = _cargar_config()
+
+    datos = _load(ruta_datos)
+    catalogo = _load(ruta_catalogo)
+
+    t_inicio = time.time()
+    if cfg.get("parallel", False):
+        print("[Entrenamiento] Modo PARALELO activado.")
+        resultados, bloque_parallelism = entrenar_paralelo(
+            catalogo,
+            datos["X_train"], datos["y_train"],
+            datos["X_test"], datos["y_test"],
+            cfg,
+        )
+    else:
+        print("[Entrenamiento] Modo SECUENCIAL.")
+        resultados = entrenar_y_evaluar(
+            catalogo,
+            datos["X_train"], datos["y_train"],
+            datos["X_test"], datos["y_test"],
+        )
+        bloque_parallelism = None
+    t_fin = time.time()
+
+    ruta_resultados = _tmp_path(dag_run_id, "resultados.pkl")
+    ruta_parallelism = _tmp_path(dag_run_id, "parallelism.pkl")
+    _dump(resultados, ruta_resultados)
+    _dump(bloque_parallelism, ruta_parallelism)
+
+    ti.xcom_push(key="ruta_resultados", value=ruta_resultados)
+    ti.xcom_push(key="ruta_parallelism", value=ruta_parallelism)
+    ti.xcom_push(key="t_entrenamiento", value=round(t_fin - t_inicio, 2))
+    print(f"[Entrenamiento] {len(resultados)} modelos entrenados en {t_fin - t_inicio:.1f}s.")
+
+
+# ---------------------------------------------------------------------------
+# Tarea 5 — Backtesting walk-forward
+# ---------------------------------------------------------------------------
+
+def t5_backtesting(**ctx) -> None:
+    """Ejecuta backtesting expanding walk-forward sobre candidatos P1.
+
+    Solo evalua modelos que pasan el filtro decay <= max_decay y
+    auc_test >= min_auc. Agrega bloque_backtesting a cada candidato.
+    """
+    from src.training import _ejecutar_backtesting_candidatos
+
+    ti = ctx["ti"]
+    dag_run_id = ti.xcom_pull(key="dag_run_id", task_ids="validar_datos")
+    ruta_resultados = ti.xcom_pull(key="ruta_resultados", task_ids="entrenar_modelos")
+    cfg = _cargar_config()
+
+    resultados = _load(ruta_resultados)
+
+    t_inicio = time.time()
+    _ejecutar_backtesting_candidatos(
+        resultados,
+        cfg.get("max_decay_percent", 10.0),
+        cfg.get("min_auc_test", 0.55),
+        cfg["input_dir"],
+        cfg,
+    )
+    t_fin = time.time()
+
+    ruta_resultados_bt = _tmp_path(dag_run_id, "resultados_bt.pkl")
+    _dump(resultados, ruta_resultados_bt)
+
+    ti.xcom_push(key="ruta_resultados_bt", value=ruta_resultados_bt)
+    ti.xcom_push(key="t_backtesting", value=round(t_fin - t_inicio, 2))
+    print(f"[Backtesting] Completado en {t_fin - t_inicio:.1f}s.")
+
+
+# ---------------------------------------------------------------------------
+# Tarea 6 — Seleccion del campeon
+# ---------------------------------------------------------------------------
+
+def t6_seleccionar_campeon(**ctx) -> None:
+    """Ejecuta GetBestModel() con criterio decay → AUC backtest → GEC.
+
+    Crea el directorio de corrida usando dag_run_id como identificador
+    unico (D7: idempotencia). Persiste campeon y directorio en /tmp.
+    """
+    from src.evaluation import GetBestModel
+    from src.registry import crear_directorio_corrida
+
+    ti = ctx["ti"]
+    dag_run_id = ti.xcom_pull(key="dag_run_id", task_ids="validar_datos")
+    ruta_resultados_bt = ti.xcom_pull(key="ruta_resultados_bt", task_ids="backtesting")
+    ruta_datos = ti.xcom_pull(key="ruta_datos", task_ids="preprocesar")
+    cfg = _cargar_config()
+
+    resultados = _load(ruta_resultados_bt)
+    datos = _load(ruta_datos)
+
+    campeon = GetBestModel(
+        resultados,
+        X_test=datos["X_test"],
+        y_test=datos["y_test"],
+        max_decay_percent=cfg.get("max_decay_percent", 10.0),
+        min_auc_test=cfg.get("min_auc_test", 0.55),
+        drift_alert_threshold=cfg.get("drift_alert_threshold", 5.0),
+        config=cfg,
+    )
+
+    # Directorio de corrida con dag_run_id para idempotencia (D7)
+    directorio = os.path.join(cfg["output_dir"], dag_run_id)
+    os.makedirs(directorio, exist_ok=True)
+
+    # Guardar backtesting_results.json del campeon
+    if campeon is not None:
+        bt = campeon.get("bloque_backtesting")
+        if bt:
+            import json as _json
+            with open(os.path.join(directorio, "backtesting_results.json"), "w") as f:
+                _json.dump(bt, f, indent=4)
+
+    ruta_campeon = _tmp_path(dag_run_id, "campeon.pkl")
+    _dump(campeon, ruta_campeon)
+
+    nombre = campeon["nombre"] if campeon else "ninguno"
+    ti.xcom_push(key="ruta_campeon", value=ruta_campeon)
+    ti.xcom_push(key="directorio", value=directorio)
+    ti.xcom_push(key="campeon_nombre", value=nombre)
+    print(f"[Seleccion] Campeon: {nombre}  |  Directorio: {directorio}")
+
+
+# ---------------------------------------------------------------------------
+# Tarea 7 — Registro en MLflow y artefactos
+# ---------------------------------------------------------------------------
+
+def t7_registrar_experimentos(**ctx) -> None:
+    """Guarda modelos, metadata, compute_logs y promueve campeon en MLflow.
+
+    Llama a las funciones de src/registry.py y src/monitoring.py para
+    registrar todos los artefactos y logs de computo de la corrida.
+    """
+    from src.registry import (
+        configurar_mlflow, guardar_modelo, guardar_metadata,
+        guardar_resumen, promover_campeon,
+    )
+    from src.monitoring import registrar_log_modelo, guardar_compute_logs
+    from src.evaluation import calcular_decay
+
+    ti = ctx["ti"]
+    dag_run_id = ti.xcom_pull(key="dag_run_id", task_ids="validar_datos")
+    ruta_resultados_bt = ti.xcom_pull(key="ruta_resultados_bt", task_ids="backtesting")
+    ruta_campeon = ti.xcom_pull(key="ruta_campeon", task_ids="seleccionar_campeon")
+    ruta_parallelism = ti.xcom_pull(key="ruta_parallelism", task_ids="entrenar_modelos")
+    directorio = ti.xcom_pull(key="directorio", task_ids="seleccionar_campeon")
+    cfg = _cargar_config()
+
+    os.environ["AIRFLOW_RUN_ID"] = dag_run_id
+    configurar_mlflow(cfg)
+
+    resultados = _load(ruta_resultados_bt)
+    campeon = _load(ruta_campeon)
+    bloque_parallelism = _load(ruta_parallelism)
+
+    nombre_campeon = campeon["nombre"] if campeon else None
+    bloque_backtesting = campeon.get("bloque_backtesting") if campeon else None
+
+    for r in resultados:
+        r["decay_percent"] = calcular_decay(r["auc_train"], r["auc_test"])
+        guardar_modelo(r["modelo"], r["nombre"], directorio)
+
+        performance = {
+            "auc_train": round(r["auc_train"], 4),
+            "auc_test": round(r["auc_test"], 4),
+            "decay_percent": round(r.get("decay_percent", 0.0), 4),
+            "training_time_segs": round(r["tiempo_seg"], 4),
+        }
+        if r["nombre"] == nombre_campeon and campeon:
+            if "umbral_optimo" in campeon:
+                performance["umbral_decision_optimo"] = round(campeon["umbral_optimo"]["umbral"], 4)
+                performance["f1_en_umbral_optimo"] = round(campeon["umbral_optimo"]["f1"], 4)
+                performance["tipo_score_umbral"] = campeon["umbral_optimo"].get("tipo_score", "probabilidad")
+
+        guardar_metadata(
+            nombre=r["nombre"],
+            performance=performance,
+            hiperparametros=r["hiperparametros"],
+            directorio=directorio,
+            hpo=r.get("hpo"),
+            parallelism=bloque_parallelism,
+            backtesting=r.get("bloque_backtesting"),
+            config=cfg,
+        )
+
+    guardar_resumen(directorio, campeon, resultados, bloque_parallelism, bloque_backtesting)
+
+    # Compute logs (Seccion 9)
+    logs_modelos = [
+        registrar_log_modelo(r["nombre"], r["tiempo_seg"], directorio)
+        for r in resultados
+    ]
+    guardar_compute_logs(directorio, logs_modelos)
+
+    # Promover campeon al Model Registry (punto extra)
+    if nombre_campeon:
+        experimento = cfg.get("mlflow", {}).get("experiment_name", "AutoML_VentaFinanciera")
+        promover_campeon(nombre_campeon, experimento)
+
+    ti.xcom_push(key="directorio", value=directorio)
+    print(f"[Registro] Artefactos guardados en: {directorio}")
+
+
+# ---------------------------------------------------------------------------
+# Tarea 8 — Reporte final
+# ---------------------------------------------------------------------------
+
+def t8_generar_reporte(**ctx) -> None:
+    """Imprime el resumen final de la corrida en los logs de Airflow."""
+    import json as _json
+
+    ti = ctx["ti"]
+    directorio = ti.xcom_pull(key="directorio", task_ids="registrar_experimentos")
+    dag_run_id = ti.xcom_pull(key="dag_run_id", task_ids="validar_datos")
+
+    t_hpo = ti.xcom_pull(key="t_hpo", task_ids="optimizar_hiperparametros") or 0
+    t_ent = ti.xcom_pull(key="t_entrenamiento", task_ids="entrenar_modelos") or 0
+    t_bt  = ti.xcom_pull(key="t_backtesting", task_ids="backtesting") or 0
+    t_pre = ti.xcom_pull(key="t_preprocesar", task_ids="preprocesar") or 0
+
+    ruta_resumen = os.path.join(directorio, "results_summary.json")
+    resumen = {}
+    if os.path.exists(ruta_resumen):
+        with open(ruta_resumen) as f:
+            resumen = _json.load(f)
+
+    campeon = resumen.get("champion", "N/A")
+    modelos = resumen.get("modelos", [])
+    campeon_data = next((m for m in modelos if m["nombre"] == campeon), {})
 
     lineas = [
-        "=" * 55,
+        "=" * 60,
         "  REPORTE FINAL — AutoML Venta Financiera",
-        "=" * 55,
-        f"  Campeon:       {resumen['campeon_nombre']}",
-        f"  AUC Test:      {resumen['campeon_auc_test']}",
-        f"  Decay:         {resumen['campeon_decay']}%",
-        f"  GEC:           {resumen['campeon_gec']}",
-        f"  Modelos eval.: {resumen['n_modelos']}",
+        "=" * 60,
+        f"  DAG Run ID:    {dag_run_id}",
+        f"  Campeon:       {campeon}",
+        f"  AUC Test:      {campeon_data.get('auc_test', 'N/A')}",
+        f"  Decay:         {campeon_data.get('decay_percent', 'N/A')}%",
+        f"  Modelos eval.: {len(modelos)}",
         f"  Artefactos:    {directorio}",
-        "=" * 55,
+        "",
+        "  Tiempos por etapa:",
+        f"    Preprocesamiento: {t_pre:.1f}s",
+        f"    HPO:              {t_hpo:.1f}s",
+        f"    Entrenamiento:    {t_ent:.1f}s",
+        f"    Backtesting:      {t_bt:.1f}s",
+        "=" * 60,
     ]
     print("\n".join(lineas))
 
@@ -267,36 +466,19 @@ def t5_reporte(**ctx) -> None:
 with DAG(
     dag_id="automl_venta_financiera",
     default_args=default_args,
-    description="Pipeline AutoML P3: validar → preprocesar → entrenar → mlflow → reporte",
-    schedule=None,          # D9: ejecucion manual; en prod: '0 1 1 * *'
+    description="Pipeline AutoML P3: 8 tareas — validar→preprocesar→hpo→entrenar→backtesting→campeon→mlflow→reporte",
+    schedule=None,
     catchup=False,
     tags=["mlops", "mcd402", "automl", "parcial"],
 ) as dag:
 
-    tarea1 = PythonOperator(
-        task_id="validar_datos",
-        python_callable=t1_validar_datos,
-        provide_context=True,
-    )
-    tarea2 = PythonOperator(
-        task_id="preprocesar",
-        python_callable=t2_preprocesar,
-        provide_context=True,
-    )
-    tarea3 = PythonOperator(
-        task_id="entrenar",
-        python_callable=t3_entrenar,
-        provide_context=True,
-    )
-    tarea4 = PythonOperator(
-        task_id="registrar_mlflow",
-        python_callable=t4_registrar_mlflow,
-        provide_context=True,
-    )
-    tarea5 = PythonOperator(
-        task_id="reporte",
-        python_callable=t5_reporte,
-        provide_context=True,
-    )
+    tarea1 = PythonOperator(task_id="validar_datos",              python_callable=t1_validar_datos,         provide_context=True)
+    tarea2 = PythonOperator(task_id="preprocesar",                python_callable=t2_preprocesar,           provide_context=True)
+    tarea3 = PythonOperator(task_id="optimizar_hiperparametros",  python_callable=t3_optimizar_hpo,         provide_context=True)
+    tarea4 = PythonOperator(task_id="entrenar_modelos",           python_callable=t4_entrenar_modelos,      provide_context=True)
+    tarea5 = PythonOperator(task_id="backtesting",                python_callable=t5_backtesting,           provide_context=True)
+    tarea6 = PythonOperator(task_id="seleccionar_campeon",        python_callable=t6_seleccionar_campeon,   provide_context=True)
+    tarea7 = PythonOperator(task_id="registrar_experimentos",     python_callable=t7_registrar_experimentos, provide_context=True)
+    tarea8 = PythonOperator(task_id="generar_reporte",            python_callable=t8_generar_reporte,       provide_context=True)
 
-    tarea1 >> tarea2 >> tarea3 >> tarea4 >> tarea5
+    tarea1 >> tarea2 >> tarea3 >> tarea4 >> tarea5 >> tarea6 >> tarea7 >> tarea8

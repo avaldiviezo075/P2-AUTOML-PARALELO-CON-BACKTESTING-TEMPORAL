@@ -1,0 +1,73 @@
+{
+    "ml_name": "catb",
+    "performance": {
+        "auc_train": 0.8767,
+        "auc_test": 0.8506,
+        "decay_percent": 2.9792,
+        "training_time_segs": 11.5182
+    },
+    "hyperparameters": {
+        "verbose": 0,
+        "random_state": 42,
+        "task_type": "GPU"
+    },
+    "library_versions": {
+        "scikit-learn": "1.6.1",
+        "numpy": "1.26.4",
+        "pandas": "2.2.3",
+        "catboost": "1.2.10"
+    },
+    "timestamp": "2026-10-15 12:59:17",
+    "parallelism": {
+        "backend": "joblib",
+        "joblib_backend": "loky",
+        "n_workers": 24,
+        "t_sequential_s": 993.24,
+        "t_parallel_s": 12.6,
+        "speed_up": 78.84,
+        "compute_device": "gpu"
+    },
+    "backtesting": {
+        "train_cutoff_partition": 6,
+        "drift_alert_threshold": 5.0,
+        "waves": [
+            {
+                "partition": "p7",
+                "auc_train_ola": 0.8758,
+                "auc": 0.8361,
+                "decay_pct": 4.5306,
+                "n_obs": 244666,
+                "drift_alert": false
+            },
+            {
+                "partition": "p8",
+                "auc_train_ola": 0.8711,
+                "auc": 0.8511,
+                "decay_pct": 2.2958,
+                "n_obs": 240726,
+                "drift_alert": false
+            },
+            {
+                "partition": "p9",
+                "auc_train_ola": 0.8675,
+                "auc": 0.8479,
+                "decay_pct": 2.2586,
+                "n_obs": 263753,
+                "drift_alert": false
+            },
+            {
+                "partition": "p10",
+                "auc_train_ola": 0.8715,
+                "auc": 0.861,
+                "decay_pct": 1.2031,
+                "n_obs": 317378,
+                "drift_alert": false
+            }
+        ],
+        "avg_auc_backtest": 0.849,
+        "avg_decay_pct": 2.572,
+        "drift_alert": false,
+        "drift_severo": false,
+        "olas_con_alerta": []
+    }
+}

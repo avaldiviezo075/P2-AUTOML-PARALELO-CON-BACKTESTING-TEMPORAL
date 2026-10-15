@@ -1,0 +1,84 @@
+{
+    "ml_name": "svm_lineal",
+    "performance": {
+        "auc_train": 0.8394,
+        "auc_test": 0.8324,
+        "decay_percent": 0.8422,
+        "training_time_segs": 4.0151,
+        "umbral_decision_optimo": -0.7649,
+        "f1_en_umbral_optimo": 0.2507,
+        "tipo_score_umbral": "decision_function"
+    },
+    "hyperparameters": {
+        "C": 1.0,
+        "class_weight": null,
+        "dual": "auto",
+        "fit_intercept": true,
+        "intercept_scaling": 1,
+        "loss": "squared_hinge",
+        "max_iter": 5000,
+        "multi_class": "ovr",
+        "penalty": "l2",
+        "random_state": 42,
+        "tol": 0.0001,
+        "verbose": 0
+    },
+    "library_versions": {
+        "scikit-learn": "1.6.1",
+        "numpy": "1.26.4",
+        "pandas": "2.2.3"
+    },
+    "timestamp": "2026-10-15 04:01:14",
+    "parallelism": {
+        "backend": "joblib",
+        "joblib_backend": "loky",
+        "n_workers": 24,
+        "t_sequential_s": 977.38,
+        "t_parallel_s": 18.76,
+        "speed_up": 52.09,
+        "compute_device": "cpu"
+    },
+    "backtesting": {
+        "train_cutoff_partition": 6,
+        "drift_alert_threshold": 5.0,
+        "waves": [
+            {
+                "partition": "p7",
+                "auc_train_ola": 0.8379,
+                "auc": 0.8167,
+                "decay_pct": 2.53,
+                "n_obs": 244666,
+                "drift_alert": false
+            },
+            {
+                "partition": "p8",
+                "auc_train_ola": 0.8335,
+                "auc": 0.8347,
+                "decay_pct": -0.1402,
+                "n_obs": 240726,
+                "drift_alert": false
+            },
+            {
+                "partition": "p9",
+                "auc_train_ola": 0.8335,
+                "auc": 0.8285,
+                "decay_pct": 0.5929,
+                "n_obs": 263753,
+                "drift_alert": false
+            },
+            {
+                "partition": "p10",
+                "auc_train_ola": 0.8378,
+                "auc": 0.8404,
+                "decay_pct": -0.314,
+                "n_obs": 317378,
+                "drift_alert": false
+            }
+        ],
+        "avg_auc_backtest": 0.8301,
+        "avg_decay_pct": 0.6672,
+        "drift_alert": false,
+        "drift_severo": false,
+        "olas_con_alerta": []
+    }
+}
