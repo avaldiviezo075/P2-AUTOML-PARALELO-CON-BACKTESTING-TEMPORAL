@@ -398,12 +398,22 @@ def t7_registrar_experimentos(**ctx) -> None:
 
     guardar_resumen(directorio, campeon, resultados, bloque_parallelism, bloque_backtesting)
 
-    # Compute logs (Seccion 9)
+    # Compute logs (Seccion 9) — por modelo y por tarea del DAG
     logs_modelos = [
         registrar_log_modelo(r["nombre"], r["tiempo_seg"], directorio)
         for r in resultados
     ]
-    guardar_compute_logs(directorio, logs_modelos)
+    t_pre = ti.xcom_pull(key="t_preprocesar", task_ids="preprocesar") or 0
+    t_hpo = ti.xcom_pull(key="t_hpo", task_ids="optimizar_hiperparametros") or 0
+    t_ent = ti.xcom_pull(key="t_entrenamiento", task_ids="entrenar_modelos") or 0
+    t_bt  = ti.xcom_pull(key="t_backtesting", task_ids="backtesting") or 0
+    logs_tareas = {
+        "preprocesar_s":             t_pre,
+        "optimizar_hiperparametros_s": t_hpo,
+        "entrenar_modelos_s":         t_ent,
+        "backtesting_s":              t_bt,
+    }
+    guardar_compute_logs(directorio, logs_modelos, logs_tareas)
 
     # Promover campeon al Model Registry (punto extra)
     if nombre_campeon:

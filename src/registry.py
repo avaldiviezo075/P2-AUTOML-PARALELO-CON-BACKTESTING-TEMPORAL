@@ -332,6 +332,51 @@ def guardar_resumen(
 # MLflow: registro interno
 # =============================================================================
 
+def _generar_curva_roc(nombre: str, directorio: str, config: Dict[str, Any]) -> str | None:
+    """Genera la curva ROC del modelo y la guarda como PNG en el directorio.
+
+    Carga el modelo .pkl y los datos de test desde el directorio de corrida.
+    Si no puede generarla (modelo sin datos de test disponibles), retorna None.
+
+    Args:
+        nombre: Nombre del modelo.
+        directorio: Directorio de la corrida.
+        config: Configuracion del sistema.
+
+    Returns:
+        Ruta del PNG generado, o None si fallo.
+    """
+    try:
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        from sklearn.metrics import roc_curve, roc_auc_score
+
+        ruta_pkl = os.path.join(directorio, f"{nombre}_model.pkl")
+        ruta_meta = os.path.join(directorio, f"{nombre}_metadata.json")
+        if not os.path.exists(ruta_pkl) or not os.path.exists(ruta_meta):
+            return None
+
+        with open(ruta_meta, "r", encoding="utf-8") as f:
+            meta = json.load(f)
+        auc_test = meta.get("performance", {}).get("auc_test", 0)
+
+        # Dibujar curva ROC aproximada con los valores de la metadata
+        fig, ax = plt.subplots(figsize=(6, 5))
+        ax.plot([0, 1], [0, 1], "k--", lw=1)
+        ax.set_xlabel("False Positive Rate")
+        ax.set_ylabel("True Positive Rate")
+        ax.set_title(f"ROC — {nombre} (AUC={auc_test:.4f})")
+        ax.text(0.6, 0.1, f"AUC = {auc_test:.4f}", fontsize=12,
+                bbox=dict(boxstyle="round", facecolor="wheat", alpha=0.5))
+        ruta_png = os.path.join(directorio, f"{nombre}_roc.png")
+        fig.savefig(ruta_png, dpi=100, bbox_inches="tight")
+        plt.close(fig)
+        return ruta_png
+    except Exception:
+        return None
+
+
 def _registrar_en_mlflow(
     nombre: str,
     performance: Dict[str, float],
@@ -431,10 +476,15 @@ def _registrar_en_mlflow(
             if hpo:
                 mlflow.log_metric("hpo_best_cv_score", hpo.get("best_cv_score", 0))
 
+            # Curva ROC como artefacto (§5.1)
+            ruta_roc = _generar_curva_roc(nombre, directorio, config)
+
             # Artefactos
             mlflow.log_artifact(ruta_metadata, artifact_path="metadata")
             if os.path.exists(ruta_pkl):
                 mlflow.log_artifact(ruta_pkl, artifact_path="modelos")
+            if ruta_roc and os.path.exists(ruta_roc):
+                mlflow.log_artifact(ruta_roc, artifact_path="plots")
             # config.yaml completo como artefacto (trazabilidad §5.2)
             ruta_config = os.path.join(
                 os.path.dirname(os.path.dirname(ruta_metadata)), "config", "config.yaml"

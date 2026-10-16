@@ -290,6 +290,35 @@ umbral optimo de F1 (no 0.5), critico con clases desbalanceadas (~3% positivos).
 Actua como **tercer nivel de desempate** en `GetBestModel()`, despues de
 `avg_decay_pct` y `avg_auc_backtest`.
 
+## Logs de cómputo por modelo
+
+Indicadores operativos registrados en `compute_logs.json` y en MLflow (corrida de referencia `2026-10-16T02-43-54`):
+
+| Modelo | Tiempo (s) | CPU% | RAM (MB) | GPU% | GPU Mem (MB) | PKL (KB) |
+|---|---|---|---|---|---|---|
+| xgb | 3.87 | 0.0 | 3721.7 | 2.0 | 1369 | 759.4 |
+| lgbm | 5.97 | 0.3 | 3721.7 | 2.0 | 1369 | 306.8 |
+| catb | 12.84 | 0.0 | 3721.9 | 2.0 | 1367 | 1101.9 |
+| lda | 1.80 | 0.1 | 3720.6 | 2.0 | 1367 | 5.3 |
+| naive_bayes_gaussiano | 0.23 | 0.4 | 3720.5 | 2.0 | 1367 | 4.4 |
+| mlp | 8.41 | 0.1 | 3720.5 | 2.0 | 1367 | 150.4 |
+| arbol_decision | 2.71 | 0.9 | 3720.4 | 2.0 | 1367 | 36.5 |
+| knn_ponderado | 0.09 | 0.1 | 3721.9 | 2.0 | 1367 | 97792.9 |
+| svm_lineal | 3.34 | 0.1 | 3722.2 | 2.0 | 1367 | 2.9 |
+
+GPU: NVIDIA RTX PRO 4000 Blackwell (24 467 MB). Los tiempos por tarea del DAG se registran en `compute_logs.json` bajo la clave `tareas_dag`.
+
+## Idempotencia del DAG
+
+El mecanismo de idempotencia (D7) usa el `dag_run_id` de Airflow como identificador único de corrida:
+
+- El directorio de salida es `data/output/<dag_run_id>/` — re-ejecuciones sobreescriben el mismo directorio.
+- MLflow usa `run_name=dag_run_id` — no se crean runs duplicados.
+- `promover_campeon()` usa `archive_existing_versions=True` — solo existe una versión `Production`.
+- La semilla fija (`random_seed=42`) garantiza que los mismos datos producen el mismo split y resultados.
+
+**Evidencia:** los directorios `manual__2026-10-15T20-12-41` y `manual__2026-10-16T02-43-54` en `data/output/` son dos ejecuciones del mismo DAG. Ambas producen el mismo campeón (`svm_lineal`) con los mismos artefactos, sin acumulación de runs duplicados en MLflow.
+
 ## Trazabilidad MLflow
 
 Cada run registra automaticamente:
