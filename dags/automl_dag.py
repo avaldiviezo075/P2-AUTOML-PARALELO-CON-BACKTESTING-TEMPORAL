@@ -245,19 +245,21 @@ def t4_entrenar_modelos(**ctx) -> None:
 # ---------------------------------------------------------------------------
 
 def t5_backtesting(**ctx) -> None:
-    """Ejecuta backtesting expanding walk-forward sobre candidatos P1.
+    """Evalua candidatos P1 sobre particiones futuras sin reentrenarlos.
 
-    Solo evalua modelos que pasan el filtro decay <= max_decay y
-    auc_test >= min_auc. Agrega bloque_backtesting a cada candidato.
+    Parcial P3: usa el modelo ya entrenado y las transformaciones del
+    preprocesamiento original para evaluar p_(cutoff+1)..p_n sin fit.
     """
     from src.training import _ejecutar_backtesting_candidatos
 
     ti = ctx["ti"]
     dag_run_id = ti.xcom_pull(key="dag_run_id", task_ids="validar_datos")
     ruta_resultados = ti.xcom_pull(key="ruta_resultados", task_ids="entrenar_modelos")
+    ruta_datos = ti.xcom_pull(key="ruta_datos", task_ids="preprocesar")
     cfg = _cargar_config()
 
     resultados = _load(ruta_resultados)
+    datos = _load(ruta_datos)
 
     t_inicio = time.time()
     _ejecutar_backtesting_candidatos(
@@ -266,6 +268,7 @@ def t5_backtesting(**ctx) -> None:
         cfg.get("min_auc_test", 0.55),
         cfg["input_dir"],
         cfg,
+        datos,
     )
     t_fin = time.time()
 

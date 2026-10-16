@@ -1,12 +1,11 @@
-"""Backtesting temporal walk-forward para el sistema AutoML.
+"""Backtesting temporal para el sistema AutoML.
 
-Implementa un expanding walk-forward: por cada ola T, el modelo se
-reentrena con todas las particiones p1..p_(cutoff+T-1) y se evalua
-sobre la particion p_(cutoff+T). Esto cumple el texto de la P2 (§5.1):
-'el modelo se entrena sobre todos los datos disponibles hasta el mes T
-y se evalua sobre el mes T+1'.
+Parcial P3: evaluacion sin reentrenamiento. El modelo ya entrenado con
+p1..p_cutoff se evalua directamente sobre cada particion posterior al
+corte (p_(cutoff+1)..p_n) usando las mismas transformaciones del
+preprocesamiento original (encoders y scaler ya ajustados).
 
-Genera backtesting_results.json con AUC, decay absoluto y alerta de
+Genera backtesting_results.json con AUC, decay relativo y alerta de
 drift por ola, y calcula avg_auc_backtest y avg_decay_pct globales.
 """
 
@@ -18,7 +17,6 @@ import os
 from typing import Any, Dict, List, Tuple
 
 import pandas as pd
-from sklearn.base import clone
 from sklearn.preprocessing import LabelEncoder, StandardScaler
 
 from src.evaluation import calcular_auc
@@ -47,104 +45,62 @@ def _cargar_particiones(input_dir: str) -> Dict[str, pd.DataFrame]:
     return particiones
 
 
-def _preprocesar_backtesting(
-    df_train: pd.DataFrame,
+def _preprocesar_ola(
     df_ola: pd.DataFrame,
     config: Dict[str, Any],
-    sample_fraction: float = 1.0,
-    seed: int = 42,
+    encoders: Dict[str, LabelEncoder],
+    escalador: StandardScaler,
+    features: List[str],
 ) -> Tuple:
-    """Preprocesa train y ola de backtesting con fit solo en train.
+    """Preprocesa una particion de backtesting usando transformaciones ya ajustadas.
 
-    Replica la logica de preprocessing.py ajustando scaler/encoders
-    exclusivamente sobre los datos de entrenamiento del backtesting,
-    sin fuga de informacion futura. Aplica sample_fraction al train
-    para mantener coherencia con el pipeline principal; la ola se
-    evalua siempre completa (n_obs real).
+    Aplica las mismas transformaciones del preprocesamiento original sin
+    reajustar ningun encoder ni scaler (transform, no fit_transform).
+    Garantiza que la ola sea compatible con el modelo ya entrenado.
 
     Args:
-        df_train: DataFrame de entrenamiento (p1..p_T).
-        df_ola: DataFrame de la ola a evaluar (p_(T+1)).
+        df_ola: DataFrame de la particion a evaluar.
         config: Configuracion del sistema.
-        sample_fraction: Fraccion de filas a usar en el train.
-        seed: Semilla para el muestreo estratificado.
+        encoders: Encoders ajustados en el preprocesamiento original.
+        escalador: StandardScaler ajustado en el preprocesamiento original.
+        features: Lista de columnas en el mismo orden que el train original.
 
     Returns:
-        Tupla (X_train, y_train, X_ola, y_ola).
+        Tupla (X_ola, y_ola).
     """
     columna_objetivo = config.get("columna_objetivo", "target")
     columnas_id = config.get("columnas_id", [])
     categoricas = config.get("columnas_categoricas", [])
 
-    def _limpiar(df: pd.DataFrame) -> pd.DataFrame:
-        """Elimina columnas id, imputa nulos y codifica tipos.
+    df = df_ola.drop(columns=[c for c in columnas_id if c in df_ola.columns], errors="ignore")
+    df = df.copy()
 
-        Args:
-            df: DataFrame a limpiar.
-
-        Returns:
-            DataFrame limpio listo para encoding.
-        """
-        df = df.drop(columns=[c for c in columnas_id if c in df.columns], errors="ignore")
-        df = df.copy()
-        for col in df.columns:
-            if col in categoricas:
-                df[col] = df[col].fillna("Otros").astype(str)
-            else:
-                df[col] = pd.to_numeric(df[col], errors="coerce").fillna(0)
-        return df
-
-    df_train = _limpiar(df_train)
-    df_ola = _limpiar(df_ola)
-
-    # Muestreo estratificado del train (coherencia con pipeline principal)
-    if 0.0 < sample_fraction < 1.0:
-        df_train = df_train.groupby(columna_objetivo, group_keys=False).apply(
-            lambda g: g.sample(frac=sample_fraction, random_state=seed)
-        ).reset_index(drop=True)
-
-    # Encoders ajustados solo en train
-    for col in categoricas:
-        if col not in df_train.columns:
+    for col in df.columns:
+        if col == columna_objetivo:
             continue
-        enc = LabelEncoder()
-        df_train[col] = enc.fit_transform(df_train[col].astype(str))
-        if col in df_ola.columns:
-            df_ola[col] = df_ola[col].astype(str).map(
-                lambda x, enc=enc: enc.transform([x])[0]
-                if x in enc.classes_ else -1
-            )
+        if col in categoricas:
+            df[col] = df[col].fillna("Otros").astype(str)
+        else:
+            df[col] = pd.to_numeric(df[col], errors="coerce").fillna(0)
 
-    y_train = df_train[columna_objetivo].astype(int).values
-    X_train = df_train.drop(columns=[columna_objetivo])
-    y_ola = df_ola[columna_objetivo].astype(int).values
-    X_ola = df_ola.drop(columns=[columna_objetivo])
+    # Aplicar encoders ya ajustados (transform, no fit)
+    for col, enc in encoders.items():
+        if col not in df.columns:
+            continue
+        df[col] = df[col].astype(str).map(
+            lambda x, enc=enc: enc.transform([x])[0] if x in enc.classes_ else -1
+        )
 
-    # Alinear columnas
-    cols = X_train.columns
-    X_ola = X_ola.reindex(columns=cols, fill_value=0)
+    y_ola = df[columna_objetivo].astype(int).values
+    X_ola = df.drop(columns=[columna_objetivo])
 
-    # Scaler ajustado solo en train
-    scaler = StandardScaler()
-    X_train_esc = pd.DataFrame(scaler.fit_transform(X_train), columns=cols)
-    X_ola_esc = pd.DataFrame(scaler.transform(X_ola), columns=cols)
+    # Alinear columnas con el orden del train original
+    X_ola = X_ola.reindex(columns=features, fill_value=0)
 
-    return X_train_esc, y_train, X_ola_esc, y_ola
+    # Aplicar scaler ya ajustado (transform, no fit)
+    X_ola_esc = pd.DataFrame(escalador.transform(X_ola), columns=features)
 
-
-def _clonar_modelo(modelo: Any) -> Any:
-    """Clona un estimador sin entrenar usando sklearn.base.clone.
-
-    Args:
-        modelo: Estimador ya entrenado del que se quiere una copia fresca.
-
-    Returns:
-        Estimador nuevo con los mismos hiperparametros pero sin entrenar.
-    """
-    try:
-        return clone(modelo)
-    except Exception:
-        return type(modelo)(**modelo.get_params())
+    return X_ola_esc, y_ola
 
 
 def ejecutar_backtesting_modelo(
@@ -152,23 +108,26 @@ def ejecutar_backtesting_modelo(
     nombre_modelo: str,
     input_dir: str,
     config: Dict[str, Any],
+    encoders: Dict[str, Any],
+    escalador: Any,
+    features: List[str],
+    auc_train_original: float,
 ) -> Dict[str, Any]:
-    """Ejecuta el backtesting expanding walk-forward para un modelo.
+    """Evalua un modelo ya entrenado sobre las particiones posteriores al corte.
 
-    Por cada ola T (desde cutoff+1 hasta el ultimo mes disponible):
-      - Entrena una copia fresca del modelo con p1..p_(cutoff+T-1).
-      - Evalua sobre p_(cutoff+T).
-      - Calcula AUC, decay absoluto (pp) y alerta de drift.
-
-    La alerta de drift se emite si el AUC de la ola cae mas de
-    drift_alert_threshold puntos porcentuales (absolutos) bajo el
-    AUC de entrenamiento de esa misma ola (§5.4).
+    Parcial P3: sin reentrenamiento. El modelo se aplica directamente sobre
+    cada particion p_(cutoff+1)..p_n usando las transformaciones del
+    preprocesamiento original (encoders y scaler ya ajustados).
 
     Args:
-        modelo: Estimador campeon ya entrenado (se clona, no se modifica).
+        modelo: Estimador ya entrenado (no se modifica).
         nombre_modelo: Nombre del modelo en el catalogo.
         input_dir: Directorio con las particiones CSV.
         config: Configuracion del sistema.
+        encoders: Encoders ajustados en el preprocesamiento original.
+        escalador: StandardScaler ajustado en el preprocesamiento original.
+        features: Columnas en el mismo orden que el train original.
+        auc_train_original: AUC del modelo sobre X_train del pipeline principal.
 
     Returns:
         Bloque 'backtesting' con waves, avg_auc_backtest, avg_decay_pct
@@ -176,8 +135,6 @@ def ejecutar_backtesting_modelo(
     """
     cutoff = config.get("backtest_train_cutoff", 6)
     drift_threshold = config.get("drift_alert_threshold", 5.0)
-    sample_fraction = config.get("sample_fraction", 1.0)
-    seed = config.get("random_seed", 42)
 
     particiones = _cargar_particiones(input_dir)
     nombres = list(particiones.keys())
@@ -192,39 +149,32 @@ def ejecutar_backtesting_modelo(
     waves: List[Dict[str, Any]] = []
     alertas: List[str] = []
 
-    for i, nombre_ola in enumerate(ola_nombres):
-        # Expanding: entrena con p1..p_(cutoff+i), evalua p_(cutoff+i+1)
-        nombres_train = nombres[: cutoff + i]
-        df_train = pd.concat(
-            [particiones[n] for n in nombres_train], ignore_index=True
-        )
+    for nombre_ola in ola_nombres:
         df_ola = particiones[nombre_ola]
 
-        X_train_bt, y_train_bt, X_ola, y_ola = _preprocesar_backtesting(
-            df_train, df_ola, config, sample_fraction, seed
-        )
-
-        modelo_bt = _clonar_modelo(modelo)
         try:
-            modelo_bt.fit(X_train_bt, y_train_bt)
+            X_ola, y_ola = _preprocesar_ola(df_ola, config, encoders, escalador, features)
         except Exception as e:
-            print(f"  [Backtesting] {nombre_modelo} ola {nombre_ola} fallo: {e}. Se omite.")
+            print(f"  [Backtesting] {nombre_modelo} ola {nombre_ola} preprocesamiento fallo: {e}. Se omite.")
             continue
 
-        auc_train_ola = float(calcular_auc(modelo_bt, X_train_bt, y_train_bt))
-        auc_ola = float(calcular_auc(modelo_bt, X_ola, y_ola))
+        try:
+            auc_ola = float(calcular_auc(modelo, X_ola, y_ola))
+        except Exception as e:
+            print(f"  [Backtesting] {nombre_modelo} ola {nombre_ola} AUC fallo: {e}. Se omite.")
+            continue
 
-        # decay_pct: relativo (§5.3) — para reportar en el JSON
-        decay_pct = round((auc_train_ola - auc_ola) / auc_train_ola * 100, 4) if auc_train_ola else 0.0
-        # decay_pp: absoluto en puntos porcentuales (§5.4) — para la alerta
-        decay_pp = round((auc_train_ola - auc_ola) * 100, 4)
+        decay_pct = round(
+            (auc_train_original - auc_ola) / auc_train_original * 100, 4
+        ) if auc_train_original else 0.0
+        decay_pp = round((auc_train_original - auc_ola) * 100, 4)
         n_obs = len(df_ola)
         alerta = decay_pp > drift_threshold
 
         etiqueta = nombre_ola.replace("_extrac.csv", "").replace(".csv", "")
         wave = {
             "partition": etiqueta,
-            "auc_train_ola": round(auc_train_ola, 4),
+            "auc_train_ola": round(auc_train_original, 4),
             "auc": round(auc_ola, 4),
             "decay_pct": decay_pct,
             "n_obs": n_obs,
@@ -235,8 +185,8 @@ def ejecutar_backtesting_modelo(
         estado = "⚠ ALERTA DRIFT" if alerta else "OK"
         print(
             f"  [{nombre_modelo}] {etiqueta}: "
-            f"AUC_train={auc_train_ola:.4f} AUC={auc_ola:.4f} "
-            f"decay={decay_pct:.2f}% ({decay_pp:.2f}pp) | {estado}"
+            f"AUC_train={auc_train_original:.4f} AUC={auc_ola:.4f} "
+            f"decay={decay_pct:.2f}% | {estado}"
         )
 
         if alerta:
@@ -280,28 +230,39 @@ def ejecutar_backtesting(
     directorio_corrida: str,
     config: Dict[str, Any],
     nombre_modelo: str = "campeon",
+    encoders: Dict[str, Any] | None = None,
+    escalador: Any = None,
+    features: List[str] | None = None,
+    auc_train_original: float = 0.0,
 ) -> Dict[str, Any]:
-    """Ejecuta el backtesting del campeon y guarda backtesting_results.json.
+    """Evalua el campeon sobre particiones futuras y guarda backtesting_results.json.
 
-    Wrapper publico que llama a ejecutar_backtesting_modelo y persiste
-    el resultado en el directorio de corrida (§8.4).
+    Wrapper publico que llama a ejecutar_backtesting_modelo sin reentrenar
+    el modelo (Parcial P3, seccion 3 y 6.1).
 
     Args:
         modelo: Estimador campeon ya entrenado.
-        tipo_modelo: Clase del estimador (no se usa; se clona via clone()).
+        tipo_modelo: No se usa (compatibilidad con llamadas anteriores).
         input_dir: Directorio con las particiones CSV.
         directorio_corrida: Directorio de salida de la corrida actual.
         config: Configuracion del sistema.
         nombre_modelo: Nombre del modelo para los logs.
+        encoders: Encoders ajustados en el preprocesamiento original.
+        escalador: StandardScaler ajustado en el preprocesamiento original.
+        features: Columnas en el mismo orden que el train original.
+        auc_train_original: AUC del modelo sobre X_train del pipeline principal.
 
     Returns:
         Bloque 'backtesting' con waves, avg_auc_backtest y drift_alert.
     """
     print("\n" + "=" * 60)
-    print("  BACKTESTING TEMPORAL (expanding walk-forward)")
+    print("  BACKTESTING TEMPORAL (sin reentrenamiento)")
     print("=" * 60)
 
-    bloque = ejecutar_backtesting_modelo(modelo, nombre_modelo, input_dir, config)
+    bloque = ejecutar_backtesting_modelo(
+        modelo, nombre_modelo, input_dir, config,
+        encoders or {}, escalador, features or [], auc_train_original,
+    )
 
     # Imprimir resumen al final (§5.4: "mostrarse en consola al finalizar")
     avg_auc = bloque.get("avg_auc_backtest")

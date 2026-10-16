@@ -31,21 +31,12 @@ services:
       AIRFLOW__CORE__DAGS_FOLDER: /app/dags
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: sqlite:////app/airflow/airflow.db
       AIRFLOW__CORE__EXECUTOR: SequentialExecutor
+      AIRFLOW__WEBSERVER__SECRET_KEY: "automl-mcd402-secret-key"
+      AIRFLOW__LOGGING__BASE_LOG_FOLDER: /app/airflow/logs
+      AIRFLOW__LOGGING__LOGGING_LEVEL: INFO
     volumes:
       - .:/app
-    command: >
-      bash -c "
-        sleep 10 &&
-        mkdir -p /app/airflow &&
-        airflow db migrate &&
-        airflow users create
-          --username admin
-          --password admin
-          --firstname Admin
-          --lastname User
-          --role Admin
-          --email admin@example.com || true
-      "
+    command: bash -c "sleep 10 && mkdir -p /app/airflow && airflow db migrate && airflow users create --username admin --password admin --firstname Admin --lastname User --role Admin --email admin@example.com || true"
     restart: "no"
 
   # ---------------------------------------------------------------------------
@@ -63,6 +54,9 @@ services:
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: sqlite:////app/airflow/airflow.db
       AIRFLOW__CORE__EXECUTOR: SequentialExecutor
       MLFLOW_TRACKING_URI: http://mlflow:5000
+      AIRFLOW__WEBSERVER__SECRET_KEY: "automl-mcd402-secret-key"
+      AIRFLOW__LOGGING__BASE_LOG_FOLDER: /app/airflow/logs
+      AIRFLOW__LOGGING__LOGGING_LEVEL: INFO
     ports:
       - "8080:8080"
     volumes:
@@ -85,6 +79,9 @@ services:
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: sqlite:////app/airflow/airflow.db
       AIRFLOW__CORE__EXECUTOR: SequentialExecutor
       MLFLOW_TRACKING_URI: http://mlflow:5000
+      AIRFLOW__WEBSERVER__SECRET_KEY: "automl-mcd402-secret-key"
+      AIRFLOW__LOGGING__BASE_LOG_FOLDER: /app/airflow/logs
+      AIRFLOW__LOGGING__LOGGING_LEVEL: INFO
       NVIDIA_VISIBLE_DEVICES: all
       NVIDIA_DRIVER_CAPABILITIES: compute,utility
     volumes:

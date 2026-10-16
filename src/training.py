@@ -154,8 +154,13 @@ def _ejecutar_backtesting_candidatos(
     min_auc_test: float,
     input_dir: str,
     config: Dict[str, Any],
+    datos: Dict[str, Any] | None = None,
 ) -> None:
-    """Ejecuta backtesting expanding walk-forward sobre cada candidato P1.
+    """Evalua cada candidato P1 sobre particiones futuras sin reentrenar.
+
+    Parcial P3: usa el modelo ya entrenado y las transformaciones del
+    preprocesamiento original (encoders y scaler de 'datos') para evaluar
+    cada particion posterior al cutoff sin hacer fit.
 
     Solo se ejecuta sobre los modelos que pasan el filtro de la P1
     (decay <= max_decay_percent y auc_test >= min_auc_test). El bloque
@@ -167,10 +172,15 @@ def _ejecutar_backtesting_candidatos(
         min_auc_test: AUC minimo en test para ser candidato.
         input_dir: Directorio con las particiones CSV.
         config: Configuracion del sistema.
+        datos: Salida de preprocessing con encoders, escalador y features.
     """
     print("\n" + "=" * 60)
-    print("  BACKTESTING TEMPORAL — candidatos P1")
+    print("  BACKTESTING TEMPORAL — candidatos P1 (sin reentrenamiento)")
     print("=" * 60)
+
+    encoders = (datos or {}).get("encoders", {})
+    escalador = (datos or {}).get("escalador", None)
+    features  = (datos or {}).get("features", [])
 
     candidatos = [
         r for r in resultados
@@ -189,6 +199,10 @@ def _ejecutar_backtesting_candidatos(
                 nombre_modelo=nombre,
                 input_dir=input_dir,
                 config=config,
+                encoders=encoders,
+                escalador=escalador,
+                features=features,
+                auc_train_original=registro["auc_train"],
             )
             registro["bloque_backtesting"] = bloque
         except Exception as e:
@@ -343,9 +357,9 @@ def ejecutar_entrenamiento(datos: Dict[str, Any], config: Dict[str, Any]) -> Dic
     # Crear directorio de corrida ANTES del backtesting
     directorio = crear_directorio_corrida(config.get("output_dir", "data/output"))
 
-    # Backtesting sobre cada candidato P1 (§7: "menor decay promedio entre candidatos")
+    # Backtesting sobre cada candidato P1 sin reentrenar (Parcial P3 §3, §6.1)
     _ejecutar_backtesting_candidatos(
-        resultados, max_decay, min_auc, input_dir, config
+        resultados, max_decay, min_auc, input_dir, config, datos
     )
 
     # Seleccion final del campeon con criterio §7

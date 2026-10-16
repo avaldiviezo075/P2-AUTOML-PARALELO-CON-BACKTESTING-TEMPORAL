@@ -70,10 +70,10 @@ define el corte temporal del backtesting.
 2. Abrir http://localhost:8080 (admin / admin)
 3. Activar el DAG `automl_venta_financiera` y hacer click en **Trigger DAG**
 
-El DAG ejecuta 5 tareas en cadena:
+El DAG ejecuta 8 tareas en cadena:
 
 ```
-validar_datos → preprocesar → entrenar → registrar_mlflow → reporte
+validar_datos → preprocesar → optimizar_hiperparametros → entrenar_modelos → backtesting → seleccionar_campeon → registrar_experimentos → generar_reporte
 ```
 
 Los artefactos se guardan en `data/output/<dag_run_id>/` y los experimentos
@@ -202,14 +202,15 @@ van de 0.07 s (KNN) a 8.06 s (MLP/CatBoost). El limite superior de Amdahl con
 obtenido alcanza practicamente ese limite; el overhead real de paralelismo es
 minimo (serializacion IPC ~98 MB de DataFrames + 9 modelos ajustados).
 
-## Backtesting temporal (walk-forward expandido)
+## Backtesting temporal (sin reentrenamiento)
 
 Corte temporal por `p_fecinformacion`. El backtesting se ejecuta sobre
 **todos los candidatos que pasan el filtro preliminar** (8 modelos en la
-corrida de referencia). Cada ola i usa ventana expandida: entrena con
-p1..p_(cutoff+i) y evalua sobre p_(cutoff+i+1). El preprocesamiento
-(imputador, encoders, scaler) se reajusta **solo** con los datos de
-entrenamiento de cada ola, sin fuga de informacion futura.
+corrida de referencia). Los modelos ya entrenados con p1..p6 se evaluan
+directamente sobre p7, p8, p9 y p10 **sin reentrenarse**. Las particiones
+de evaluacion se transforman con los mismos encoders y scaler ajustados
+en el preprocesamiento original, garantizando compatibilidad con el modelo
+y ausencia de fuga de informacion futura.
 
 Resultados del campeon final (SVM Lineal):
 
@@ -298,7 +299,7 @@ Cada run registra automaticamente:
 | `git_commit` | `git rev-parse --short HEAD` |
 | `data_hash` | MD5 de todos los CSV de entrada (orden alfabetico) |
 | `docker_image` | variable de entorno `DOCKER_IMAGE` |
-| `dag_run_id` | variable de entorno `AIRFLOW_RUN_ID` |
+| `airflow_dag_run_id` | variable de entorno `AIRFLOW_RUN_ID` |
 | Config completa | parametros de `config.yaml` |
 | Metricas | AUC train/test, decay, tiempo, CPU%, RAM, pkl_size_kb |
 | Artefactos | metadata JSON, modelo .pkl |
@@ -311,15 +312,18 @@ UI disponible en http://localhost:5000 → experimento `AutoML_VentaFinanciera`.
 
 ## DAG de Airflow
 
-5 tareas en cadena lineal (`dags/automl_dag.py`):
+8 tareas en cadena lineal (`dags/automl_dag.py`):
 
 | Tarea | Funcion | Descripcion |
 |---|---|---|
 | `validar_datos` | compuerta | Verifica CSV, columna objetivo y tasa de nulos. Detiene el DAG si falla. |
 | `preprocesar` | `ejecutar_preprocesamiento()` | Genera X_train/X_test; persiste en `/tmp` via pickle. |
-| `entrenar` | `ejecutar_entrenamiento()` | HPO + paralelo + backtesting + GetBestModel. |
-| `registrar_mlflow` | `promover_campeon()` | Promueve el campeon a Production en el Model Registry. |
-| `reporte` | — | Imprime resumen final en los logs de Airflow. |
+| `optimizar_hiperparametros` | `ejecutar_hpo()` | Optuna TPE sobre modelos configurados; persiste catalogo optimizado. |
+| `entrenar_modelos` | `entrenar_paralelo()` | Entrenamiento paralelo o secuencial; mide T_sec, T_par y speed-up. |
+| `backtesting` | `_ejecutar_backtesting_candidatos()` | Walk-forward expanding sobre candidatos que pasan filtro P1. |
+| `seleccionar_campeon` | `GetBestModel()` | Criterio decay → AUC backtest → GEC; crea directorio de corrida. |
+| `registrar_experimentos` | `promover_campeon()` | Guarda modelos, metadata, compute_logs y promueve campeon a Production. |
+| `generar_reporte` | — | Imprime resumen final con tiempos por etapa en los logs de Airflow. |
 
 - `schedule=None` — ejecucion manual. En produccion: `"0 1 1 * *"` (primer dia de cada mes).
 - `retries=2`, `retry_delay=3min` — reintentos configurables por tarea.
@@ -336,7 +340,7 @@ Las 9 decisiones de disenio (D1-D9) estan documentadas en detalle en
 |---|---|---|
 | D1 — Decay | Relativo `(train-test)/train×100` | Normaliza por nivel de partida; mas exigente con modelos de AUC alto. |
 | D2 — Computo | `joblib.Parallel` backend `loky` | Evita GIL; speed-up 4.12x medido. |
-| D3 — Granularidad DAG | 5 tareas lineales | Permite reintentar etapas; XCom solo con rutas. |
+| D3 — Granularidad DAG | 8 tareas lineales | Permite reintentar etapas; XCom solo con rutas. |
 | D4 — Metrica negocio | GEC (recall×500 − FP×50) | Traduce AUC a unidades monetarias. |
 | D5 — HPO | Optuna TPE | Converge mas rapido que busqueda aleatoria; MLflowCallback nativo. |
 | D6 — Gestor experimentos | MLflow + SQLite | Open source, self-hosted, Model Registry integrado. |
@@ -359,7 +363,7 @@ automl_venta_financiera/
 │   ├── config.yaml
 │   └── hpo_spaces.yaml
 ├── dags/
-│   └── automl_dag.py                # DAG de Airflow (5 tareas)
+│   └── automl_dag.py                # DAG de Airflow (8 tareas)
 ├── docs/
 │   └── decisiones_diseno.md         # D1-D9 con justificaciones
 ├── data/
@@ -385,7 +389,12 @@ automl_venta_financiera/
 
 ## Archivos no modificados respecto a P2
 
-`main.py`, `src/preprocessing.py`, `src/backtesting.py`, `src/parallelism.py`.
+`main.py`, `src/preprocessing.py`, `src/parallelism.py`.
 El contrato de salida de `optimizar_modelo()` (HPO) y `ejecutar_entrenamiento()`
 (training) se mantuvo identico para que los modulos no modificados no requirieran
 cambios.
+
+`src/backtesting.py` fue modificado en el Parcial P3: se eliminó el
+reentrenamiento por ola (expanding walk-forward) y se reemplazó por
+evaluación directa del modelo ya entrenado sobre cada partición posterior
+al corte, usando las transformaciones del preprocesamiento original.

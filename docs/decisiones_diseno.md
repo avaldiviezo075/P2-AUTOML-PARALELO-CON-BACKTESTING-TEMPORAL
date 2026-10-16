@@ -46,8 +46,8 @@ los wheels de pip no incluyen soporte CUDA en Windows.
 
 ## D3 — Granularidad del DAG
 
-**Decisión:** 5 tareas en cadena lineal:
-`validar_datos → preprocesar → entrenar → registrar_mlflow → reporte`
+**Decisión:** 8 tareas en cadena lineal:
+`validar_datos → preprocesar → optimizar_hiperparametros → entrenar_modelos → backtesting → seleccionar_campeon → registrar_experimentos → generar_reporte`
 
 **Justificación:**
 Se eligió granularidad media deliberadamente:
@@ -56,9 +56,10 @@ Se eligió granularidad media deliberadamente:
   individuales. Si el entrenamiento falla, habría que reprocesar los datos.
 - **Una tarea por modelo** (9 tareas paralelas en Airflow) añade overhead de
   scheduling y complica el XCom. El paralelismo ya está resuelto dentro de
-  `entrenar` con `joblib`.
-- **5 tareas** permite reintentar desde el punto de fallo, mantiene el DAG
-  legible y mapea 1-a-1 con las etapas conceptuales del pipeline.
+  `entrenar_modelos` con `joblib`.
+- **8 tareas** permite reintentar desde el punto de fallo, mantiene el DAG
+  legible y mapea 1-a-1 con las etapas conceptuales del pipeline: validacion,
+  preprocesamiento, HPO, entrenamiento, backtesting, seleccion, registro y reporte.
 
 `validar_datos` actúa como compuerta: si los datos no pasan la validación,
 el DAG se detiene antes de gastar cómputo en preprocesamiento y entrenamiento.
@@ -142,7 +143,7 @@ MLflow fue elegido sobre Neptune y otras alternativas por:
 - `data_hash`: MD5 de todos los CSV de entrada (orden alfabético)
 - `docker_image`: nombre de la imagen via variable de entorno `DOCKER_IMAGE`
 - `config_hash`: MD5 del `config.yaml` serializado (orden de claves fijo)
-- `dag_run_id`: ID del run de Airflow via variable de entorno `AIRFLOW_RUN_ID`
+- `airflow_dag_run_id`: ID del run de Airflow via variable de entorno `AIRFLOW_RUN_ID`
 - Config completa como parámetros
 - Métricas: AUC train/test, decay, tiempo, CPU%, RAM, tamaño del .pkl
 - Artefactos: metadata JSON, modelo .pkl

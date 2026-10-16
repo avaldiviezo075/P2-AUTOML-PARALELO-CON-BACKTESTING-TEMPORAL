@@ -372,13 +372,13 @@ def _registrar_en_mlflow(
         with mlflow.start_run(run_name=nombre):
             # Trazabilidad completa (requisito parcial)
             mlflow.set_tags({
-                "git_commit":   _git_commit(),
-                "git_branch":   _git_branch(),
-                "data_hash":    _hash_datos(input_dir),
-                "docker_image": _imagen_docker(),
-                "config_hash":  _config_hash(config),
-                "dag_run_id":   os.environ.get("AIRFLOW_RUN_ID", "manual"),
-                "modelo":       nombre,
+                "git_commit":        _git_commit(),
+                "git_branch":        _git_branch(),
+                "data_hash":         _hash_datos(input_dir),
+                "docker_image":      _imagen_docker(),
+                "config_hash":       _config_hash(config),
+                "airflow_dag_run_id": os.environ.get("AIRFLOW_RUN_ID", "manual"),
+                "modelo":            nombre,
             })
 
             # Config completa como parametros
@@ -435,6 +435,14 @@ def _registrar_en_mlflow(
             mlflow.log_artifact(ruta_metadata, artifact_path="metadata")
             if os.path.exists(ruta_pkl):
                 mlflow.log_artifact(ruta_pkl, artifact_path="modelos")
+            # config.yaml completo como artefacto (trazabilidad §5.2)
+            ruta_config = os.path.join(
+                os.path.dirname(os.path.dirname(ruta_metadata)), "config", "config.yaml"
+            )
+            if not os.path.exists(ruta_config):
+                ruta_config = os.path.join(os.getcwd(), "config", "config.yaml")
+            if os.path.exists(ruta_config):
+                mlflow.log_artifact(ruta_config, artifact_path="config")
 
         print(f"[MLflow] Run registrado: {nombre}")
 

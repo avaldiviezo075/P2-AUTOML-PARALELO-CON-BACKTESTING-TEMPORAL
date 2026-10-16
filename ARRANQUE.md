@@ -50,10 +50,10 @@ En la UI de Airflow:
 3. Click en **▶ Trigger DAG**
 4. Click en la corrida activa para ver el progreso tarea por tarea
 
-El pipeline ejecuta 5 tareas en orden:
+El pipeline ejecuta 8 tareas en orden:
 
 ```
-validar_datos → preprocesar → entrenar → registrar_mlflow → reporte
+validar_datos → preprocesar → optimizar_hiperparametros → entrenar_modelos → backtesting → seleccionar_campeon → registrar_experimentos → generar_reporte
 ```
 
 ---
