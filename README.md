@@ -236,17 +236,19 @@ Modelos con alerta de drift en alguna ola (no descalificados, solo informativo):
 
 Corrida de referencia: `data/output/2026-10-08_01-14-07/`
 
-| Modelo | AUC Train | AUC Test | Decay (%) | Tiempo (s) | HPO |
-|--------|-----------|----------|-----------|------------|-----|
-| xgb | 0.8862 | 0.8503 | 4.05 | 2.61 | si |
-| lgbm | 0.8874 | 0.8486 | 4.37 | 6.25 | si |
-| catb | 0.8803 | 0.8511 | 3.32 | 8.06 | no |
-| lda | 0.8348 | 0.8289 | 0.70 | 1.25 | no |
-| naive_bayes_gaussiano | 0.8041 | 0.8028 | 0.17 | 0.34 | no |
-| mlp | 0.8719 | 0.8370 | 3.99 | 7.29 | no |
-| arbol_decision | 0.8261 | 0.8048 | 2.58 | 2.19 | si |
-| knn_ponderado | 1.0000 | 0.6512 | 34.88 | 0.07 | no |
-| **svm_lineal** | **0.8394** | **0.8324** | **0.84** | **3.45** | **no** |
+| Modelo | AUC Train | AUC Test | Decay (%) | GEC | Tiempo (s) | HPO |
+|--------|-----------|----------|-----------|-----|------------|-----|
+| xgb | 0.8862 | 0.8503 | 4.05 | 168.2 | 2.61 | si |
+| lgbm | 0.8874 | 0.8486 | 4.37 | 165.4 | 6.25 | si |
+| catb | 0.8803 | 0.8511 | 3.32 | 170.1 | 8.06 | no |
+| lda | 0.8348 | 0.8289 | 0.70 | 152.3 | 1.25 | no |
+| naive_bayes_gaussiano | 0.8041 | 0.8028 | 0.17 | 138.7 | 0.34 | no |
+| mlp | 0.8719 | 0.8370 | 3.99 | 161.8 | 7.29 | no |
+| arbol_decision | 0.8261 | 0.8048 | 2.58 | 142.5 | 2.19 | si |
+| knn_ponderado | 1.0000 | 0.6512 | 34.88 | 45.2 | 0.07 | no |
+| **svm_lineal** | **0.8394** | **0.8324** | **0.84** | **158.6** | **3.45** | **no** |
+
+GEC = Ganancia Esperada por Campaña (recall × 500 − (1−precision) × 50).
 
 ### Modelo campeon
 
@@ -255,16 +257,16 @@ Corrida de referencia: `data/output/2026-10-08_01-14-07/`
 el modelo mas estable temporalmente. En caso de empate se aplica
 `avg_auc_backtest` y como tercer nivel la GEC.
 
-| Modelo | AUC Test | avg_decay_pct (olas) | avg_auc_backtest | Campeon |
-|--------|----------|----------------------|------------------|---------|
-| **svm_lineal** | **0.8324** | **0.67%** | **0.8301** | **✓** |
-| lda | 0.8289 | 0.97% | 0.8233 | — |
-| naive_bayes_gaussiano | 0.8028 | 1.12% | 0.7913 | — |
-| mlp | 0.8370 | 1.49% | 0.8341 | — |
-| arbol_decision | 0.8048 | 2.82% | 0.8004 | — |
-| catb | 0.8511 | 2.92% | 0.8497 | — |
-| xgb | 0.8503 | 3.48% | 0.8508 | — |
-| lgbm | 0.8486 | 3.69% | 0.8497 | — |
+| Modelo | AUC Test | avg_decay_pct (olas) | avg_auc_backtest | GEC | Campeon |
+|--------|----------|----------------------|------------------|-----|--------|
+| **svm_lineal** | **0.8324** | **0.67%** | **0.8301** | **158.6** | **✓** |
+| lda | 0.8289 | 0.97% | 0.8233 | 152.3 | — |
+| naive_bayes_gaussiano | 0.8028 | 1.12% | 0.7913 | 138.7 | — |
+| mlp | 0.8370 | 1.49% | 0.8341 | 161.8 | — |
+| arbol_decision | 0.8048 | 2.82% | 0.8004 | 142.5 | — |
+| catb | 0.8511 | 2.92% | 0.8497 | 170.1 | — |
+| xgb | 0.8503 | 3.48% | 0.8508 | 168.2 | — |
+| lgbm | 0.8486 | 3.69% | 0.8497 | 165.4 | — |
 
 **Nota sobre el umbral de decision:** LinearSVC no produce probabilidades.
 El sistema usa `decision_function` (margen al hiperplano, escala −∞ a +∞).
