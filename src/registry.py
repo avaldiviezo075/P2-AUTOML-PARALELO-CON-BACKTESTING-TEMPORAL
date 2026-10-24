@@ -509,6 +509,110 @@ def _generar_curva_pr(nombre: str, directorio: str, config: Dict[str, Any]) -> s
         return None
 
 
+def _generar_matriz_confusion(nombre: str, directorio: str, config: Dict[str, Any]) -> str | None:
+    """Genera la matriz de confusion con el corte optimo y la guarda como PNG.
+
+    Args:
+        nombre: Nombre del modelo.
+        directorio: Directorio de la corrida.
+        config: Configuracion del sistema.
+
+    Returns:
+        Ruta del PNG generado, o None si fallo.
+    """
+    try:
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        import numpy as np
+        import tempfile
+        from sklearn.metrics import confusion_matrix, precision_recall_curve
+
+        ruta_pkl = os.path.join(directorio, f"{nombre}_model.pkl")
+        if not os.path.exists(ruta_pkl):
+            return None
+
+        from src.evaluation import obtener_puntajes
+        modelo = joblib.load(ruta_pkl)
+        dag_id = os.environ.get("AIRFLOW_RUN_ID", "")
+        posibles_rutas = [
+            os.path.join(tempfile.gettempdir(), f"automl_{dag_id}", "datos.pkl"),
+            os.path.join(directorio, "datos.pkl")
+        ]
+        datos = None
+        for r_datos in posibles_rutas:
+            if os.path.exists(r_datos):
+                datos = joblib.load(r_datos)
+                break
+
+        if datos is None or "X_test" not in datos or "y_test" not in datos:
+            return None
+
+        X_test = datos["X_test"]
+        y_test = datos["y_test"]
+        puntajes, _ = obtener_puntajes(modelo, X_test)
+        prec, rec, thresholds = precision_recall_curve(y_test, puntajes)
+        f1_scores = 2 * (prec[:-1] * rec[:-1]) / (prec[:-1] + rec[:-1] + 1e-12)
+        best_idx = int(np.argmax(f1_scores))
+        best_thresh = float(thresholds[best_idx])
+
+        y_pred = (puntajes >= best_thresh).astype(int)
+        cm = confusion_matrix(y_test, y_pred)
+        tn, fp, fn, tp = cm.ravel()
+
+        precision = tp / (tp + fp) if (tp + fp) > 0 else 0.0
+        recall = tp / (tp + fn) if (tp + fn) > 0 else 0.0
+        costo_llamadas = (tp + fp) * 43.64
+        ingreso_ventas = tp * 500.00
+        pnl_neto = ingreso_ventas - costo_llamadas
+
+        fig, ax = plt.subplots(figsize=(7.5, 6.5))
+        ax.matshow(cm, cmap=plt.cm.Blues, alpha=0.85)
+
+        textos = [
+            [
+                f"VERDADEROS NEGATIVOS (TN)\n{tn:,}\n\n(No llamados / Ahorro puro)",
+                f"FALSOS POSITIVOS (FP)\n{fp:,}\n\n(Llamadas no compradas)"
+            ],
+            [
+                f"FALSOS NEGATIVOS (FN)\n{fn:,}\n\n(Ventas no capturadas)",
+                f"VERDADEROS POSITIVOS (TP)\n{tp:,}\n\n(¡Ventas cerradas con éxito!)"
+            ]
+        ]
+        colores_texto = [["#0f172a", "#991b1b"], ["#991b1b", "#065f46"]]
+
+        for i in range(2):
+            for j in range(2):
+                ax.text(
+                    j, i, textos[i][j],
+                    ha="center", va="center",
+                    fontsize=10.5, fontweight="bold",
+                    color=colores_texto[i][j],
+                    bbox=dict(boxstyle="round,pad=0.5", facecolor="#ffffff", edgecolor="#cbd5e1", alpha=0.9)
+                )
+
+        ax.set_xticks([0, 1])
+        ax.set_yticks([0, 1])
+        ax.set_xticklabels(["0: NO LLAMAR", "1: LLAMAR (Recomendados)"], fontsize=11, fontweight="bold")
+        ax.set_yticklabels(["0: NO COMPRA", "1: SÍ COMPRA"], fontsize=11, fontweight="bold")
+        ax.set_xlabel("Predicción del Modelo (Decisión Operativa)", fontsize=11, fontweight="bold", labelpad=10)
+        ax.set_ylabel("Realidad del Cliente (Ground Truth)", fontsize=11, fontweight="bold", labelpad=10)
+
+        titulo = (
+            f"Matriz de Confusión — {nombre}\n"
+            f"Umbral Óptimo: {best_thresh:.3f} | Precisión: {precision*100:.1f}% | Recall: {recall*100:.1f}%\n"
+            f"Llamadas: {tp+fp:,} | Ventas: {tp:,} | P&L Neto: +${pnl_neto:,.0f}"
+        )
+        ax.set_title(titulo, fontsize=11, fontweight="bold", pad=15)
+
+        ruta_png = os.path.join(directorio, f"{nombre}_confusion_matrix.png")
+        fig.savefig(ruta_png, dpi=120, bbox_inches="tight")
+        plt.close(fig)
+        return ruta_png
+    except Exception:
+        return None
+
+
 def _registrar_en_mlflow(
     nombre: str,
     performance: Dict[str, float],
@@ -608,9 +712,10 @@ def _registrar_en_mlflow(
             if hpo:
                 mlflow.log_metric("hpo_best_cv_score", hpo.get("best_cv_score", 0))
 
-            # Curvas ROC y Precision-Recall como artefactos (§5.1)
+            # Curvas ROC, PR y Matriz de Confusión como artefactos (§5.1)
             ruta_roc = _generar_curva_roc(nombre, directorio, config)
             ruta_pr = _generar_curva_pr(nombre, directorio, config)
+            ruta_cm = _generar_matriz_confusion(nombre, directorio, config)
 
             # Artefactos
             mlflow.log_artifact(ruta_metadata, artifact_path="metadata")
@@ -620,6 +725,8 @@ def _registrar_en_mlflow(
                 mlflow.log_artifact(ruta_roc, artifact_path="plots")
             if ruta_pr and os.path.exists(ruta_pr):
                 mlflow.log_artifact(ruta_pr, artifact_path="plots")
+            if ruta_cm and os.path.exists(ruta_cm):
+                mlflow.log_artifact(ruta_cm, artifact_path="plots")
             # config.yaml completo como artefacto (trazabilidad §5.2)
             ruta_config = os.path.join(
                 os.path.dirname(os.path.dirname(ruta_metadata)), "config", "config.yaml"
