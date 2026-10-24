@@ -1,0 +1,34 @@
+{
+    "ml_name": "knn_ponderado",
+    "performance": {
+        "auc_train": 1.0,
+        "auc_test": 0.6512,
+        "decay_percent": 34.8803,
+        "training_time_segs": 0.1562
+    },
+    "hyperparameters": {
+        "algorithm": "auto",
+        "leaf_size": 30,
+        "metric": "minkowski",
+        "metric_params": null,
+        "n_jobs": -1,
+        "n_neighbors": 7,
+        "p": 2,
+        "weights": "distance"
+    },
+    "library_versions": {
+        "scikit-learn": "1.6.1",
+        "numpy": "1.26.4",
+        "pandas": "2.2.3"
+    },
+    "timestamp": "2026-10-16 14:19:32",
+    "parallelism": {
+        "backend": "joblib",
+        "joblib_backend": "loky",
+        "n_workers": 12,
+        "t_sequential_s": 50.7,
+        "t_parallel_s": 21.8,
+        "speed_up": 2.33,
+        "compute_device": "gpu"
+    }
+}

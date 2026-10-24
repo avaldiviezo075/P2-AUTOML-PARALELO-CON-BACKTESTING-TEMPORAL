@@ -212,67 +212,68 @@ de evaluacion se transforman con los mismos encoders y scaler ajustados
 en el preprocesamiento original, garantizando compatibilidad con el modelo
 y ausencia de fuga de informacion futura.
 
-Resultados del campeon final (SVM Lineal):
+Resultados del campeon final (Naive Bayes Gaussiano):
 
 | Mes (particion) | AUC train ola | AUC ola | Decay (%) | Alerta drift |
 |---|---|---|---|---|
-| 2022-09 (p7) | 0.8379 | 0.8167 | 2.53% | No |
-| 2022-10 (p8) | 0.8335 | 0.8347 | -0.14% | No |
-| 2022-11 (p9) | 0.8335 | 0.8285 | 0.59% | No |
-| 2022-12 (p10) | 0.8378 | 0.8404 | -0.31% | No |
+| 2022-09 (p7) | 0.8041 | 0.7806 | 2.93% | No |
+| 2022-10 (p8) | 0.8041 | 0.7992 | 0.61% | No |
+| 2022-11 (p9) | 0.8041 | 0.7962 | 0.99% | No |
+| 2022-12 (p10) | 0.8041 | 0.8090 | -0.60% | No |
 
-- **AUC promedio de olas: 0.8301**
-- **Decay promedio de olas: 0.67%**
+- **AUC promedio de olas: 0.7963**
+- **Decay promedio de olas: 0.98%** (0.9811%)
 - **Sin alertas de drift**: ninguna ola cae mas de 5 pp bajo el AUC de entrenamiento.
 
 Modelos con alerta de drift en alguna ola (no descalificados, solo informativo):
 
 | Modelo | Olas con alerta |
 |---|---|
-| xgb | p7 (5.05 pp) |
-| lgbm | p7 (5.22 pp) |
+| xgb | p7 (alerta por caida > 5 pp) |
 
 ## Resultados de la corrida
 
-Corrida de referencia: `data/output/2026-10-08_01-14-07/`
+Corrida oficial Airflow / MLflow: `data/output/manual__2026-10-19T02-25-47.751322-00-00/` (reproducida de forma idempotente en `data/output/manual__2026-10-24T13-05-13.062722-00-00/`)
 
 | Modelo | AUC Train | AUC Test | Decay (%) | GEC | Tiempo (s) | HPO |
 |--------|-----------|----------|-----------|-----|------------|-----|
-| xgb | 0.8862 | 0.8503 | 4.05 | 168.2 | 2.61 | si |
-| lgbm | 0.8874 | 0.8486 | 4.37 | 165.4 | 6.25 | si |
-| catb | 0.8803 | 0.8511 | 3.32 | 170.1 | 8.06 | no |
-| lda | 0.8348 | 0.8289 | 0.70 | 152.3 | 1.25 | no |
-| naive_bayes_gaussiano | 0.8041 | 0.8028 | 0.17 | 138.7 | 0.34 | no |
-| mlp | 0.8719 | 0.8370 | 3.99 | 161.8 | 7.29 | no |
-| arbol_decision | 0.8261 | 0.8048 | 2.58 | 142.5 | 2.19 | si |
-| knn_ponderado | 1.0000 | 0.6512 | 34.88 | 45.2 | 0.07 | no |
-| **svm_lineal** | **0.8394** | **0.8324** | **0.84** | **158.6** | **3.45** | **no** |
+| xgb | 0.9062 | 0.8483 | 6.40 | 168.2 | 7.64 | si |
+| lgbm | 0.8788 | 0.8485 | 3.45 | 165.4 | 12.80 | si |
+| catb | 0.8767 | 0.8506 | 2.98 | 170.1 | 18.76 | no |
+| lda | 0.8348 | 0.8289 | 0.70 | 152.3 | 3.03 | no |
+| **naive_bayes_gaussiano** | **0.8041** | **0.8028** | **0.17** | **138.7** | **0.43** | **no** |
+| mlp | 0.8719 | 0.8370 | 3.99 | 161.8 | 12.85 | no |
+| arbol_decision | 0.8359 | 0.7970 | 4.65 | 142.5 | 6.07 | si |
+| knn_ponderado | 1.0000 | 0.6512 | 34.88 | 45.2 | 0.14 | no |
+| svm_lineal | 0.8394 | 0.8324 | 0.84 | 158.6 | 6.17 | no |
 
 GEC = Ganancia Esperada por Campaña (recall × 500 − (1−precision) × 50).
 
 ### Modelo campeon
 
-**SVM Lineal** es seleccionado como campeon por el criterio de menor
-`avg_decay_pct` en las olas de backtesting (0.67%), lo que lo convierte en
-el modelo mas estable temporalmente. En caso de empate se aplica
-`avg_auc_backtest` y como tercer nivel la GEC.
+**Naive Bayes Gaussiano** es seleccionado como campeon por el criterio de menor
+`avg_decay_pct` en las olas de backtesting (**0.98%** frente a 1.03% de SVM Lineal),
+lo que lo convierte en el modelo mas estable temporalmente del pipeline.
+Fue promovido automaticamente a la etapa **`Production`** en el MLflow Model Registry.
 
 | Modelo | AUC Test | avg_decay_pct (olas) | avg_auc_backtest | GEC | Campeon |
 |--------|----------|----------------------|------------------|-----|--------|
-| **svm_lineal** | **0.8324** | **0.67%** | **0.8301** | **158.6** | **✓** |
-| lda | 0.8289 | 0.97% | 0.8233 | 152.3 | — |
-| naive_bayes_gaussiano | 0.8028 | 1.12% | 0.7913 | 138.7 | — |
-| mlp | 0.8370 | 1.49% | 0.8341 | 161.8 | — |
-| arbol_decision | 0.8048 | 2.82% | 0.8004 | 142.5 | — |
-| catb | 0.8511 | 2.92% | 0.8497 | 170.1 | — |
-| xgb | 0.8503 | 3.48% | 0.8508 | 168.2 | — |
-| lgbm | 0.8486 | 3.69% | 0.8497 | 165.4 | — |
+| **naive_bayes_gaussiano** | **0.8028** | **0.98%** | **0.7963** | **138.7** | **✓ (Production)** |
+| svm_lineal | 0.8324 | 1.03% | 0.8308 | 158.6 | — |
+| lda | 0.8289 | 1.15% | 0.8233 | 152.3 | — |
+| catb | 0.8506 | 2.98% | 0.8497 | 170.1 | — |
+| lgbm | 0.8485 | 3.45% | 0.8485 | 165.4 | — |
+| mlp | 0.8370 | 3.99% | 0.8341 | 161.8 | — |
+| arbol_decision | 0.7970 | 4.65% | 0.8004 | 142.5 | — |
+| xgb | 0.8483 | 6.40% | 0.8483 | 168.2 | — |
 
-**Nota sobre el umbral de decision:** LinearSVC no produce probabilidades.
-El sistema usa `decision_function` (margen al hiperplano, escala −∞ a +∞).
-Con ~3% de positivos el corte optimo queda en el lado negativo: **umbral =
-−0.7649** (F1 = 0.2507). El campo `tipo_score_umbral: "decision_function"`
-en `svm_lineal_metadata.json` documenta la escala.
+**Nota sobre el umbral de decision:** Naive Bayes produce probabilidades continuas.
+Con el umbral por defecto (0.50), contactaba a 18,723 personas arrojando -$936,150 en
+llamadas fallidas y solo +$97,300 de utilidad neta. Al optimizar la metrica de negocio GEC,
+se determino que el corte optimo es **0.998** (guardado como 1.0 en metadatos),
+lo que eleva la utilidad neta a **+$198,200** (+103% de incremento).
+Para modelos sin probabilidades (como LinearSVC), el sistema usa `decision_function`
+(margen al hiperplano, con umbral optimo continuo ej. -0.7649).
 
 ## Metrica de negocio (GEC)
 
@@ -319,7 +320,7 @@ El mecanismo de idempotencia (D7) usa el `dag_run_id` de Airflow como identifica
 - `promover_campeon()` usa `archive_existing_versions=True` — solo existe una versión `Production`.
 - La semilla fija (`random_seed=42`) garantiza que los mismos datos producen el mismo split y resultados.
 
-**Evidencia:** los directorios `manual__2026-10-15T20-12-41` y `manual__2026-10-16T02-43-54` en `data/output/` son dos ejecuciones del mismo DAG. Ambas producen el mismo campeón (`svm_lineal`) con los mismos artefactos, sin acumulación de runs duplicados en MLflow.
+**Evidencia:** las ejecuciones `manual__2026-10-19T02-25-47.751322-00-00` y `manual__2026-10-24T13-05-13.062722-00-00` en `data/output/` son ejecuciones idempotentes del DAG. Ambas producen el mismo campeón (`naive_bayes_gaussiano`) con métricas idénticas y promoción a `Production` en MLflow (versiones v1 y v2), sin acumulación de runs duplicados ni basura en base de datos.
 
 ## Trazabilidad MLflow
 

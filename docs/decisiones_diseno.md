@@ -201,9 +201,15 @@ de basura en `data/output/` ni en MLflow.
 **Justificación:**
 En producción, el modelo se reentrenará mensualmente con nuevas particiones.
 La estabilidad temporal (avg_decay_pct bajo) predice mejor el comportamiento
-futuro que el AUC en un corte fijo. El campeón de la P2 (SVM Lineal,
-avg_decay_pct=0.67%) confirmó esta hipótesis: fue el más estable en las 4
-olas de backtesting, aunque no el de mayor AUC puntual.
+futuro que el AUC en un corte fijo. En la corrida oficial del pipeline P3 orquestado
+con Airflow (`manual__2026-10-19T02-25-47`), `GetBestModel()` evaluó a todos los
+candidatos sobre las 4 olas mensuales de backtesting walk-forward.
+`naive_bayes_gaussiano` resultó seleccionado como campeón indiscutible debido a su
+mínima degradación temporal: un `avg_decay_pct` de apenas **0.98%** (frente a 1.03%
+de SVM Lineal, 2.98% de CatBoost y 6.40% de XGBoost con alerta de drift) y un decay
+en test de solo **0.17%**, siendo promovido automáticamente a la etapa `Production`
+en el MLflow Model Registry. Adicionalmente, su tiempo de ajuste ultra-rápido (0.43 s)
+minimiza el costo computacional del reentrenamiento periódico.
 
 ---
 

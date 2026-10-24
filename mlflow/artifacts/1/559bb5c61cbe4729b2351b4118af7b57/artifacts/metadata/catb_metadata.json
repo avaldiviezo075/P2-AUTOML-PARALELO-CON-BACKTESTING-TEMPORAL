@@ -1,0 +1,73 @@
+{
+    "ml_name": "catb",
+    "performance": {
+        "auc_train": 0.8767,
+        "auc_test": 0.8506,
+        "decay_percent": 2.9784,
+        "training_time_segs": 19.9088
+    },
+    "hyperparameters": {
+        "verbose": 0,
+        "random_state": 42,
+        "task_type": "GPU"
+    },
+    "library_versions": {
+        "scikit-learn": "1.6.1",
+        "numpy": "1.26.4",
+        "pandas": "2.2.3",
+        "catboost": "1.2.10"
+    },
+    "timestamp": "2026-10-16 14:18:53",
+    "parallelism": {
+        "backend": "joblib",
+        "joblib_backend": "loky",
+        "n_workers": 12,
+        "t_sequential_s": 50.7,
+        "t_parallel_s": 21.8,
+        "speed_up": 2.33,
+        "compute_device": "gpu"
+    },
+    "backtesting": {
+        "train_cutoff_partition": 6,
+        "drift_alert_threshold": 5.0,
+        "waves": [
+            {
+                "partition": "p7",
+                "auc_train_ola": 0.8767,
+                "auc": 0.8388,
+                "decay_pct": 4.327,
+                "n_obs": 244666,
+                "drift_alert": false
+            },
+            {
+                "partition": "p8",
+                "auc_train_ola": 0.8767,
+                "auc": 0.8532,
+                "decay_pct": 2.6804,
+                "n_obs": 240726,
+                "drift_alert": false
+            },
+            {
+                "partition": "p9",
+                "auc_train_ola": 0.8767,
+                "auc": 0.8548,
+                "decay_pct": 2.4999,
+                "n_obs": 263753,
+                "drift_alert": false
+            },
+            {
+                "partition": "p10",
+                "auc_train_ola": 0.8767,
+                "auc": 0.8645,
+                "decay_pct": 1.3871,
+                "n_obs": 317378,
+                "drift_alert": false
+            }
+        ],
+        "avg_auc_backtest": 0.8528,
+        "avg_decay_pct": 2.7236,
+        "drift_alert": false,
+        "drift_severo": false,
+        "olas_con_alerta": []
+    }
+}

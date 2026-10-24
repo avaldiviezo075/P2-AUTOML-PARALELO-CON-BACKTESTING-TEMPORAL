@@ -11,7 +11,7 @@
 ## 1. Clonar / posicionarse en el proyecto
 
 ```powershell
-cd "C:\Users\gabarca\Documents\2026\MCD\2026-1\MLOPS\TAREA2\PARCIAL"
+cd "G:\GABARCA\2026\MAESTRIA-2026-ULTIMO-CICLO\ULTIMO CICLO SI O SI\MLOPS\PARCIAL\MLOPS-PARCIAL"
 ```
 
 ---

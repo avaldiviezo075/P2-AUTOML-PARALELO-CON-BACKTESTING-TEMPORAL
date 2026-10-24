@@ -1,0 +1,99 @@
+{
+    "champion": "naive_bayes_gaussiano",
+    "razon_cambio_campeon": null,
+    "innovacion_umbral_optimo": {
+        "modelo": "naive_bayes_gaussiano",
+        "umbral_decision": 1.0,
+        "f1_en_umbral": 0.2021,
+        "tipo_score": "probabilidad",
+        "descripcion": "Umbral que maximiza el F1 en test, en vez del umbral por defecto de 0.5. Criterio de innovacion de GetBestModel."
+    },
+    "parallelism": {
+        "backend": "joblib",
+        "joblib_backend": "loky",
+        "n_workers": 12,
+        "t_sequential_s": 47.61,
+        "t_parallel_s": 20.92,
+        "speed_up": 2.28,
+        "compute_device": "gpu"
+    },
+    "backtesting_summary": {
+        "avg_auc_backtest": 0.7963,
+        "drift_alert": false,
+        "olas_con_alerta": []
+    },
+    "modelos": [
+        {
+            "nombre": "xgb",
+            "auc_train": 0.9062,
+            "auc_test": 0.8483,
+            "decay_percent": 6.3982,
+            "tiempo_seg": 7.6382,
+            "hpo": true
+        },
+        {
+            "nombre": "lgbm",
+            "auc_train": 0.8788,
+            "auc_test": 0.8485,
+            "decay_percent": 3.4462,
+            "tiempo_seg": 12.8037,
+            "hpo": true
+        },
+        {
+            "nombre": "catb",
+            "auc_train": 0.8767,
+            "auc_test": 0.8506,
+            "decay_percent": 2.9785,
+            "tiempo_seg": 18.764,
+            "hpo": false
+        },
+        {
+            "nombre": "lda",
+            "auc_train": 0.8348,
+            "auc_test": 0.8289,
+            "decay_percent": 0.7013,
+            "tiempo_seg": 3.0289,
+            "hpo": false
+        },
+        {
+            "nombre": "naive_bayes_gaussiano",
+            "auc_train": 0.8041,
+            "auc_test": 0.8028,
+            "decay_percent": 0.168,
+            "tiempo_seg": 0.4259,
+            "hpo": false
+        },
+        {
+            "nombre": "mlp",
+            "auc_train": 0.8719,
+            "auc_test": 0.837,
+            "decay_percent": 3.9929,
+            "tiempo_seg": 12.8496,
+            "hpo": false
+        },
+        {
+            "nombre": "arbol_decision",
+            "auc_train": 0.8359,
+            "auc_test": 0.797,
+            "decay_percent": 4.6535,
+            "tiempo_seg": 6.0706,
+            "hpo": true
+        },
+        {
+            "nombre": "knn_ponderado",
+            "auc_train": 1.0,
+            "auc_test": 0.6512,
+            "decay_percent": 34.8803,
+            "tiempo_seg": 0.1352,
+            "hpo": false
+        },
+        {
+            "nombre": "svm_lineal",
+            "auc_train": 0.8394,
+            "auc_test": 0.8324,
+            "decay_percent": 0.8422,
+            "tiempo_seg": 6.1661,
+            "hpo": false
+        }
+    ]
+}

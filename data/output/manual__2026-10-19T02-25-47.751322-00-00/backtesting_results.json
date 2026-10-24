@@ -1,0 +1,43 @@
+{
+    "train_cutoff_partition": 6,
+    "drift_alert_threshold": 5.0,
+    "waves": [
+        {
+            "partition": "p7",
+            "auc_train_ola": 0.8041,
+            "auc": 0.7806,
+            "decay_pct": 2.9328,
+            "n_obs": 244666,
+            "drift_alert": false
+        },
+        {
+            "partition": "p8",
+            "auc_train_ola": 0.8041,
+            "auc": 0.7992,
+            "decay_pct": 0.6104,
+            "n_obs": 240726,
+            "drift_alert": false
+        },
+        {
+            "partition": "p9",
+            "auc_train_ola": 0.8041,
+            "auc": 0.7962,
+            "decay_pct": 0.9854,
+            "n_obs": 263753,
+            "drift_alert": false
+        },
+        {
+            "partition": "p10",
+            "auc_train_ola": 0.8041,
+            "auc": 0.809,
+            "decay_pct": -0.6043,
+            "n_obs": 317378,
+            "drift_alert": false
+        }
+    ],
+    "avg_auc_backtest": 0.7963,
+    "avg_decay_pct": 0.9811,
+    "drift_alert": false,
+    "drift_severo": false,
+    "olas_con_alerta": []
+}

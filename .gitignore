@@ -1,13 +1,14 @@
 # DATOS — nunca subir (descargar del Drive del curso)
 data/input/
 
-# ARTEFACTOS DE CORRIDAS — excluir todo excepto corrida de referencia P2
+# ARTEFACTOS DE CORRIDAS — excluir todo excepto corridas de referencia
 data/output/*
 !data/output/.gitkeep
 !data/output/2026-10-08_01-14-07/
+!data/output/manual__2026-10-19T02-25-47.751322-00-00/
 
 # PKL de gran tamanio: knn_ponderado ~95 MB — excluir de TODAS las corridas
-data/output/**/knn_ponderado_model.pkl
+**/knn_ponderado_model.pkl
 
 # CREDENCIALES Y VARIABLES DE ENTORNO
 .env
