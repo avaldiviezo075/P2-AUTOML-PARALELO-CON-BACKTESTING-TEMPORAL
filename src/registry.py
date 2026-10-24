@@ -418,6 +418,97 @@ def _generar_curva_roc(nombre: str, directorio: str, config: Dict[str, Any]) -> 
         return None
 
 
+def _generar_curva_pr(nombre: str, directorio: str, config: Dict[str, Any]) -> str | None:
+    """Genera la curva Precision-Recall (PR-AUC) y marca el punto de corte optimo F1.
+
+    Args:
+        nombre: Nombre del modelo.
+        directorio: Directorio de la corrida.
+        config: Configuracion del sistema.
+
+    Returns:
+        Ruta del PNG generado, o None si fallo.
+    """
+    try:
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        import numpy as np
+        import tempfile
+        from sklearn.metrics import precision_recall_curve, average_precision_score
+
+        ruta_pkl = os.path.join(directorio, f"{nombre}_model.pkl")
+        if not os.path.exists(ruta_pkl):
+            return None
+
+        from src.evaluation import obtener_puntajes
+        modelo = joblib.load(ruta_pkl)
+        dag_id = os.environ.get("AIRFLOW_RUN_ID", "")
+        posibles_rutas = [
+            os.path.join(tempfile.gettempdir(), f"automl_{dag_id}", "datos.pkl"),
+            os.path.join(directorio, "datos.pkl")
+        ]
+        datos = None
+        for r_datos in posibles_rutas:
+            if os.path.exists(r_datos):
+                datos = joblib.load(r_datos)
+                break
+
+        if datos is None or "X_test" not in datos or "y_test" not in datos:
+            return None
+
+        X_test = datos["X_test"]
+        y_test = datos["y_test"]
+        puntajes, _ = obtener_puntajes(modelo, X_test)
+        prec, rec, thresholds = precision_recall_curve(y_test, puntajes)
+        pr_auc = average_precision_score(y_test, puntajes)
+        tasa_positivos = float(np.mean(y_test))
+
+        # Punto optimo F1
+        f1_scores = 2 * (prec[:-1] * rec[:-1]) / (prec[:-1] + rec[:-1] + 1e-12)
+        best_idx = int(np.argmax(f1_scores))
+        best_f1 = float(f1_scores[best_idx])
+        best_thresh = float(thresholds[best_idx])
+        best_rec = float(rec[best_idx])
+        best_prec = float(prec[best_idx])
+
+        fig, ax = plt.subplots(figsize=(7, 6))
+        color = "#10b981" if nombre == "naive_bayes_gaussiano" else "#2563eb"
+        ax.plot(rec, prec, color=color, lw=2.5,
+                label=f"Curva PR {nombre} (PR-AUC = {pr_auc:.4f})")
+        ax.fill_between(rec, prec, alpha=0.15, color=color)
+
+        ax.axhline(y=tasa_positivos, color="#dc2626", linestyle="--", lw=1.5,
+                   label=f"Línea Base / Prevalencia ({tasa_positivos*100:.2f}%)")
+
+        ax.scatter([best_rec], [best_prec], color="#dc2626", edgecolors="white",
+                   s=160, zorder=6, label=f"Punto Óptimo: F1={best_f1:.4f} (Corte={best_thresh:.3f})")
+
+        ax.annotate(
+            f"Corte Óptimo: {best_thresh:.3f}\nF1 = {best_f1:.4f}\nRecall = {best_rec*100:.1f}%\nPrecisión = {best_prec*100:.1f}%",
+            xy=(best_rec, best_prec),
+            xytext=(min(0.85, best_rec + 0.15), min(0.85, best_prec + 0.18)),
+            arrowprops=dict(facecolor="#dc2626", shrink=0.08, width=1.5, headwidth=7),
+            bbox=dict(boxstyle="round,pad=0.5", facecolor="#fef2f2", edgecolor="#dc2626", alpha=0.9),
+            fontsize=9, fontweight="bold", color="#991b1b"
+        )
+
+        ax.set_xlim([-0.02, 1.02])
+        ax.set_ylim([-0.02, 1.02])
+        ax.set_xlabel("Recall / Sensibilidad (Ventas Capturadas)", fontsize=11, fontweight="bold")
+        ax.set_ylabel("Precisión (Efectividad del Call Center)", fontsize=11, fontweight="bold")
+        ax.set_title(f"Curva Precision-Recall — {nombre} (PR-AUC = {pr_auc:.4f})", fontsize=12, fontweight="bold")
+        ax.legend(loc="upper right", fontsize=9, frameon=True)
+        ax.grid(True, linestyle="--", alpha=0.5)
+
+        ruta_png = os.path.join(directorio, f"{nombre}_pr.png")
+        fig.savefig(ruta_png, dpi=120, bbox_inches="tight")
+        plt.close(fig)
+        return ruta_png
+    except Exception:
+        return None
+
+
 def _registrar_en_mlflow(
     nombre: str,
     performance: Dict[str, float],
@@ -517,8 +608,9 @@ def _registrar_en_mlflow(
             if hpo:
                 mlflow.log_metric("hpo_best_cv_score", hpo.get("best_cv_score", 0))
 
-            # Curva ROC como artefacto (§5.1)
+            # Curvas ROC y Precision-Recall como artefactos (§5.1)
             ruta_roc = _generar_curva_roc(nombre, directorio, config)
+            ruta_pr = _generar_curva_pr(nombre, directorio, config)
 
             # Artefactos
             mlflow.log_artifact(ruta_metadata, artifact_path="metadata")
@@ -526,6 +618,8 @@ def _registrar_en_mlflow(
                 mlflow.log_artifact(ruta_pkl, artifact_path="modelos")
             if ruta_roc and os.path.exists(ruta_roc):
                 mlflow.log_artifact(ruta_roc, artifact_path="plots")
+            if ruta_pr and os.path.exists(ruta_pr):
+                mlflow.log_artifact(ruta_pr, artifact_path="plots")
             # config.yaml completo como artefacto (trazabilidad §5.2)
             ruta_config = os.path.join(
                 os.path.dirname(os.path.dirname(ruta_metadata)), "config", "config.yaml"
