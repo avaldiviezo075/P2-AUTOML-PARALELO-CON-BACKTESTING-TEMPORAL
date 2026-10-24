@@ -566,47 +566,65 @@ def _generar_matriz_confusion(nombre: str, directorio: str, config: Dict[str, An
         ingreso_ventas = tp * 500.00
         pnl_neto = ingreso_ventas - costo_llamadas
 
-        fig, ax = plt.subplots(figsize=(7.5, 6.5))
-        ax.matshow(cm, cmap=plt.cm.Blues, alpha=0.85)
+        import matplotlib.colors as mcolors
 
-        textos = [
+        fig, ax = plt.subplots(figsize=(7.2, 6.2), dpi=150)
+        fig.patch.set_facecolor("#ffffff")
+        ax.set_facecolor("#ffffff")
+
+        norm = mcolors.LogNorm(vmin=max(1, min(tn, fp, fn, tp) * 0.8), vmax=max(tn, fp, fn, tp) * 1.1)
+        ax.imshow(cm, cmap=plt.cm.Blues, norm=norm, interpolation="nearest")
+
+        ax.set_xticks([0.5], minor=True)
+        ax.set_yticks([0.5], minor=True)
+        ax.grid(which="minor", color="#ffffff", linestyle="-", linewidth=3)
+        ax.tick_params(which="minor", bottom=False, left=False)
+
+        detalles = [
             [
-                f"VERDADEROS NEGATIVOS (TN)\n{tn:,}\n\n(No llamados / Ahorro puro)",
-                f"FALSOS POSITIVOS (FP)\n{fp:,}\n\n(Llamadas no compradas)"
+                {"num": f"{tn:,}", "label": "Verdaderos Negativos (TN)", "desc": "No llamados • Ahorro operativo", "val": tn},
+                {"num": f"{fp:,}", "label": "Falsos Positivos (FP)", "desc": "Llamadas sin venta (Rechazos)", "val": fp}
             ],
             [
-                f"FALSOS NEGATIVOS (FN)\n{fn:,}\n\n(Ventas no capturadas)",
-                f"VERDADEROS POSITIVOS (TP)\n{tp:,}\n\n(¡Ventas cerradas con éxito!)"
+                {"num": f"{fn:,}", "label": "Falsos Negativos (FN)", "desc": "Ventas no capturadas", "val": fn},
+                {"num": f"{tp:,}", "label": "Verdaderos Positivos (TP)", "desc": "¡Ventas cerradas con éxito!", "val": tp}
             ]
         ]
-        colores_texto = [["#0f172a", "#991b1b"], ["#991b1b", "#065f46"]]
 
         for i in range(2):
             for j in range(2):
-                ax.text(
-                    j, i, textos[i][j],
-                    ha="center", va="center",
-                    fontsize=10.5, fontweight="bold",
-                    color=colores_texto[i][j],
-                    bbox=dict(boxstyle="round,pad=0.5", facecolor="#ffffff", edgecolor="#cbd5e1", alpha=0.9)
-                )
+                info = detalles[i][j]
+                bg_val = norm(info["val"])
+                text_color = "#ffffff" if bg_val > 0.55 else "#0f172a"
+                sub_color = "#e2e8f0" if bg_val > 0.55 else "#475569"
+
+                ax.text(j, i - 0.12, info["num"], ha="center", va="center", fontsize=16, fontweight="bold", color=text_color)
+                ax.text(j, i + 0.08, info["label"], ha="center", va="center", fontsize=9, fontweight="bold", color=text_color)
+                ax.text(j, i + 0.22, info["desc"], ha="center", va="center", fontsize=8, fontstyle="italic", color=sub_color)
 
         ax.set_xticks([0, 1])
         ax.set_yticks([0, 1])
-        ax.set_xticklabels(["0: NO LLAMAR", "1: LLAMAR (Recomendados)"], fontsize=11, fontweight="bold")
-        ax.set_yticklabels(["0: NO COMPRA", "1: SÍ COMPRA"], fontsize=11, fontweight="bold")
-        ax.set_xlabel("Predicción del Modelo (Decisión Operativa)", fontsize=11, fontweight="bold", labelpad=10)
-        ax.set_ylabel("Realidad del Cliente (Ground Truth)", fontsize=11, fontweight="bold", labelpad=10)
+        ax.set_xticklabels(["0: No Llamar", "1: Llamar (Priorizados)"], fontsize=10, fontweight="bold", color="#1e293b")
+        ax.set_yticklabels(["0: No Compra", "1: Sí Compra"], fontsize=10, fontweight="bold", color="#1e293b")
 
-        titulo = (
-            f"Matriz de Confusión — {nombre}\n"
-            f"Umbral Óptimo: {best_thresh:.3f} | Precisión: {precision*100:.1f}% | Recall: {recall*100:.1f}%\n"
-            f"Llamadas: {tp+fp:,} | Ventas: {tp:,} | P&L Neto: +${pnl_neto:,.0f}"
+        ax.set_xlabel("Decisión Operativa del Modelo", fontsize=10.5, fontweight="bold", color="#334155", labelpad=8)
+        ax.set_ylabel("Condición Real del Cliente", fontsize=10.5, fontweight="bold", color="#334155", labelpad=8)
+
+        for spine in ax.spines.values():
+            spine.set_color("#cbd5e1")
+            spine.set_linewidth(1.2)
+
+        titulo = f"Matriz de Confusión — {nombre}"
+        subtitulo = (
+            f"Umbral Óptimo: {best_thresh:.3f}   |   Precisión: {precision*100:.1f}%   |   Recall: {recall*100:.1f}%\n"
+            f"Llamadas: {tp+fp:,}   |   Ventas: {tp:,}   |   P&L Neto: +${pnl_neto:,.0f}"
         )
-        ax.set_title(titulo, fontsize=11, fontweight="bold", pad=15)
+
+        fig.suptitle(titulo, fontsize=12, fontweight="bold", color="#0f172a", y=0.98)
+        ax.set_title(subtitulo, fontsize=9, color="#475569", pad=12, linespacing=1.4)
 
         ruta_png = os.path.join(directorio, f"{nombre}_confusion_matrix.png")
-        fig.savefig(ruta_png, dpi=120, bbox_inches="tight")
+        fig.savefig(ruta_png, dpi=150, bbox_inches="tight")
         plt.close(fig)
         return ruta_png
     except Exception:
