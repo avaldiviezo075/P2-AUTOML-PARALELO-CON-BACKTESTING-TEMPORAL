@@ -50,3 +50,14 @@ mlflow/mlflow.db
 
 # REFERENCIA DEL PROFESOR — no es codigo propio
 mcd402-mlops-main/
+
+# PRACTICA 3 — inferencia y monitoreo: se versionan los reportes de cada mes
+# (monitoring_report.json, resumen_grupos.csv, compute_logs.json y los cortes de la
+# referencia); no se versionan los scores por cliente ni los .pkl de la referencia.
+!data/output/inference/
+**/scores_clientes.csv
+data/output/inference/referencia/*.pkl
+data/output/inference/referencia/scores_*.csv
+
+# Copia de trabajo del repo original (no forma parte del entregable)
+MLOPS-PARCIAL - ORIGINAL/

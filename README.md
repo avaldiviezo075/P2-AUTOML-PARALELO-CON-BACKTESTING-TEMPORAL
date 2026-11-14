@@ -363,9 +363,142 @@ UI disponible en http://localhost:5000 → experimento `AutoML_VentaFinanciera`.
 - Idempotente: el `dag_run_id` se usa como nombre del directorio de salida y
   como `run_name` en MLflow; re-ejecuciones sobreescriben el mismo directorio.
 
+## Inferencia y monitoreo (Práctica 3 — Pipelines de Inferencia y Monitoreo)
+
+Se agregó, sin modificar el entrenamiento del parcial, un DAG que puntúa un mes
+nuevo con el campeón (`naive_bayes_gaussiano`, sin reentrenar y con el mismo
+preprocesamiento), calcula los grupos de ejecución de la campaña y monitorea tres
+dimensiones: **datos**, **calidad predictiva sin target** y **tecnológica**.
+Las decisiones están en D10–D14 de `docs/decisiones_diseno.md`.
+
+### DAG `inferencia_venta_financiera` (`dags/inference_dag.py`)
+
+`preparar_referencia → cargar_datos → preprocesar_datos → generar_scores → posprocesar → monitorear → registrar_resultados`
+
+| Tarea | Qué hace |
+|---|---|
+| `preparar_referencia` | Construye (una vez) la referencia p1–p6 y verifica que el AUC del campeón reconstruido coincide con el del parcial (0.8028). |
+| `cargar_datos` | Lee `data/input/<mes>_extrac.csv` (sin target). |
+| `preprocesar_datos` | Aplica el scaler/encoders del entrenamiento. |
+| `generar_scores` | Probabilidad de compra del campeón, calibrada (Platt sobre log-odds, D10). |
+| `posprocesar` | `puntuacion_tlv` y `grupo_ejec_tlv` (regla de la §5; grupo 1 = 5 % superior). |
+| `monitorear` | PSI/KL por variable, score, grupos y matriz de transición; monitoreo tecnológico; semáforo y plan de acción. |
+| `registrar_resultados` | Escribe los archivos del mes y registra en MLflow dos runs enlazados (inferencia y monitoreo). Corre con `all_done`: si el monitoreo falla, los scores igual se registran. |
+
+Todos los parámetros (mes, referencia, cortes, umbrales, frescura, cortes de grupos)
+están en `config/config.yaml` (bloques `inference`, `posprocesamiento` y `monitoreo_drift`).
+
+### Cómo ejecutar un mes
+
+```bash
+docker compose up -d
+docker compose exec airflow-scheduler airflow dags unpause inferencia_venta_financiera
+docker compose exec airflow-scheduler airflow dags trigger inferencia_venta_financiera --conf '{"mes": "p7"}'
+```
+
+Con `docker-compose.p3.yml` (mismo código e imagen, puertos distintos para convivir con otro
+stack): `docker compose -f docker-compose.p3.yml -p p3 up -d`; Airflow en `http://localhost:8090`
+(admin/admin) y MLflow en `http://localhost:5050`. Se ejecuta en orden p7, p8, p9, p10.
+
+Salida por mes: `data/output/inference/<mes>/<corrida_inf>/` con `scores_clientes.csv`
+(no se versiona), `resumen_grupos.csv`, `monitoring_report.json` y `compute_logs.json`.
+`corrida_inf` es un hash de mes, modelo, datos, commit y configuración: re-ejecutar un mes
+reutiliza la carpeta y los runs de MLflow (idempotencia).
+
+### Trazabilidad en MLflow
+
+Experimento `AutoML_Inferencia_P3`. Cada mes tiene un run de **inferencia** y uno de
+**monitoreo**, enlazados por los tags `monitoring_run_id` e `inference_run_id`. Los tags
+incluyen `mes`, `model_version`, `data_hash`, `git_commit`, `docker_image`,
+`airflow_dag_run_id` y `n_clientes`. El monitoreo registra las métricas de las tres
+dimensiones, el semáforo y el reporte como artefacto.
+
+Evidencia (Airflow y MLflow):
+
+![DAG de inferencia en Airflow](docs/img/p3_airflow_inferencia_grid.png)
+![Grafo del DAG de inferencia](docs/img/p3_airflow_inferencia_graph.png)
+![Runs del experimento de inferencia](docs/img/p3_mlflow_experimento.png)
+![Run de monitoreo de p9 con tags y enlace al run de inferencia](docs/img/p3_mlflow_run_monitoreo_p9.png)
+![Run de inferencia de p9](docs/img/p3_mlflow_run_inferencia_p9.png)
+
+### Simulación de producción p7 → p10
+
+Referencia: muestra train/test del campeón en p1–p6 (181.502 filas, 61 variables).
+En la columna de grupos, el porcentaje de clientes en cada grupo 1…10 usando los
+cortes de puntuación **fijos de la referencia** (D13; con el `qcut` mensual oficial
+cada grupo siempre da 5 %, 9 %, 7 %…, así que no sirve para detectar cambios).
+
+| Mes | Clientes puntuados | PSI del score | PSI de grupos | Variables en alerta | Estado general | Distribución por grupo 1…10 (%) |
+|---|---|---|---|---|---|---|
+| p7 | 244.666 | 0.0090 | 0.018 | 3/61 (2 altas) | estable | 5.0 / 10.2 / 9.1 / 14.1 / 14.2 / 13.2 / 14.9 / 12.8 / 4.1 / 2.4 |
+| p8 | 240.726 | 0.0094 | 0.035 | 6/61 (2 altas) | estable | 5.1 / 10.2 / 9.9 / 15.3 / 14.6 / 12.6 / 14.3 / 12.2 / 3.7 / 2.2 |
+| p9 | 263.753 | 0.0294 | 0.155 | 11/61 (7 altas) | **alto** | 7.5 / 13.1 / 12.5 / 18.3 / 13.8 / 10.0 / 10.6 / 9.4 / 3.0 / 1.9 |
+| p10 | 317.378 | 0.0158 | 0.202 | 12/61 (5 altas) | **alto** | 4.6 / 9.6 / 11.5 / 22.3 / 18.8 / 10.8 / 9.9 / 8.3 / 2.6 / 1.6 |
+
+Referencia de los grupos: 5.0 / 8.8 / 7.5 / 12.3 / 13.5 / 13.6 / 15.6 / 15.0 / 5.2 / 3.5 %.
+
+**Clientes por grupo de ejecución en cada mes** (`grupo_ejec_tlv` oficial de la campaña, `qcut` de cada mes con `dist_ge`; grupo 1 = 5 % de mayor puntuación). Salen de `resumen_grupos.csv` de cada mes:
+
+| Grupo de ejecución | p7 (clientes / %) | p8 (clientes / %) | p9 (clientes / %) | p10 (clientes / %) |
+|---|---|---|---|---|
+| 1 | 12.234 / 5.00 | 12.037 / 5.00 | 13.188 / 5.00 | 15.869 / 5.00 |
+| 2 | 21.530 / 8.80 | 21.184 / 8.80 | 23.210 / 8.80 | 27.930 / 8.80 |
+| 3 | 18.350 / 7.50 | 18.054 / 7.50 | 19.782 / 7.50 | 23.803 / 7.50 |
+| 4 | 30.094 / 12.30 | 29.609 / 12.30 | 32.441 / 12.30 | 39.037 / 12.30 |
+| 5 | 33.030 / 13.50 | 32.498 / 13.50 | 35.607 / 13.50 | 42.846 / 13.50 |
+| 6 | 33.274 / 13.60 | 32.739 / 13.60 | 35.870 / 13.60 | 43.163 / 13.60 |
+| 7 | 38.168 / 15.60 | 37.553 / 15.60 | 41.145 / 15.60 | 49.511 / 15.60 |
+| 8 | 36.700 / 15.00 | 36.108 / 15.00 | 39.563 / 15.00 | 47.607 / 15.00 |
+| 9 | 12.722 / 5.20 | 12.518 / 5.20 | 13.715 / 5.20 | 16.503 / 5.20 |
+| 10 | 8.564 / 3.50 | 8.426 / 3.50 | 9.232 / 3.50 | 11.109 / 3.50 |
+| **Total** | **244.666** | **240.726** | **263.753** | **317.378** |
+
+Como el `qcut` se recalcula cada mes, estos porcentajes son iguales todos los meses por construcción (5.00 %, 8.80 %, 7.50 %…): lo que cambia es el número de clientes. Para saber si la población de cada grupo cambió se usa la distribución con cortes fijos de la referencia (tabla anterior).
+
+Semáforo por dimensión: p7 y p8 estables en las tres; p9 alto en datos y en calidad
+predictiva (tecnológica estable); p10 alto en calidad predictiva y moderado en datos y
+en tecnológica (por +20,3 % de filas frente a p9, umbral propuesto en D12).
+
+Los gráficos salen de `notebooks/monitoring_analysis.ipynb`, que solo lee los reportes
+(`docs/img/p3_*.png`).
+
+![Semáforo](docs/img/p3_semaforo.png)
+![Evolución del PSI del score](docs/img/p3_psi_score.png)
+![PSI de variables](docs/img/p3_psi_variables.png)
+![Score y grupos](docs/img/p3_score_grupos.png)
+![Tecnológica](docs/img/p3_tecnologica.png)
+
+El **PSI del score** se mantiene estable los cuatro meses (0.009 a 0.029, siempre bajo el umbral de 0.05): la distribución global de las probabilidades casi no cambia. Lo que sí se mueve es el **PSI de los grupos de ejecución** (0.018 → 0.035 → 0.155 → 0.202), porque la puntuación combina el score con `monto`, `prob_value_contact` y la frescura (`grp_campecs06m`), y esta última ya muestra drift en p9 (PSI 0.34).
+
+### ¿En qué mes y en qué variables empieza a moverse la población?
+
+- **Variables:** la primera señal es `ctd_camptototrcnl06m` (PSI 0.16 en p7, 0.83 en p8,
+  1.78 en p9, 2.98 en p10) junto con `senthtml_1m` (0.14 → 0.53 → 0.83 → 1.21);
+  `ingreso_neto` ya se ve en p7 (0.19) pero se mantiene en 0.12–0.19.
+  En p9 se suman `grp_campecs06m` (0.34) y `ctd_campecsm01` (0.28).
+- **Mes:** hay señales en variables concretas desde **p7**, pero el estado general sigue
+  estable en p7 y p8 porque pocas variables superan el umbral (3 y 6 de 61, menos del
+  10 %). La población se mueve de forma generalizada desde **p9** (11 de 61 variables en
+  alerta, PSI de grupos 0.155) y el cambio se mantiene en p10.
+- Las variables de campañas (`ctd_camptototrcnl06m`, `ctd_campecsm01`, `grp_campecs06m`,
+  `senthtml_1m`) concentran el cambio.
+
+### ¿El monitoreo anticipa lo que mostró el backtesting del parcial?
+
+Backtesting del campeón (AUC por ola): p7 0.7806 (decay 2.93 %), p8 0.7992, p9 0.7962,
+p10 0.8090.
+
+**No lo anticipa.** La peor ola del backtesting es p7, justo el mes en que el monitoreo
+está estable (PSI del score 0.009). Luego, cuando el monitoreo marca alto (p9 y p10), el
+AUC no cae: está en 0.7962 y 0.8090. El cambio de población detectado en p9–p10 no se
+tradujo en pérdida de AUC, y la caída de p7 no tuvo una señal de drift de entrada ni del
+score. El drift mide si la población cambió, no si el modelo deja de ordenar bien; para
+esto último hace falta el target (que llega con retraso). El monitoreo sin target es una
+alerta temprana de cambio de población, no un sustituto de la evaluación del desempeño.
+
 ## Decisiones de disenio
 
-Las 9 decisiones de disenio (D1-D9) estan documentadas en detalle en
+Las decisiones de disenio D1-D9 (parcial) y D10-D14 (inferencia y monitoreo) estan documentadas en detalle en
 `docs/decisiones_diseno.md`. Resumen:
 
 | Decision | Eleccion | Justificacion breve |
@@ -379,6 +512,11 @@ Las 9 decisiones de disenio (D1-D9) estan documentadas en detalle en
 | D7 — Idempotencia | `dag_run_id` como timestamp | Re-ejecuciones sobreescriben el mismo directorio y run de MLflow. |
 | D8 — GetBestModel | 3 niveles: decay → AUC → GEC | Estabilidad temporal > AUC puntual > valor de negocio. |
 | D9 — Periodicidad | `schedule=None` (manual) | Dataset fijo; en prod: `"0 1 1 * *"`. |
+| D10 — Referencia (P3) | Muestra train/test del campeón en p1–p6; Platt sobre log-odds | Mes anterior de p7 es p6; el score saturado se calibra. |
+| D11 — Arquitectura (P3) | Monitoreo integrado en el DAG de inferencia, `all_done` | Reutiliza los datos en memoria; un fallo del monitoreo no bloquea los scores. |
+| D12 — Umbrales (P3) | PSI/KL 0.05 / 0.15; ≥10 % de variables en alerta | Configurables en `config.yaml`; plan de acción por nivel. |
+| D13 — Métricas (P3) | 10 deciles; nulos aparte; categóricas por frecuencia | Cortes fijos de la referencia; grupos con cortes de puntuación fijos. |
+| D14 — Periodicidad (P3) | Mensual, alineada con D9 | Datos por partición mensual. |
 
 ## Estructura del proyecto
 
@@ -390,14 +528,16 @@ automl_venta_financiera/
 ├── requirements.txt
 ├── Dockerfile
 ├── docker-compose.yml
+├── docker-compose.p3.yml            # compose alterno P3 (puertos 8090 / 5050)
 ├── .gitignore
 ├── config/
 │   ├── config.yaml
 │   └── hpo_spaces.yaml
 ├── dags/
-│   └── automl_dag.py                # DAG de Airflow (8 tareas)
+│   ├── automl_dag.py                # DAG de entrenamiento (8 tareas)
+│   └── inference_dag.py             # DAG de inferencia y monitoreo (7 tareas)
 ├── docs/
-│   └── decisiones_diseno.md         # D1-D9 con justificaciones
+│   └── decisiones_diseno.md         # D1-D14 con justificaciones
 ├── data/
 │   ├── input/
 │   └── output/
@@ -413,10 +553,14 @@ automl_venta_financiera/
 │   ├── parallelism.py
 │   ├── backtesting.py
 │   ├── evaluation.py                # GEC como tercer desempate (P3)
-│   └── registry.py                  # MLflow + promover_campeon (P3)
+│   ├── registry.py                  # MLflow + promover_campeon (P3)
+│   ├── inference.py                 # referencia, scores, monitoreo, MLflow (inferencia)
+│   ├── posprocessing.py             # puntuacion_tlv y grupos de ejecucion
+│   └── drift.py                     # PSI, KL, deciles y matriz de transicion
 └── notebooks/
     ├── validacion.ipynb
-    └── backtesting_analysis.ipynb
+    ├── backtesting_analysis.ipynb
+    └── monitoring_analysis.ipynb    # graficos del monitoreo p7-p10
 ```
 
 ## Archivos no modificados respecto a P2

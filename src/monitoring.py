@@ -146,3 +146,55 @@ def guardar_compute_logs(
         json.dump(contenido, f, indent=4)
     print(f"[Monitoring] compute_logs.json guardado en: {ruta}")
     return ruta
+
+
+# =============================================================================
+# Monitoreo tecnologico de inferencia (Practica 3, Seccion 7.4)
+# =============================================================================
+
+def contar_filas_csv(ruta: str) -> int:
+    """Cuenta las filas de datos de un CSV (lineas menos el encabezado) sin cargarlo.
+
+    Args:
+        ruta: Ruta del CSV.
+
+    Returns:
+        Numero de filas de datos.
+    """
+    total = 0
+    with open(ruta, "rb") as f:
+        for bloque in iter(lambda: f.read(1 << 20), b""):
+            total += bloque.count(b"\n")
+    return max(total - 1, 0)
+
+
+def llegada_datos(
+    n_filas: int, fecha: int, fecha_esperada: int, n_filas_anterior: int | None
+) -> Dict[str, Any]:
+    """Describe la llegada de los datos del mes: volumen, rango de fecha y fecha de proceso.
+
+    Args:
+        n_filas: Filas del mes recibido.
+        fecha: Valor de ``p_fecinformacion`` del mes (formato AAAAMMDD).
+        fecha_esperada: Valor de ``p_fecinformacion`` que correspondia al mes.
+        n_filas_anterior: Filas del mes anterior (None si se desconoce).
+
+    Returns:
+        Diccionario con ``n_filas``, ``p_fecinformacion_min/max`` (el mes tiene una
+        sola fecha), ``fecha_esperada``, ``fecha_coincide``, ``variacion_filas_pct``
+        respecto al mes anterior y ``fecha_proceso`` (ISO, UTC).
+    """
+    from datetime import datetime, timezone
+    variacion = None
+    if n_filas_anterior:
+        variacion = round((n_filas - n_filas_anterior) / n_filas_anterior * 100, 2)
+    return {
+        "n_filas": int(n_filas),
+        "p_fecinformacion_min": int(fecha),
+        "p_fecinformacion_max": int(fecha),
+        "fecha_esperada": int(fecha_esperada),
+        "fecha_coincide": int(fecha) == int(fecha_esperada),
+        "n_filas_mes_anterior": n_filas_anterior,
+        "variacion_filas_pct": variacion,
+        "fecha_proceso": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    }

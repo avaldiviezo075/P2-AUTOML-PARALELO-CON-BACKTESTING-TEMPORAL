@@ -248,6 +248,150 @@ El DAG lee estos valores en `default_args`; no hay valores fijos en el código.
 
 ---
 
+## D10 — Referencia del monitoreo y calibración del score (Práctica 3)
+
+**Decisión:** la referencia es la muestra train/test del campeón filtrada a los
+meses p1–p6 (181.502 filas). El mes de cada fila se recupera por el índice de la
+muestra (`partition` del dato crudo). Se guarda en
+`data/output/inference/referencia/` (`referencia_resumen.json` con los cortes y
+distribuciones, `referencia.pkl` con el scaler y los encoders).
+
+**Justificación:**
+- Coincide con el corte del backtesting (`backtest_train_cutoff: 6`, D9): el mes
+  p7 se compara contra lo conocido hasta p6, y el mes anterior de p7 es p6 (§7.3).
+- El scaler y los encoders del parcial no se guardaron; se reconstruyen
+  re-ejecutando `ejecutar_preprocesamiento(config)` (determinista, semilla 42).
+  La reconstrucción se verifica: AUC test 0.8028 y AUC train 0.8041, iguales a los
+  del parcial. Si no coincide (tolerancia 0.0001), `preparar_referencia` falla.
+
+**Campeón:** se carga desde el Registry (`naive_bayes_gaussiano`, stage
+`Production`) y, si no existe (por ejemplo en una máquina sin `mlflow.db`), desde
+el artefacto versionado de la corrida de referencia. La «versión del modelo» de la
+trazabilidad es `artefacto:<md5[:12]>` del `.pkl`. No se reentrena nada.
+
+**Calibración (decisión B):** `predict_proba` de GaussianNB está saturado (67 % de
+los scores son 0 o 1) y eso deja deciles con empates. Se calibra con Platt
+(regresión logística de una variable) sobre el log-odds de
+`predict_joint_log_proba`, ajustada con la referencia. El log-odds tiene colas de
+hasta −4,4·10⁶; con Platt directo el 99 % de los clientes recibía el mismo score
+(0,03289). Por eso el log-odds se transforma con `arcsinh` y se estandariza antes
+de ajustar: `p = sigmoide(a·z + b)`, `z = (arcsinh(logodds) − μ)/σ`. La
+transformación es monótona: no cambia el orden de los clientes ni el AUC.
+
+**Alternativas descartadas:**
+- *Referencia = todo el train/test:* incluye filas de p7–p10 y haría que el PSI de
+  esos meses salga artificialmente bajo.
+- *Referencia = p6 solo:* un único mes es muy ruidoso para fijar cortes.
+- *Sin calibrar:* los empates dejarían menos de 10 bins en el score.
+- *Isotónica:* escalonada, vuelve a crear empates.
+
+---
+
+## D11 — Monitoreo integrado en el DAG de inferencia
+
+**Decisión:** un solo DAG, `inferencia_venta_financiera`, con 7 tareas:
+`preparar_referencia → cargar_datos → preprocesar_datos → generar_scores →
+posprocesar → monitorear → registrar_resultados`. `schedule=None`; el mes entra
+por `--conf '{"mes":"p7"}'`.
+
+**Justificación:** los datos que se monitorean (mes crudo, preprocesado, scores)
+ya están en memoria en el DAG de inferencia; un DAG aparte tendría que releerlos.
+`registrar_resultados` usa `trigger_rule="all_done"`, de modo que si `monitorear`
+falla los scores igual se publican y el run de monitoreo queda con
+`estado_monitoreo=fallido`. Un fallo del monitoreo nunca bloquea la entrega de
+scores. Los reintentos salen de `config.yaml` (bloque `airflow`), igual que en el
+DAG del parcial. Por XCom solo viajan rutas e identificadores.
+
+**Alternativa descartada:** DAG de monitoreo separado, disparado al terminar el de
+inferencia. Es más modular, pero duplica la lectura de datos y añade un punto de
+fallo en el disparo entre DAGs.
+
+**Idempotencia:** `corrida_inf = md5(mes | versión del modelo | data_hash |
+git_commit | config_hash)[:16]`. Los archivos se escriben en
+`data/output/inference/<mes>/<corrida_inf>/` y los runs de MLflow se buscan por tag
+(`corrida_inf`, `etapa`): re-ejecutar un mes reutiliza carpeta y runs.
+
+---
+
+## D12 — Umbrales del semáforo
+
+**Decisión:** PSI y KL: estable < 0,05; moderado 0,05–0,15; alto ≥ 0,15. Una
+dimensión se califica por el porcentaje de variables en alerta: ≥ 10 % de
+variables en nivel moderado o alto → moderado; ≥ 10 % en nivel alto → alto. El
+estado general es el peor de las tres dimensiones.
+
+**Justificación:** son umbrales algo más estrictos que el 0,1/0,25 habitual del
+PSI porque el modelo es sensible (GaussianNB, sin regularización) y el costo de
+detectar tarde es mayor que el de una falsa alarma en un monitoreo mensual. El KL
+usa los mismos valores como punto de partida calibrable. Todos están en
+`config.yaml` (`monitoreo_drift`), no en el código.
+
+**Umbrales tecnológicos (propuestos, a calibrar con más historia):** variación de
+filas 10 % / 25 %, tiempo total de tareas 600 s / 1800 s, CPU 80 % / 95 %, RAM
+80 % / 90 %; una fecha de datos distinta de la esperada es alto.
+
+**Plan de acción por nivel** (también en `config.yaml`): estable → continuar;
+moderado → revisar variables en alerta y vigilar el mes siguiente; alto →
+escalar al responsable del modelo, verificar primero la calidad de los datos de
+origen (carga incompleta, cambio de formato) y decidir si se usa el score del
+mes. En esta práctica ninguna alerta reentrena el modelo: las políticas de
+reentrenamiento se definen en la S13.
+
+---
+
+## D13 — Construcción de los histogramas de referencia
+
+**Decisión:** 10 bins por deciles de la referencia (cortes deduplicados, intervalos
+cerrados a la derecha). Los nulos no entran al histograma: se miden aparte como
+porcentaje del dato crudo y se reportan junto al PSI. Las categóricas (2 de 61
+variables) se comparan por frecuencia de categoría, con «Otros» para categorías
+no vistas en la referencia. Epsilon 1e-6 para evitar log(0).
+
+**Justificación:**
+- Los deciles dan el mismo peso a cada tramo de la referencia y no dependen de la
+  escala. 14 de las 61 variables tienen 3 bins o menos y 1 es constante; esto es
+  esperable en variables de conteo y se reporta como `n_bins`.
+- Las variables se monitorean tal como entran al modelo (preprocesadas) y los
+  nulos se miden en el dato crudo, que es donde se originan.
+- **Valores imputados:** el preprocesamiento del parcial imputa los nulos antes
+  del modelo (0 en las numéricas y la categoría «Otros» en las categóricas). El PSI/KL se calcula sobre la variable ya imputada (es lo que el
+  modelo recibe), por lo que un aumento de nulos desplaza el histograma hacia el
+  valor de imputación y se detecta ahí. Además, el porcentaje de nulos del dato
+  crudo se reporta por variable (`pct_nulos` frente a `pct_nulos_referencia`),
+  para distinguir un cambio de distribución real de un aumento de datos
+  faltantes. Los nulos nunca entran como un bin del histograma.
+- Para los grupos de ejecución no sirve comparar los `qcut` de cada mes: por
+  construcción dan los mismos porcentajes todos los meses (5 %, 9 %, …). Por eso
+  el monitoreo asigna los grupos con los **cortes de puntuación fijos de la
+  referencia** y compara esa distribución; el grupo oficial de la campaña (`qcut`
+  mensual) se guarda aparte en el reporte.
+
+**Alternativa descartada:** bins de igual ancho: con colas largas casi todo cae en
+un solo bin.
+
+---
+
+## D14 — Periodicidad de la inferencia y el monitoreo
+
+**Decisión:** mensual, sobre la partición nueva, alineada con D9 (`0 1 1 * *` en
+producción). En la entrega `schedule=None` y el mes se pasa por `--conf`.
+
+**Justificación:** los datos llegan por particiones mensuales y el semáforo
+compara mes contra referencia y mes anterior. Ejecutar con mayor frecuencia
+compararía particiones incompletas.
+
+---
+
+## Nota — variables de negocio del posprocesamiento
+
+El Word (§5) indica que `monto` y `grp_campecs06m` no entran al modelo, pero el
+campeón del parcial sí las usa como features. Se mantiene el campeón tal como
+está (sin reentrenar) y el posprocesamiento las lee del dato crudo solo para
+calcular `puntuacion_tlv`. Se documenta la diferencia en lugar de modificar el
+modelo.
+
+---
+
 ## Resumen de archivos modificados por decisión
 
 | Decisión | Archivos afectados |
@@ -262,3 +406,8 @@ El DAG lee estos valores en `default_args`; no hay valores fijos en el código.
 | D8 — GetBestModel | `src/evaluation.py` |
 | D9 — Periodicidad | `dags/automl_dag.py`, `config/config.yaml` |
 | Logs de cómputo | `src/monitoring.py`, `src/training.py` |
+| D10 — Referencia y calibración (P3) | `src/inference.py`, `config/config.yaml` |
+| D11 — DAG de inferencia (P3) | `dags/inference_dag.py`, `src/inference.py`, `src/posprocessing.py`, `docker-compose.p3.yml` |
+| D12 — Umbrales (P3) | `config/config.yaml`, `src/drift.py` |
+| D13 — Histogramas (P3) | `src/drift.py`, `src/inference.py` |
+| D14 — Periodicidad (P3) | `config/config.yaml`, `dags/inference_dag.py` |

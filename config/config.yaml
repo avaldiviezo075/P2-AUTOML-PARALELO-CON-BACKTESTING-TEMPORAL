@@ -101,3 +101,85 @@ metrica_negocio:
 airflow:
   retries: 2
   retry_delay_minutes: 3
+
+# =============================================================================
+# PRACTICA 3 - INFERENCIA, POSPROCESAMIENTO Y MONITOREO
+# =============================================================================
+# Bloques nuevos. No modifican ninguna clave del parcial: el campeon se usa tal
+# cual (sin reentrenar) y las rutas son relativas a la raiz del proyecto.
+
+# --- Inferencia (Seccion 4) -----------------------------------------------------
+# mes: mes a puntuar por defecto; el DAG lo sobreescribe con --conf '{"mes":"p7"}'.
+# nombre_campeon: modelo registrado en el parcial (Model Registry, stage Production).
+# ruta_modelo_respaldo: mismo artefacto .pkl del parcial, usado si el Registry no
+#   esta disponible (la Seccion 2 admite "alias o version del Registry, o el mismo
+#   artefacto").
+# ruta_metadata_campeon: metadata del parcial; su auc_test es la verificacion del
+#   preprocesamiento reconstruido (tolerancia_auc: diferencia maxima admitida).
+inference:
+  experiment_name: "AutoML_Inferencia_P3"
+  mes: "p7"
+  meses_simulacion: ["p7", "p8", "p9", "p10"]
+  patron_archivo_mes: "{mes}_extrac.csv"
+  columna_mes: "partition"
+  columna_fecha: "p_fecinformacion"
+  columna_id: "codunicocli"
+  nombre_campeon: "naive_bayes_gaussiano"
+  modelo_stage: "Production"
+  ruta_modelo_respaldo: "data/output/manual__2026-10-19T02-25-47.751322-00-00/naive_bayes_gaussiano_model.pkl"
+  ruta_metadata_campeon: "data/output/manual__2026-10-19T02-25-47.751322-00-00/naive_bayes_gaussiano_metadata.json"
+  tolerancia_auc: 0.0001
+  output_dir: "data/output/inference"
+  referencia_dir: "data/output/inference/referencia"
+
+# --- Posprocesamiento prescriptivo (Seccion 5) ----------------------------------
+# dist_ge: cortes acumulados de los grupos de ejecucion (grupo 1 = 5% superior).
+# prob_frescura: probabilidad por grupo de campana (grp_campecs06m); 'otros'
+#   aplica a cualquier otro valor.
+# fillna_prob_value_contact: valor con el que se rellenan los nulos de
+#   prob_value_contact.
+posprocesamiento:
+  dist_ge: [0, 0.035, 0.087, 0.237, 0.393, 0.529, 0.664, 0.787, 0.862, 0.95, 1.0]
+  prob_frescura:
+    G1: 0.066
+    G2: 0.028
+    G3: 0.022
+    G4: 0.008
+    otros: 0.004
+  fillna_prob_value_contact: 0.000001
+  columna_frescura: "grp_campecs06m"
+  columna_monto: "monto"
+  columna_prob_contacto: "prob_value_contact"
+
+# --- Monitoreo (Seccion 7) --------------------------------------------------------
+# meses_referencia: meses de la muestra train/test del campeon usados como
+#   referencia (D10).
+# n_cortes: numero de cortes (deciles) por variable, calculados sobre la
+#   referencia (D13).
+# epsilon: valor minimo de proporcion para evitar log(0) en PSI y KL.
+# umbrales_*: [moderado, alto]; < moderado = estable, >= alto = alto (D12).
+monitoreo_drift:
+  meses_referencia: ["p1", "p2", "p3", "p4", "p5", "p6"]
+  mes_anterior_referencia: "p6"
+  n_cortes: 10
+  epsilon: 0.000001
+  categoria_otros: "Otros"
+  umbrales_psi: [0.05, 0.15]
+  umbrales_kl: [0.05, 0.15]
+  # --- Calidad predictiva y datos: reglas de la dimension (D12) ------------------
+  # pct_variables: porcentaje de variables que dispara el nivel de la dimension de
+  #   datos (moderado: variables en moderado o alto; alto: variables en alto).
+  pct_variables_moderado: 10
+  pct_variables_alto: 10
+  # --- Tecnologica (Seccion 7.4): [moderado, alto] ---------------------------------
+  # PROPUESTOS: pendientes de aprobacion del equipo antes de fijarlos.
+  umbrales_tecnologicos:
+    variacion_filas_pct: [10, 25]     # |variacion| de filas frente al mes anterior
+    tiempo_total_s: [600, 1800]       # suma de tiempos de las tareas del DAG
+    cpu_pct: [80, 95]
+    ram_pct: [80, 90]
+  # --- Plan de accion por nivel (en esta practica ninguna alerta reentrena) -------
+  plan_accion:
+    estable: "Sin accion sobre el modelo. Mantener el monitoreo mensual."
+    moderado: "Revisar las variables y el score en alerta y contrastarlos con el negocio (cambios de campana, de producto o de captura de datos). Mantener el modelo y vigilar el mes siguiente."
+    alto: "Escalar al responsable del modelo. Verificar primero la calidad de los datos de origen (carga incompleta, cambio de formato) y decidir si se usa el score del mes. Documentar el caso; las politicas de reentrenamiento se definen en la S13."
