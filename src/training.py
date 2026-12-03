@@ -433,8 +433,7 @@ def ejecutar_entrenamiento(datos: Dict[str, Any], config: Dict[str, Any]) -> Dic
 
     # Punto extra: promover campeon al Model Registry
     if campeon is not None:
-        experimento = config.get("mlflow", {}).get("experiment_name", "AutoML_VentaFinanciera")
-        promover_campeon(campeon["nombre"], experimento)
+        promover_campeon(campeon, datos, config, directorio)
 
     return {
         "campeon": campeon,

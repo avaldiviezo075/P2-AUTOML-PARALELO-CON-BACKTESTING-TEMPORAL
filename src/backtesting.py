@@ -1,9 +1,10 @@
 """Backtesting temporal para el sistema AutoML.
 
-Parcial P3: evaluacion sin reentrenamiento. El modelo ya entrenado con
-p1..p_cutoff se evalua directamente sobre cada particion posterior al
-corte (p_(cutoff+1)..p_n) usando las mismas transformaciones del
-preprocesamiento original (encoders y scaler ya ajustados).
+Evaluacion sin reentrenamiento. Proyecto Final: el modelo entrenado con
+periodos_entrenamiento (p1..p5) se evalua sobre periodo_referencia (p6),
+un mes que nunca vio (sin fuga de informacion), usando las mismas
+transformaciones del preprocesamiento original (encoders y scaler ya
+ajustados). El Gini de esa ola es la referencia del concept drift.
 
 Genera backtesting_results.json con AUC, decay relativo y alerta de
 drift por ola, y calcula avg_auc_backtest y avg_decay_pct globales.
@@ -22,26 +23,27 @@ from sklearn.preprocessing import LabelEncoder, StandardScaler
 from src.evaluation import calcular_auc
 
 
-def _cargar_particiones(input_dir: str) -> Dict[str, pd.DataFrame]:
-    """Carga todas las particiones CSV ordenadas por p_fecinformacion.
+def _cargar_particiones(input_dir: str, config: Dict[str, Any]) -> Dict[str, pd.DataFrame]:
+    """Carga las olas de backtesting: solo el mes de referencia (p6).
+
+    Lee pN_extrac.csv del ``periodo_referencia`` de config; si falta, lo
+    descarga del Drive del curso (src/drive.py).
 
     Args:
-        input_dir: Directorio con los archivos CSV de particiones.
+        input_dir: Directorio con los archivos pN_extrac.csv.
+        config: Configuracion (periodo_referencia, drive_folder).
 
     Returns:
         Diccionario ordenado {nombre_archivo: DataFrame}.
     """
-    rutas = sorted(glob.glob(os.path.join(input_dir, "*.csv")))
-    if not rutas:
-        raise FileNotFoundError(f"No se encontraron CSV en {input_dir}")
+    from src.drive import asegurar_mes, ruta_mes
+
+    periodos = config.get("periodos_backtesting") or [config.get("periodo_referencia", 6)]
+    cfg = {"input_dir": input_dir, "drive_folder": config.get("drive_folder")}
     particiones = {}
-    for ruta in rutas:
-        df = pd.read_csv(ruta)
-        particiones[os.path.basename(ruta)] = df
-    # Ordenar por la fecha de la primera fila de p_fecinformacion
-    particiones = dict(
-        sorted(particiones.items(), key=lambda x: x[1]["p_fecinformacion"].iloc[0])
-    )
+    for p in periodos:
+        ruta = asegurar_mes(cfg, p) if cfg["drive_folder"] else ruta_mes(cfg, p)
+        particiones[os.path.basename(ruta)] = pd.read_csv(ruta)
     return particiones
 
 
@@ -87,9 +89,10 @@ def _preprocesar_ola(
     for col, enc in encoders.items():
         if col not in df.columns:
             continue
-        df[col] = df[col].astype(str).map(
-            lambda x, enc=enc: enc.transform([x])[0] if x in enc.classes_ else -1
-        )
+        # Categoria no vista en el entrenamiento -> -1 (mismo criterio que antes,
+        # con un diccionario en lugar de enc.transform fila por fila)
+        mapa = {c: i for i, c in enumerate(enc.classes_)}
+        df[col] = df[col].astype(str).map(mapa).fillna(-1).astype(int)
 
     y_ola = df[columna_objetivo].astype(int).values
     X_ola = df.drop(columns=[columna_objetivo])
@@ -118,6 +121,7 @@ def ejecutar_backtesting_modelo(
     Parcial P3: sin reentrenamiento. El modelo se aplica directamente sobre
     cada particion p_(cutoff+1)..p_n usando las transformaciones del
     preprocesamiento original (encoders y scaler ya ajustados).
+    Proyecto Final: la unica ola es el periodo_referencia (p6).
 
     Args:
         modelo: Estimador ya entrenado (no se modifica).
@@ -133,19 +137,11 @@ def ejecutar_backtesting_modelo(
         Bloque 'backtesting' con waves, avg_auc_backtest, avg_decay_pct
         y drift_alert (True si alguna ola supera el umbral).
     """
-    cutoff = config.get("backtest_train_cutoff", 6)
+    cutoff = config.get("periodos_entrenamiento", [])
     drift_threshold = config.get("drift_alert_threshold", 5.0)
 
-    particiones = _cargar_particiones(input_dir)
-    nombres = list(particiones.keys())
-
-    if len(nombres) <= cutoff:
-        raise ValueError(
-            f"Se necesitan mas de {cutoff} particiones para backtesting. "
-            f"Solo hay {len(nombres)}."
-        )
-
-    ola_nombres = nombres[cutoff:]
+    particiones = _cargar_particiones(input_dir, config)
+    ola_nombres = list(particiones.keys())
     waves: List[Dict[str, Any]] = []
     alertas: List[str] = []
 
@@ -214,6 +210,8 @@ def ejecutar_backtesting_modelo(
     return {
         "train_cutoff_partition": cutoff,
         "drift_alert_threshold": drift_threshold,
+        # Gini = 2*AUC - 1 en el mes de referencia: base del concept drift (enunciado 4.3)
+        "gini_referencia": round(2 * avg_auc - 1, 4),
         "waves": waves,
         "avg_auc_backtest": avg_auc,
         "avg_decay_pct": avg_decay,

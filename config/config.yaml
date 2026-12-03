@@ -67,11 +67,20 @@ parallel: true
 n_jobs: -1
 use_gpu: auto
 
+# --- Esquema temporal (Proyecto Final, como el repo del profesor) -------------
+# periodos_entrenamiento: meses con los que se entrena el modelo (p1..p5).
+#   Solo se leen los archivos pN_extrac.csv; nunca data_extra ni targets_extra.
+# periodo_referencia: mes fuera de tiempo (OOT) que el modelo NUNCA ve al
+#   entrenar (p6). Es la ola del backtesting y la referencia del monitoreo
+#   (Gini de referencia para el concept drift; distribuciones para el PSI).
+# Los meses posteriores (p7 en adelante) son produccion.
+periodos_entrenamiento: [1, 2, 3, 4, 5]
+periodo_referencia: 6
+
 # --- Backtesting temporal -----------------------------------------------------
-# backtest_train_cutoff: numero de particiones usadas para entrenar el modelo
-#   de backtesting (p1 a p_n). Las particiones restantes son las olas.
+# El modelo entrenado con periodos_entrenamiento se evalua sin reentrenar
+# sobre periodo_referencia (mes no visto: sin fuga de informacion).
 # drift_alert_threshold: caida maxima de AUC (pp) antes de emitir alerta.
-backtest_train_cutoff: 6
 drift_alert_threshold: 5.0
 
 # --- HPO (Optimizacion de Hiperparametros) ------------------------------------
@@ -88,9 +97,14 @@ hpo:
 #   - Local sin Docker:  sqlite:///mlflow/mlflow.db
 #   - Dentro de Docker:  http://mlflow:5000
 # experiment_name: nombre del experimento en MLflow.
+# modelo_registrado: nombre del modelo en el Model Registry.
+# alias_champion: alias del modelo en produccion (enunciado y repo del
+#   profesor: aliases @champion / @challenger en lugar de stages).
 mlflow:
   tracking_uri: "http://mlflow:5000"
   experiment_name: "AutoML_VentaFinanciera"
+  modelo_registrado: "propension_venta_financiera"
+  alias_champion: "champion"
 
 # --- Metrica de negocio -------------------------------------------------------
 # Se usa en GetBestModel como criterio de desempate cuando dos modelos

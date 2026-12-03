@@ -109,31 +109,44 @@ def _config_hash(config: Dict[str, Any]) -> str:
     return hashlib.md5(contenido).hexdigest()
 
 
-def _hash_datos(input_dir: str) -> str:
-    """Calcula el hash MD5 de todos los CSV en input_dir (orden alfabetico).
+_CACHE_HASH: Dict[str, str] = {}
+
+
+def _hash_datos(input_dir: str, periodos: List[int] | None = None) -> str:
+    """Hash MD5 de los datos de entrenamiento (pN_extrac.csv de ``periodos``).
+
+    Se calcula una sola vez por corrida (cache), no por cada modelo.
 
     Args:
         input_dir: Directorio o archivo CSV de entrada.
+        periodos: Meses de entrenamiento; None = todos los pN_extrac.csv.
 
     Returns:
         Hash MD5 hexadecimal de los datos.
     """
+    clave = f"{input_dir}|{periodos}"
+    if clave in _CACHE_HASH:
+        return _CACHE_HASH[clave]
     md5 = hashlib.md5()
     if os.path.isfile(input_dir):
         archivos = [input_dir]
+    elif periodos:
+        archivos = [os.path.join(input_dir, f"p{int(p)}_extrac.csv") for p in periodos]
     else:
         archivos = sorted(
             os.path.join(input_dir, f)
             for f in os.listdir(input_dir)
-            if f.endswith(".csv")
+            if f.endswith("_extrac.csv")
         )
     for ruta in archivos:
         try:
             with open(ruta, "rb") as f:
-                md5.update(f.read())
+                for bloque in iter(lambda: f.read(1 << 20), b""):
+                    md5.update(bloque)
         except Exception:
             pass
-    return md5.hexdigest()
+    _CACHE_HASH[clave] = md5.hexdigest()
+    return _CACHE_HASH[clave]
 
 
 def _imagen_docker() -> str:
@@ -668,12 +681,15 @@ def _registrar_en_mlflow(
         ruta_pkl = os.path.join(directorio, f"{nombre}_model.pkl")
         tamanio_pkl_kb = round(os.path.getsize(ruta_pkl) / 1024, 1) if os.path.exists(ruta_pkl) else 0
 
-        with mlflow.start_run(run_name=nombre):
+        with mlflow.start_run(run_name=nombre) as run:
+            _mlflow_run_ids[nombre] = run.info.run_id
             # Trazabilidad completa (requisito parcial)
             mlflow.set_tags({
                 "git_commit":        _git_commit(),
                 "git_branch":        _git_branch(),
-                "data_hash":         _hash_datos(input_dir),
+                "data_hash":         _hash_datos(input_dir, config.get("periodos_entrenamiento")),
+                "periodos_entrenamiento": str(config.get("periodos_entrenamiento")),
+                "periodo_referencia": str(config.get("periodo_referencia")),
                 "docker_image":      _imagen_docker(),
                 "config_hash":       _config_hash(config),
                 "airflow_dag_run_id": os.environ.get("AIRFLOW_RUN_ID", "manual"),
@@ -760,44 +776,107 @@ def _registrar_en_mlflow(
         print(f"[MLflow] Advertencia: no se pudo registrar {nombre} ({e})")
 
 
-def promover_campeon(nombre: str, experiment_name: str) -> None:
-    """Promueve el modelo campeon al Model Registry de MLflow en etapa Production.
+def promover_campeon(
+    campeon: Dict[str, Any],
+    datos: Dict[str, Any],
+    config: Dict[str, Any],
+    directorio: str,
+) -> Dict[str, Any] | None:
+    """Registra el campeon de ESTA corrida en el Model Registry con alias @champion.
 
-    Busca el run con mayor auc_test en el experimento y registra el modelo
-    como version Production. Punto extra del parcial.
+    Misma logica que register_champion del repo del profesor:
+    register_model + set_registered_model_alias (aliases en lugar del stage
+    Production). Se usa el run del campeon creado en esta corrida (no el mejor
+    AUC de todo el historial), y en ese run se guardan:
+      - modelo/      : el modelo en formato MLflow (mlflow.sklearn.log_model)
+      - preprocesador/preprocesador.pkl : encoders, scaler y variables, para
+        que la inferencia aplique exactamente la misma transformacion
+      - preprocesador/feature_columns.json
+      - referencia/backtesting_referencia.json : AUC y Gini en el mes de
+        referencia (base del concept drift)
 
     Args:
-        nombre: Nombre del modelo campeon.
-        experiment_name: Nombre del experimento en MLflow.
+        campeon: Registro del campeon devuelto por GetBestModel.
+        datos: Salida del preprocesamiento (encoders, escalador, features).
+        config: Configuracion del sistema.
+        directorio: Directorio de la corrida (data/output/<dag_run_id>).
+
+    Returns:
+        {"modelo_registrado", "version", "alias", "run_id"} o None si falla.
     """
-    if not _MLFLOW_DISPONIBLE:
-        return
+    if not _MLFLOW_DISPONIBLE or not campeon:
+        return None
     try:
         from mlflow.tracking import MlflowClient
+
+        nombre = campeon["nombre"]
+        mcfg = config.get("mlflow", {})
+        modelo_registrado = mcfg.get("modelo_registrado", "propension_venta_financiera")
+        alias = mcfg.get("alias_champion", "champion")
         client = MlflowClient()
-        exp = client.get_experiment_by_name(experiment_name)
-        if exp is None:
-            return
 
-        runs = client.search_runs(
-            experiment_ids=[exp.experiment_id],
-            filter_string=f"tags.modelo = '{nombre}'",
-            order_by=["metrics.auc_test DESC"],
-            max_results=1,
-        )
-        if not runs:
-            return
+        run_id = _mlflow_run_ids.get(nombre)
+        if run_id is None:
+            # Respaldo: run de este modelo en ESTA corrida de Airflow
+            exp = client.get_experiment_by_name(mcfg.get("experiment_name", "AutoML_VentaFinanciera"))
+            dag_run_id = os.environ.get("AIRFLOW_RUN_ID", "manual")
+            runs = client.search_runs(
+                experiment_ids=[exp.experiment_id],
+                filter_string=f"tags.modelo = '{nombre}' and tags.airflow_dag_run_id = '{dag_run_id}'",
+                order_by=["attributes.start_time DESC"],
+                max_results=1,
+            ) if exp else []
+            if not runs:
+                print(f"[MLflow] Advertencia: no se encontro el run del campeon '{nombre}'")
+                return None
+            run_id = runs[0].info.run_id
 
-        run_id = runs[0].info.run_id
-        model_uri = f"runs:/{run_id}/modelos/{nombre}_model.pkl"
+        # Preprocesador y referencia como archivos de la corrida
+        preprocesador = {
+            "encoders": datos.get("encoders", {}),
+            "escalador": datos.get("escalador"),
+            "features": list(datos.get("features", [])),
+            "columnas_id": config.get("columnas_id", []),
+            "columnas_categoricas": config.get("columnas_categoricas", []),
+            "columna_objetivo": config.get("columna_objetivo", "target"),
+        }
+        ruta_prep = os.path.join(directorio, "preprocesador.pkl")
+        joblib.dump(preprocesador, ruta_prep)
+        ruta_feat = os.path.join(directorio, "feature_columns.json")
+        with open(ruta_feat, "w", encoding="utf-8") as f:
+            json.dump(preprocesador["features"], f, indent=2)
 
-        mv = mlflow.register_model(model_uri, nombre)
-        client.transition_model_version_stage(
-            name=nombre,
-            version=mv.version,
-            stage="Production",
-            archive_existing_versions=True,
-        )
-        print(f"[MLflow] Campeon '{nombre}' promovido a Production (version {mv.version})")
+        bt = campeon.get("bloque_backtesting") or {}
+        referencia = {
+            "modelo": nombre,
+            "periodos_entrenamiento": config.get("periodos_entrenamiento"),
+            "periodo_referencia": config.get("periodo_referencia"),
+            "auc_test": round(float(campeon["auc_test"]), 4),
+            "auc_referencia": bt.get("avg_auc_backtest"),
+            "gini_referencia": bt.get("gini_referencia"),
+        }
+        ruta_ref = os.path.join(directorio, "backtesting_referencia.json")
+        with open(ruta_ref, "w", encoding="utf-8") as f:
+            json.dump(referencia, f, indent=2)
+
+        with mlflow.start_run(run_id=run_id):
+            mlflow.sklearn.log_model(
+                campeon["modelo"], artifact_path="modelo", serialization_format="cloudpickle"
+            )
+            mlflow.log_artifact(ruta_prep, artifact_path="preprocesador")
+            mlflow.log_artifact(ruta_feat, artifact_path="preprocesador")
+            mlflow.log_artifact(ruta_ref, artifact_path="referencia")
+            if referencia["gini_referencia"] is not None:
+                mlflow.log_metric("gini_referencia", referencia["gini_referencia"])
+            mlflow.set_tag("rol", "champion")
+
+        mv = mlflow.register_model(f"runs:/{run_id}/modelo", modelo_registrado)
+        client.set_registered_model_alias(modelo_registrado, alias, mv.version)
+        client.set_model_version_tag(modelo_registrado, mv.version, "algoritmo", nombre)
+        print(f"[MLflow] Registrado {modelo_registrado} v{mv.version} ({nombre}) con alias @{alias}")
+        return {"modelo_registrado": modelo_registrado, "version": mv.version,
+                "alias": alias, "run_id": run_id}
     except Exception as e:
-        print(f"[MLflow] Advertencia: no se pudo promover campeon ({e})")
+        # Sin @champion la inferencia no puede correr: la tarea debe fallar.
+        print(f"[MLflow] ERROR: no se pudo registrar el campeon ({e})")
+        raise

@@ -8,9 +8,9 @@ Las entradas más nuevas van **al final**.
 
 | Campo | Valor |
 |---|---|
-| Última actualización | 2026-12-03 11:05 |
-| Fase actual | Fase 0 **terminada** y probada (servicios arriba); commit pendiente de aprobación |
-| Próximo paso | Aprobar commit de la fase 0 → explicar la fase 1 (entrenamiento p1–p5) y aprobarla |
+| Última actualización | 2026-12-03 11:30 |
+| Fase actual | Fase 1 **terminada** y probada (campeón `lda`, `@champion` v1); falta commit local |
+| Próximo paso | Commit local de la fase 1 → explicar la fase 2 (inferencia con `@champion`). Push a GitHub solo cuando el usuario lo pida |
 | Entregas | Avance (Práctica 4): sáb 2026-12-05 10:00 · Final: sáb 2026-12-12 09:00 (último commit en main) |
 | Alcance | Grupo de 1 → solo modelo 1 (propensión, columna `target`) |
 
@@ -103,3 +103,19 @@ No se hace: modelos 2 y 3, supervivencia, runner autohospedado (el repo es públ
   - `http://localhost:8080/health` → metadatabase y scheduler **healthy**. `http://localhost:5000/health` → OK.
   - Executor = **LocalExecutor**. DAGs cargados sin errores de importación: `automl_venta_financiera`, `inferencia_venta_financiera`.
 - **Fase 0 terminada.** Falta solo el commit (se muestra al usuario antes de hacerlo).
+- **11:15** Commit **local** `7772c74` "chore(fase0): entorno portable para el proyecto final" en `main`. **Sin push**: el usuario pidió no enviar nada a GitHub todavía (`main` va 1 commit adelante de `origin/main`).
+  - Git de esta laptop no tenía identidad: se configuró **solo en este repo** con la misma del commit anterior (`Gustavo Abarca Valdiviezo <avaldiviezo@gmail.com>`).
+- **11:30** Se explicó la fase 1 al usuario (sin tocar código). Plan: config con `periodos_entrenamiento [1..5]` y `periodo_referencia 6`; leer solo `pN_extrac.csv`; backtesting honesto en p6; guardar el preprocesador (encoders, scaler, variables) en el run del campeón; registrar con `mlflow.sklearn.log_model` y alias `@champion` sobre el run de esta corrida (como `register_champion` del profesor). Pendiente: aprobación y 3 decisiones (nombre del modelo registrado, muestra 10 %, historial MLflow).
+- **11:40** El usuario **aprobó la fase 1** con las 3 recomendaciones: modelo registrado `propension_venta_financiera`, muestra 10 %, se conserva el historial de MLflow. Cambios (sin commit):
+  1. `config/config.yaml`: + `periodos_entrenamiento: [1,2,3,4,5]`, + `periodo_referencia: 6`, se quitó `backtest_train_cutoff`; en `mlflow:` + `modelo_registrado` y `alias_champion: champion`.
+  2. `src/preprocessing.py` `cargar_dataset`: lee solo `pN_extrac.csv` de los meses indicados (descarga de Drive si faltan) y **muestrea cada mes** antes de concatenar (menos RAM). Sin `periodos` lee todos los `p*_extrac.csv` (nunca `_data_extra` ni `_targets_extra`).
+  3. `src/backtesting.py`: la única ola es p6 (`periodo_referencia`; opcional `periodos_backtesting`). El bloque agrega `gini_referencia` = 2·AUC−1. El encoding de categorías usa un diccionario (antes `enc.transform` fila por fila, muy lento); categoría no vista → −1, igual que antes.
+  4. `src/registry.py`: `promover_campeon(campeon, datos, config, directorio)` ahora sigue a `register_champion` del profesor: usa el run de **esta** corrida, guarda `mlflow.sklearn.log_model` en `modelo/`, `preprocesador/preprocesador.pkl` (encoders, scaler, variables, columnas id/categóricas), `preprocesador/feature_columns.json`, `referencia/backtesting_referencia.json` (AUC y Gini en p6), registra y pone alias `@champion`. Si falla, la tarea falla (antes solo avisaba). `_hash_datos` hashea solo p1–p5 y una vez por corrida (antes leía los 2.8 GB por cada modelo).
+  5. `dags/automl_dag.py`: `validar_datos` verifica p1–p6 con `asegurar_mes`; `registrar_experimentos` llama al nuevo `promover_campeon`. `src/training.py` (ruta sin Airflow) también.
+- **11:12** Prueba rápida en el contenedor (1 % de muestra + regresión logística): lee p1–p5 (15 805 filas, 61 variables, ninguna `target_*`), backtesting solo en p6 → AUC 0.8132, Gini 0.6264. Imports y DAGs sin errores.
+- **11:13** Lanzado el DAG `automl_venta_financiera` (run `manual__2026-12-03T11:13:22+00:00`) con la muestra del 10 %.
+- **11:24** DAG **success** (~10 min: HPO 6.5 min, entrenamiento 1.5 min, backtesting 0.5 min). Salida en `data/output/manual__2026-12-03T11-13-22-00-00/` (no se versiona).
+  - Resultados (AUC test → AUC p6, decay p6 %): xgb 0.858→0.841 (3.7) · lgbm 0.856→0.840 (4.3) · catb 0.852→0.832 (11.2) · svm_lineal 0.843→0.826 (1.0) · mlp 0.841→0.817 (2.3) · **lda 0.839→0.822 (0.9)** · naive_bayes 0.812→0.791 (1.7) · arbol 0.804→0.788 (4.8) · knn 0.658 (descartado: decay 34 %).
+  - **Campeón: `lda`** por el criterio ya existente de `GetBestModel` (menor decay en backtest → AUC backtest → GEC; decisión D4 de P3). **Gini de referencia p6 = 0.6438** (≥ 50 % = "satisfactorio" según enunciado 4.3).
+  - MLflow: `propension_venta_financiera` **v1** con alias **@champion** (run `729c8c1b`, tag `algoritmo=lda`). El run tiene `modelo/`, `preprocesador/preprocesador.pkl`, `preprocesador/feature_columns.json`, `referencia/`. `mlflow.sklearn.load_model("models:/propension_venta_financiera@champion")` carga OK.
+- **Fase 1 terminada.** Pendiente: commit local (mostrar antes).

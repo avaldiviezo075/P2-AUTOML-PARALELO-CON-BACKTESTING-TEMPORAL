@@ -23,14 +23,39 @@ from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import LabelEncoder, StandardScaler
 
 
-def cargar_dataset(
-    input_path: str, sample_fraction: float, seed: int, columna_objetivo: str = "target"
-) -> pd.DataFrame:
-    """Carga el dataset desde un archivo CSV o un directorio de particiones.
+def _ruta_meses(input_dir: str, periodos: List[int] | None, drive_folder: str | None) -> List[str]:
+    """Rutas de los pN_extrac.csv a leer.
 
-    Si ``input_path`` es un archivo, se lee directamente. Si es un directorio,
-    se concatenan todos los archivos ``.csv`` que contenga en un unico
-    DataFrame.
+    Con ``periodos`` se leen solo esos meses; si un archivo falta y hay
+    ``drive_folder`` se descarga del Drive del curso (src/drive.py, logica del
+    profesor). Sin ``periodos`` se leen todos los pN_extrac.csv del directorio.
+    Nunca se leen los archivos _data_extra ni _targets_extra (estos ultimos
+    traen informacion del futuro).
+    """
+    if periodos:
+        from src.drive import asegurar_mes, ruta_mes
+        cfg = {"input_dir": input_dir, "drive_folder": drive_folder}
+        if drive_folder:
+            return [asegurar_mes(cfg, p) for p in periodos]
+        return [ruta_mes(cfg, p) for p in periodos]
+    rutas = glob.glob(os.path.join(input_dir, "p*_extrac.csv"))
+    return sorted(rutas, key=lambda r: int(os.path.basename(r).split("_")[0][1:]))
+
+
+def cargar_dataset(
+    input_path: str,
+    sample_fraction: float,
+    seed: int,
+    columna_objetivo: str = "target",
+    periodos: List[int] | None = None,
+    drive_folder: str | None = None,
+) -> pd.DataFrame:
+    """Carga el dataset desde un archivo CSV o desde los meses pN_extrac.csv.
+
+    Si ``input_path`` es un directorio se leen los meses indicados en
+    ``periodos`` (Proyecto Final: p1..p5), uno por uno, y a cada mes se le
+    aplica el muestreo estratificado antes de concatenar (asi la memoria no
+    crece con el total de filas). Si es un archivo, se lee directamente.
 
     Args:
         input_path: Ruta al archivo CSV o al directorio de particiones.
@@ -38,35 +63,41 @@ def cargar_dataset(
         seed: Semilla aleatoria para el muestreo estratificado.
         columna_objetivo: Nombre de la variable objetivo, usada para que el
             muestreo estratificado mantenga la proporcion de clases.
+        periodos: Meses a leer (p. ej. [1, 2, 3, 4, 5]). None = todos.
+        drive_folder: Carpeta de Drive del curso para descargar meses faltantes.
 
     Returns:
         DataFrame consolidado (y opcionalmente muestreado).
     """
+
+    def _muestrear(df: pd.DataFrame) -> pd.DataFrame:
+        if not 0.0 < sample_fraction < 1.0:
+            return df
+        estratificar_por = df[columna_objetivo] if columna_objetivo in df.columns else None
+        muestra, _ = train_test_split(
+            df, train_size=sample_fraction, stratify=estratificar_por, random_state=seed
+        )
+        return muestra
+
     if os.path.isdir(input_path):
-        rutas = sorted(glob.glob(os.path.join(input_path, "*.csv")))
+        rutas = _ruta_meses(input_path, periodos, drive_folder)
         if not rutas:
-            raise FileNotFoundError(f"No se encontraron archivos CSV en {input_path}.")
-        print(f"[Preprocessing] Lectura de {len(rutas)} particiones CSV.")
-        dataframes = [pd.read_csv(ruta) for ruta in rutas]
-        datos = pd.concat(dataframes, ignore_index=True)
+            raise FileNotFoundError(f"No se encontraron archivos pN_extrac.csv en {input_path}.")
+        faltantes = [r for r in rutas if not os.path.exists(r)]
+        if faltantes:
+            raise FileNotFoundError(f"Faltan meses: {faltantes}")
+        print(f"[Preprocessing] Lectura de {len(rutas)} meses: "
+              f"{[os.path.basename(r) for r in rutas]}")
+        datos = pd.concat([_muestrear(pd.read_csv(r)) for r in rutas], ignore_index=True)
     elif os.path.isfile(input_path):
         print(f"[Preprocessing] Lectura del archivo: {input_path}")
-        datos = pd.read_csv(input_path)
+        datos = _muestrear(pd.read_csv(input_path))
     else:
         raise FileNotFoundError(f"La ruta no existe: {input_path}")
 
-    print(f"[Preprocessing] Registros consolidados: {len(datos)} filas x {datos.shape[1]} columnas.")
-
     if 0.0 < sample_fraction < 1.0:
-        estratificar_por = datos[columna_objetivo] if columna_objetivo in datos.columns else None
-        datos, _ = train_test_split(
-            datos,
-            train_size=sample_fraction,
-            stratify=estratificar_por,
-            random_state=seed,
-        )
-        print(f"[Preprocessing] Muestreo estratificado aplicado: {sample_fraction:.0%} de los datos.")
-
+        print(f"[Preprocessing] Muestreo estratificado por mes: {sample_fraction:.0%} de los datos.")
+    print(f"[Preprocessing] Registros consolidados: {len(datos)} filas x {datos.shape[1]} columnas.")
     return datos
 
 
@@ -199,6 +230,8 @@ def ejecutar_preprocesamiento(config: Dict[str, Any]) -> Dict[str, Any]:
         config.get("sample_fraction", 1.0),
         config.get("random_seed", 42),
         columna_objetivo,
+        periodos=config.get("periodos_entrenamiento"),
+        drive_folder=config.get("drive_folder"),
     )
     datos = depurar_columnas(datos, config.get("columnas_id", []))
     categoricas = config.get("columnas_categoricas", [])

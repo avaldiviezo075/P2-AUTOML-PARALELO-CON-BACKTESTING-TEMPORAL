@@ -3,13 +3,13 @@
 Parcial P3 — Orquestacion con Apache Airflow.
 
 Tareas (D3: granularidad media, una tarea por etapa del pipeline):
-  t1_validar_datos          → compuerta: verifica CSV, esquema y nulos
+  t1_validar_datos          → compuerta: p1..p5 + p6 presentes (descarga de Drive si faltan)
   t2_preprocesar            → carga, imputa, codifica y escala
   t3_optimizar_hpo          → HPO con Optuna TPE sobre modelos configurados
   t4_entrenar_modelos       → entrenamiento paralelo o secuencial
-  t5_backtesting            → walk-forward expanding sobre candidatos P1
+  t5_backtesting            → evalua candidatos en el mes de referencia p6 (no visto)
   t6_seleccionar_campeon    → GetBestModel() con criterio decay→AUC→GEC
-  t7_registrar_experimentos → MLflow: runs, artefactos, tags, compute_logs
+  t7_registrar_experimentos → MLflow: runs, artefactos, tags, compute_logs y alias @champion
   t8_generar_reporte        → imprime resumen y results_summary.json
 
 Decisiones de diseno:
@@ -90,33 +90,32 @@ default_args = {
 # ---------------------------------------------------------------------------
 
 def t1_validar_datos(**ctx) -> None:
-    """Verifica CSV, columna objetivo, esquema y tasa de nulos.
+    """Compuerta: verifica los meses de entrenamiento y el de referencia.
 
-    Comprueba que existan los 10 archivos p1..p10, que la columna objetivo
-    este presente y que ninguna particion tenga mas del 95% de nulos en el
-    target. Detiene el DAG con ValueError si alguna validacion falla.
+    Proyecto Final: deben existir pN_extrac.csv de periodos_entrenamiento
+    (p1..p5) y de periodo_referencia (p6). Si falta alguno se descarga del
+    Drive del curso (src/drive.py, logica del profesor). Se verifica que la
+    columna objetivo exista y no tenga mas de 95% de nulos.
     """
-    import glob
     import pandas as pd
+    from src.drive import asegurar_mes
 
     cfg = _cargar_config()
     input_dir = cfg["input_dir"]
     columna_objetivo = cfg.get("columna_objetivo", "target")
+    periodos = list(cfg.get("periodos_entrenamiento", [])) + [cfg.get("periodo_referencia", 6)]
 
-    archivos = sorted(glob.glob(os.path.join(input_dir, "*.csv")))
-    if not archivos:
-        raise ValueError(f"[Validacion] No se encontraron CSV en: {input_dir}")
-
-    print(f"[Validacion] {len(archivos)} archivo(s) encontrado(s).")
-
-    for ruta in archivos[:3]:
+    for p in periodos:
+        ruta = asegurar_mes(cfg, p)
         df = pd.read_csv(ruta, nrows=500)
         if columna_objetivo not in df.columns:
             raise ValueError(f"[Validacion] Columna '{columna_objetivo}' no encontrada en {ruta}")
         if df[columna_objetivo].isna().mean() > 0.95:
             raise ValueError(f"[Validacion] {ruta}: >95% nulos en '{columna_objetivo}'")
+        print(f"[Validacion] p{p}: OK ({os.path.basename(ruta)})")
 
-    print("[Validacion] Datos validados correctamente.")
+    print(f"[Validacion] Entrenamiento {cfg.get('periodos_entrenamiento')} | "
+          f"referencia p{cfg.get('periodo_referencia')}: datos validados.")
     dag_run_id = ctx["dag_run"].run_id.replace(":", "-").replace("+", "-")
     ctx["ti"].xcom_push(key="dag_run_id", value=dag_run_id)
     ctx["ti"].xcom_push(key="input_dir", value=input_dir)
@@ -245,10 +244,10 @@ def t4_entrenar_modelos(**ctx) -> None:
 # ---------------------------------------------------------------------------
 
 def t5_backtesting(**ctx) -> None:
-    """Evalua candidatos P1 sobre particiones futuras sin reentrenarlos.
+    """Evalua candidatos sobre el mes de referencia (p6) sin reentrenarlos.
 
-    Parcial P3: usa el modelo ya entrenado y las transformaciones del
-    preprocesamiento original para evaluar p_(cutoff+1)..p_n sin fit.
+    Usa el modelo ya entrenado con p1..p5 y las transformaciones del
+    preprocesamiento original (sin fit): p6 nunca se vio al entrenar.
     """
     from src.training import _ejecutar_backtesting_candidatos
 
@@ -415,10 +414,12 @@ def t7_registrar_experimentos(**ctx) -> None:
     }
     guardar_compute_logs(directorio, logs_modelos, logs_tareas)
 
-    # Promover campeon al Model Registry (punto extra)
-    if nombre_campeon:
-        experimento = cfg.get("mlflow", {}).get("experiment_name", "AutoML_VentaFinanciera")
-        promover_campeon(nombre_campeon, experimento)
+    # Registrar el campeon de esta corrida con alias @champion (enunciado: aliases)
+    if campeon:
+        ruta_datos = ti.xcom_pull(key="ruta_datos", task_ids="preprocesar")
+        registro = promover_campeon(campeon, _load(ruta_datos), cfg, directorio)
+        if registro:
+            ti.xcom_push(key="champion_version", value=str(registro["version"]))
 
     ti.xcom_push(key="directorio", value=directorio)
     print(f"[Registro] Artefactos guardados en: {directorio}")
