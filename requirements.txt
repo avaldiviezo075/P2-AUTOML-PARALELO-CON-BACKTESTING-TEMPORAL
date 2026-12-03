@@ -26,3 +26,8 @@ psutil==6.1.1
 
 # --- Orquestacion (solo dentro del contenedor Airflow) ------------------------
 apache-airflow==2.10.5
+# Driver de Postgres para la base de metadatos de Airflow (LocalExecutor)
+psycopg2-binary==2.9.10
+
+# --- Datos: descarga desde la carpeta de Drive del curso (src/drive.py) -------
+gdown==5.2.0

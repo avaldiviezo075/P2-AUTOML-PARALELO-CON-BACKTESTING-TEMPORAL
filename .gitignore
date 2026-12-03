@@ -61,3 +61,17 @@ data/output/inference/referencia/scores_*.csv
 
 # Copia de trabajo del repo original (no forma parte del entregable)
 MLOPS-PARCIAL - ORIGINAL/
+
+# PROYECTO FINAL — material del curso y del profesor en docs/ (no es entregable)
+docs/ARQUITECTURA/
+docs/DIAGRAMA/
+docs/TABLERO/
+docs/MANUAL DE GIT/
+docs/MANUAL DE MONITOREO E INFERENCIA/
+docs/pipeline-inferencia-monitoreo-urp-mcd-mlops-2602/
+docs/\[PROYECTO FINAL\]*.docx
+
+# PROYECTO FINAL — artefactos nuevos de MLflow y modelos serializados.
+# Lo ya versionado sigue en el repo; solo se deja de agregar mas peso.
+mlflow/artifacts/
+*.pkl

@@ -14,6 +14,11 @@
 input_dir: "data/input"
 output_dir: "data/output"
 
+# drive_folder: carpeta de Google Drive del curso (Dataset final, p1-p12).
+#   src/drive.py descarga pN_extrac.csv de aqui si no existe en input_dir
+#   (misma logica que el repo de ejemplo del profesor, S14).
+drive_folder: "1ZaKpwjUIt754fDc947y2FTFPLOmksig-"
+
 # --- Reproducibilidad ---------------------------------------------------------
 # random_seed: semilla fija aplicada al split y a todos los modelos.
 random_seed: 42

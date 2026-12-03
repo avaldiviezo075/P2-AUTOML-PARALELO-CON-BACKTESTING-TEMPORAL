@@ -1,0 +1,16 @@
+# El codigo llega al contenedor por el volumen .:/app (docker-compose.yml).
+# Nada de esto debe copiarse a la imagen: la haria pesada y lenta de construir.
+.git
+data/
+mlflow/
+airflow/
+docs/
+CLASES/
+documentos/
+**/__pycache__
+**/*.pyc
+.pytest_cache/
+catboost_info/
+.env
+.env.*
+*.env
