@@ -58,6 +58,7 @@ mcd402-mlops-main/
 **/scores_clientes.csv
 data/output/inference/referencia/*.pkl
 data/output/inference/referencia/scores_*.csv
+data/output/inference/referencia/**/scores_*.csv
 
 # Copia de trabajo del repo original (no forma parte del entregable)
 MLOPS-PARCIAL - ORIGINAL/

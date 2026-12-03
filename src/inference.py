@@ -1,14 +1,11 @@
-"""Inferencia del campeon del parcial (Practica 3, Secciones 4 y 7.1).
+"""Inferencia mensual con el modelo @champion (Proyecto Final, fase 2).
 
-Carga el campeon sin reentrenarlo, reconstruye el preprocesamiento del
-entrenamiento reutilizando ``ejecutar_preprocesamiento`` (src/preprocessing.py)
-y construye la referencia contra la que se monitorea cada mes.
-
-El parcial no guardo el StandardScaler ni los LabelEncoder (solo viajaron por un
-pickle temporal del DAG). Como ``ejecutar_preprocesamiento`` es determinista
-(misma config, misma semilla), llamarlo de nuevo reproduce exactamente las
-mismas transformaciones; la reconstruccion se valida comparando el AUC test del
-campeon con el registrado en el parcial.
+El modelo se carga del Model Registry de MLflow por alias
+(``models:/<modelo_registrado>@champion``), igual que ``load_champion`` del repo
+del profesor. El preprocesador (encoders, scaler y variables) se descarga del
+mismo run del champion, asi la inferencia aplica exactamente la transformacion
+del entrenamiento sin volver a entrenarla. La referencia del monitoreo se
+construye sobre el mes de referencia (p6) una vez por version del champion.
 """
 
 from __future__ import annotations
@@ -48,7 +45,6 @@ from src.drift import (  # noqa: E402
     psi_categorica,
 )
 from src.evaluation import calcular_auc, obtener_puntajes  # noqa: E402
-from src.preprocessing import cargar_dataset, ejecutar_preprocesamiento  # noqa: E402
 
 
 # =============================================================================
@@ -72,7 +68,7 @@ def cargar_config(ruta: str | None = None) -> Dict[str, Any]:
     cfg["input_dir"] = os.path.join(PROJECT_ROOT, cfg.get("input_dir", "data/input"))
     cfg["output_dir"] = os.path.join(PROJECT_ROOT, cfg.get("output_dir", "data/output"))
     inf = cfg.setdefault("inference", {})
-    for clave in ("ruta_modelo_respaldo", "ruta_metadata_campeon", "output_dir", "referencia_dir"):
+    for clave in ("output_dir", "referencia_dir"):
         if inf.get(clave) and not os.path.isabs(inf[clave]):
             inf[clave] = os.path.join(PROJECT_ROOT, inf[clave])
     return cfg
@@ -88,73 +84,66 @@ def _hash_archivo(ruta: str) -> str:
 # Campeon
 # =============================================================================
 
-def _cargar_desde_registry(nombre: str, stage: str) -> Dict[str, Any] | None:
-    """Intenta cargar el campeon desde el Model Registry de MLflow.
-
-    Args:
-        nombre: Nombre del modelo registrado.
-        stage: Stage de la version a cargar (el parcial promueve a Production).
-
-    Returns:
-        Diccionario con modelo, version y run_id, o None si el Registry no
-        esta disponible o no contiene el modelo.
-    """
-    try:
-        import mlflow
-        from mlflow.tracking import MlflowClient
-    except ImportError:
-        return None
-    os.environ.setdefault("MLFLOW_HTTP_REQUEST_MAX_RETRIES", "0")
-    os.environ.setdefault("MLFLOW_HTTP_REQUEST_TIMEOUT", "5")
-    try:
-        client = MlflowClient()
-        versiones = client.get_latest_versions(nombre, stages=[stage])
-        if not versiones:
-            return None
-        mv = versiones[0]
-        ruta = mlflow.artifacts.download_artifacts(
-            run_id=mv.run_id, artifact_path=f"modelos/{nombre}_model.pkl"
-        )
-        return {"modelo": joblib.load(ruta), "version": str(mv.version), "run_id": mv.run_id,
-                "origen": "registry", "ruta": ruta}
-    except Exception as e:  # Registry caido o sin el modelo: se usa el artefacto
-        print(f"[Inferencia] Registry no disponible ({type(e).__name__}); se usa el artefacto del parcial.")
-        return None
+def _configurar_tracking(config: Dict[str, Any]):
+    """Apunta MLflow al servidor (MLFLOW_TRACKING_URI de docker-compose o config.yaml)."""
+    import mlflow
+    uri = os.environ.get("MLFLOW_TRACKING_URI") or config.get("mlflow", {}).get("tracking_uri")
+    if uri:
+        mlflow.set_tracking_uri(uri)
+    return mlflow
 
 
-def cargar_campeon(config: Dict[str, Any]) -> Dict[str, Any]:
-    """Carga el campeon del parcial sin reentrenarlo.
-
-    Primero intenta el Model Registry (stage del parcial). Si no esta disponible,
-    usa el mismo artefacto .pkl del parcial (la Seccion 2 lo admite).
-
-    Args:
-        config: Configuracion (bloque ``inference``).
+def info_champion(config: Dict[str, Any]) -> Dict[str, Any]:
+    """Version del modelo que tiene hoy el alias @champion (sin cargar el modelo).
 
     Returns:
-        Diccionario con ``modelo``, ``nombre``, ``version``, ``origen``,
-        ``ruta`` y ``hash_modelo``.
+        ``modelo_registrado``, ``alias``, ``version``, ``run_id`` y ``nombre``
+        (algoritmo, tag de la version).
     """
-    inf = config["inference"]
-    nombre = inf["nombre_campeon"]
-    cargado = _cargar_desde_registry(nombre, inf.get("modelo_stage", "Production"))
-    if cargado is None:
-        ruta = inf["ruta_modelo_respaldo"]
-        if not os.path.exists(ruta):
-            raise FileNotFoundError(f"No se encontro el artefacto del campeon: {ruta}")
-        cargado = {"modelo": joblib.load(ruta), "run_id": None, "origen": "artefacto", "ruta": ruta}
-    hash_modelo = _hash_archivo(cargado["ruta"])
-    # La identidad del modelo es el hash de su artefacto: asi la misma corrida de
-    # inferencia se reconoce igual se cargue el campeon del Registry o del .pkl.
-    # La version del Registry (si hay) se conserva aparte, solo como informacion.
-    cargado["version_registry"] = cargado.get("version")
-    cargado["version"] = f"artefacto:{hash_modelo[:12]}"
-    cargado["nombre"] = nombre
-    cargado["hash_modelo"] = hash_modelo
-    print(f"[Inferencia] Campeon '{nombre}' cargado desde {cargado['origen']} (version {cargado['version']}, "
-          f"registry v{cargado['version_registry']})." if cargado["version_registry"] else
-          f"[Inferencia] Campeon '{nombre}' cargado desde {cargado['origen']} (version {cargado['version']}).")
-    return cargado
+    from mlflow.tracking import MlflowClient
+    _configurar_tracking(config)
+    mcfg = config.get("mlflow", {})
+    nombre_reg = mcfg.get("modelo_registrado", "propension_venta_financiera")
+    alias = mcfg.get("alias_champion", "champion")
+    mv = MlflowClient().get_model_version_by_alias(nombre_reg, alias)
+    return {"modelo_registrado": nombre_reg, "alias": alias, "version": str(mv.version),
+            "run_id": mv.run_id, "nombre": (mv.tags or {}).get("algoritmo", "desconocido")}
+
+
+def cargar_campeon(config: Dict[str, Any], version: str | None = None) -> Dict[str, Any]:
+    """Carga el champion del Model Registry con su preprocesador y su referencia.
+
+    Misma logica que ``load_champion`` del repo del profesor. Si se indica
+    ``version``, se carga esa version exacta (asi todas las tareas de una misma
+    corrida usan el mismo modelo aunque el alias se mueva a mitad de camino).
+
+    Args:
+        config: Configuracion completa.
+        version: Version fija del modelo registrado; None = la del alias @champion.
+
+    Returns:
+        Diccionario con ``modelo``, ``preprocesador``, ``referencia_bt`` y los
+        datos de :func:`info_champion`.
+    """
+    mlflow = _configurar_tracking(config)
+    import mlflow.sklearn
+    from mlflow.tracking import MlflowClient
+    info = info_champion(config)
+    if version is not None and str(version) != info["version"]:
+        mv = MlflowClient().get_model_version(info["modelo_registrado"], str(version))
+        info.update({"version": str(mv.version), "run_id": mv.run_id,
+                     "nombre": (mv.tags or {}).get("algoritmo", "desconocido")})
+    modelo = mlflow.sklearn.load_model(f"models:/{info['modelo_registrado']}/{info['version']}")
+    ruta_prep = mlflow.artifacts.download_artifacts(
+        run_id=info["run_id"], artifact_path="preprocesador/preprocesador.pkl")
+    ruta_ref = mlflow.artifacts.download_artifacts(
+        run_id=info["run_id"], artifact_path="referencia/backtesting_referencia.json")
+    with open(ruta_ref, "r", encoding="utf-8") as f:
+        referencia_bt = json.load(f)
+    print(f"[Inferencia] Champion {info['modelo_registrado']} v{info['version']} "
+          f"({info['nombre']}, run {info['run_id'][:8]}) cargado por alias @{info['alias']}.")
+    return {**info, "modelo": modelo, "preprocesador": joblib.load(ruta_prep),
+            "referencia_bt": referencia_bt, "origen": "registry", "hash_modelo": info["run_id"]}
 
 
 # =============================================================================
@@ -246,29 +235,42 @@ def _perfil_variable(serie: pd.Series, categorica: bool, n_cortes: int, otros: s
     return perfil
 
 
-def construir_referencia(config: Dict[str, Any], forzar: bool = False) -> Dict[str, Any]:
-    """Reconstruye el preprocesamiento del campeon y guarda la referencia del monitoreo.
+def directorio_referencia(config: Dict[str, Any], version: str) -> str:
+    """Carpeta de la referencia de una version del champion (referencia/v<N>)."""
+    return os.path.join(config["inference"]["referencia_dir"], f"v{version}")
+
+
+def construir_referencia(config: Dict[str, Any], campeon: Dict[str, Any], forzar: bool = False) -> Dict[str, Any]:
+    """Construye la referencia del monitoreo sobre el mes de referencia (p6).
 
     Pasos:
-      1. Llama a ``ejecutar_preprocesamiento`` (misma funcion y config del parcial).
-      2. Verifica que el AUC test del campeon sea el del parcial (si no, aborta).
-      3. Toma de la muestra train/test las filas de los meses de referencia (D10).
-      4. Ajusta la calibracion Platt con el test de esos meses.
-      5. Calcula y guarda los cortes y distribuciones de referencia (crudo,
-         preprocesado y score).
+      1. Lee p6 completo (con target) y le aplica el preprocesador del champion.
+      2. Verifica que el AUC del champion en p6 sea el del backtesting guardado
+         en su run de MLflow (si no coincide, se detiene: algo cambio).
+      3. Ajusta la calibracion Platt con p6 (mes con target conocido, no usado
+         en el entrenamiento).
+      4. Guarda cortes y distribuciones de referencia (crudo, preprocesado,
+         score y grupos), volumen y fecha de p6, y los scores de p6 por cliente
+         (base de la matriz de migracion del primer mes de produccion).
 
-    Es idempotente: si la referencia ya existe y ``forzar`` es False, solo la lee.
+    Es idempotente: una referencia por version del champion; si ya existe y
+    ``forzar`` es False, solo la lee.
 
     Args:
         config: Configuracion completa (salida de ``cargar_config``).
+        campeon: Salida de :func:`cargar_campeon`.
         forzar: Si es True, reconstruye aunque ya exista.
 
     Returns:
         Resumen de la referencia (el mismo que se guarda en referencia_resumen.json).
     """
+    from src.drive import asegurar_mes
+    from src.monitoring import contar_filas_csv
+    from src.posprocessing import calcular_puntuacion
+
     inf = config["inference"]
     mon = config["monitoreo_drift"]
-    ref_dir = inf["referencia_dir"]
+    ref_dir = directorio_referencia(config, campeon["version"])
     ruta_json = os.path.join(ref_dir, "referencia_resumen.json")
     ruta_pkl = os.path.join(ref_dir, "referencia.pkl")
     if os.path.exists(ruta_json) and os.path.exists(ruta_pkl) and not forzar:
@@ -277,118 +279,83 @@ def construir_referencia(config: Dict[str, Any], forzar: bool = False) -> Dict[s
 
     os.makedirs(ref_dir, exist_ok=True)
     objetivo = config.get("columna_objetivo", "target")
-    categoricas: List[str] = config.get("columnas_categoricas", [])
-    meses_ref: List[str] = mon["meses_referencia"]
+    prep = campeon["preprocesador"]
+    features: List[str] = prep["features"]
+    categoricas: List[str] = prep.get("columnas_categoricas", [])
     n_cortes = int(mon.get("n_cortes", 10))
     otros = mon.get("categoria_otros", "Otros")
-
-    # 1. Mismo preprocesamiento del parcial
-    datos = ejecutar_preprocesamiento(config)
-    X_train, X_test = datos["X_train"], datos["X_test"]
-    y_train, y_test = datos["y_train"], datos["y_test"]
-    features: List[str] = datos["features"]
-
-    # 2. Verificacion del AUC contra el parcial
-    campeon = cargar_campeon(config)
+    periodo = int(config.get("periodo_referencia", 6))
+    mes_ref = f"p{periodo}"
     modelo = campeon["modelo"]
-    with open(inf["ruta_metadata_campeon"], "r", encoding="utf-8") as f:
-        perf = json.load(f)["performance"]
-    auc_test = calcular_auc(modelo, X_test, y_test)
-    auc_train = calcular_auc(modelo, X_train, y_train)
-    verificacion = {
-        "auc_test_reconstruido": round(auc_test, 6),
-        "auc_test_parcial": perf["auc_test"],
-        "auc_train_reconstruido": round(auc_train, 6),
-        "auc_train_parcial": perf["auc_train"],
-        "tolerancia": inf["tolerancia_auc"],
-    }
-    verificacion["coincide"] = bool(
-        abs(auc_test - perf["auc_test"]) <= inf["tolerancia_auc"]
-        and abs(auc_train - perf["auc_train"]) <= inf["tolerancia_auc"]
-    )
-    print(f"[Referencia] Verificacion AUC: {verificacion}")
+
+    # 1. Mes de referencia completo, con target
+    ruta_ref = asegurar_mes(config, periodo)
+    raw = pd.read_csv(ruta_ref)
+    y_ref = raw[objetivo].astype(int).to_numpy()
+    X_ref = preprocesar_mes(config, raw.drop(columns=[objetivo]), prep)
+
+    # 2. Verificacion contra el backtesting del entrenamiento
+    auc_ref = calcular_auc(modelo, X_ref, y_ref)
+    auc_bt = campeon["referencia_bt"].get("auc_referencia")
+    tol = float(inf.get("tolerancia_auc", 0.001))
+    verificacion = {"auc_referencia_inferencia": round(auc_ref, 6), "auc_referencia_entrenamiento": auc_bt,
+                    "tolerancia": tol,
+                    "coincide": bool(auc_bt is not None and abs(auc_ref - auc_bt) <= tol)}
+    print(f"[Referencia] Verificacion AUC en {mes_ref}: {verificacion}")
     if not verificacion["coincide"]:
-        raise RuntimeError(
-            "El preprocesamiento reconstruido no reproduce el AUC del parcial: "
-            f"{verificacion}. Se detiene la construccion de la referencia."
-        )
+        raise RuntimeError(f"El AUC del champion en {mes_ref} no coincide con el del entrenamiento: {verificacion}")
 
-    # 3. Filas de los meses de referencia (el mes se recupera por el indice del muestreo)
-    raw = cargar_dataset(config["input_dir"], config.get("sample_fraction", 1.0),
-                         config.get("random_seed", 42), objetivo)
-    col_mes = inf["columna_mes"]
-    X_all = pd.concat([X_train, X_test])
-    if not X_all.index.sort_values().equals(raw.index.sort_values()):
-        raise RuntimeError("La muestra cruda no coincide con la del preprocesamiento (indices distintos).")
-    mes_all = raw.loc[X_all.index, col_mes]
-    X_ref = X_all[mes_all.isin(meses_ref)]
-    raw_ref = raw.loc[X_ref.index, features]
-    mes_test = raw.loc[X_test.index, col_mes]
-    mask_test = mes_test.isin(meses_ref).to_numpy()
-
-    # 4. Calibracion Platt con el test de los meses de referencia
-    lo_test = obtener_log_odds(modelo, X_test[mask_test])
-    calibrador = ajustar_calibrador(lo_test, np.asarray(y_test)[mask_test])
-    prob_ref = aplicar_calibrador(obtener_log_odds(modelo, X_ref), calibrador)
+    # 3. Calibracion Platt sobre p6
+    lo_ref = obtener_log_odds(modelo, X_ref)
+    calibrador = ajustar_calibrador(lo_ref, y_ref)
+    prob_ref = aplicar_calibrador(lo_ref, calibrador)
     prob_modelo_ref = obtener_puntajes(modelo, X_ref)[0]
 
-    # 5. Perfiles de referencia
+    # 4. Perfiles de referencia
+    raw_ref = raw[features]
     perfil_crudo = {c: _perfil_variable(raw_ref[c], c in categoricas, n_cortes, otros) for c in features}
     perfil_prep = {c: _perfil_variable(X_ref[c], c in categoricas, n_cortes, otros) for c in features}
     cortes_score = calcular_cortes(prob_ref, n_cortes)
-    perfil_score = {
-        "cortes": cortes_score,
-        "dist": [float(x) for x in distribucion_por_cortes(prob_ref, cortes_score)],
-    }
-
+    perfil_score = {"cortes": cortes_score,
+                    "dist": [float(x) for x in distribucion_por_cortes(prob_ref, cortes_score)]}
     diagnostico_score = {
         "n_filas_referencia": int(len(X_ref)),
-        "filas_por_mes": {m: int(n) for m, n in mes_all[mes_all.isin(meses_ref)].value_counts().sort_index().items()},
+        "filas_por_mes": {mes_ref: int(len(X_ref))},
+        "tasa_target_pct": round(float(y_ref.mean() * 100), 4),
+        "prob_media_pct": round(float(prob_ref.mean() * 100), 4),
         "prob_modelo_pct_extremos": round(float(np.mean((prob_modelo_ref < 1e-3) | (prob_modelo_ref > 1 - 1e-3)) * 100), 2),
-        "prob_modelo_valores_unicos": int(pd.Series(prob_modelo_ref).nunique()),
         "score_calibrado_valores_unicos": int(pd.Series(prob_ref).nunique()),
         "score_calibrado_cortes_unicos": len(cortes_score),
         "score_calibrado_min": float(prob_ref.min()),
         "score_calibrado_max": float(prob_ref.max()),
     }
 
-    # Grupos de ejecucion de la referencia (cortes de puntuacion fijos, para ver desplazamientos)
-    from src.monitoring import contar_filas_csv
-    from src.posprocessing import calcular_puntuacion
+    # Grupos de ejecucion de la referencia (cortes de puntuacion fijos)
     dist_ge = config["posprocesamiento"]["dist_ge"]
     n_grupos = len(dist_ge) - 1
-    punt_ref = calcular_puntuacion(raw.loc[X_ref.index], prob_ref, config)["puntuacion_tlv"].to_numpy()
+    punt_ref = calcular_puntuacion(raw, prob_ref, config)["puntuacion_tlv"].to_numpy()
     cortes_punt = [float(c) for c in np.quantile(punt_ref, dist_ge[1:-1])]
     grupos_ref = asignar_grupos_referencia(punt_ref, cortes_punt, n_grupos)
-    perfil_grupos = {
-        "cortes_puntuacion": cortes_punt,
-        "dist": proporciones_enteros(grupos_ref, list(range(1, n_grupos + 1))),
-    }
+    perfil_grupos = {"cortes_puntuacion": cortes_punt,
+                     "dist": proporciones_enteros(grupos_ref, list(range(1, n_grupos + 1)))}
 
-    # Volumen y fecha de cada mes de referencia (insumo de la llegada de datos)
-    volumen, fechas = {}, {}
-    for m in meses_ref:
-        ruta_m = os.path.join(config["input_dir"], inf["patron_archivo_mes"].format(mes=m))
-        volumen[m] = contar_filas_csv(ruta_m)
-        fechas[m] = int(pd.read_csv(ruta_m, usecols=[inf["columna_fecha"]], nrows=1).iloc[0, 0])
+    volumen = {mes_ref: contar_filas_csv(ruta_ref)}
+    fechas = {mes_ref: int(raw[inf["columna_fecha"]].iloc[0])}
 
-    # Scores del ultimo mes de referencia completo (para la matriz de transicion de p7)
-    mes_ant = mon["mes_anterior_referencia"]
-    d_ant = cargar_mes(config, mes_ant)
-    X_ant = preprocesar_mes(config, d_ant["df"], {"features": features, "encoders": datos["encoders"],
-                                                   "escalador": datos["escalador"]})
-    prob_ant = generar_scores(modelo, X_ant, calibrador)
-    pd.DataFrame({inf["columna_id"]: d_ant["df"][inf["columna_id"]].to_numpy(), "prob": prob_ant}).to_csv(
-        os.path.join(ref_dir, f"scores_{mes_ant}.csv"), index=False)
+    # Scores de p6 por cliente (matriz de migracion del primer mes de produccion)
+    pd.DataFrame({inf["columna_id"]: raw[inf["columna_id"]].to_numpy(), "prob": prob_ref}).to_csv(
+        os.path.join(ref_dir, f"scores_{mes_ref}.csv"), index=False)
 
     resumen = {
-        "meses_referencia": meses_ref,
+        "meses_referencia": [mes_ref],
         "grupos": perfil_grupos,
         "volumen_filas": volumen,
         "fechas_referencia": fechas,
         "n_cortes": n_cortes,
-        "modelo": {k: campeon[k] for k in ("nombre", "version", "origen", "hash_modelo")},
+        "modelo": {k: campeon[k] for k in ("modelo_registrado", "alias", "version", "run_id", "nombre")},
         "verificacion_auc": verificacion,
+        "auc_referencia": round(auc_ref, 6),
+        "gini_referencia": round(2 * auc_ref - 1, 6),
         "calibrador": calibrador,
         "features": features,
         "categoricas": [c for c in categoricas if c in features],
@@ -399,13 +366,9 @@ def construir_referencia(config: Dict[str, Any], forzar: bool = False) -> Dict[s
     }
     with open(ruta_json, "w", encoding="utf-8") as f:
         json.dump(resumen, f, indent=2)
-    joblib.dump({
-        "features": features,
-        "encoders": datos["encoders"],
-        "escalador": datos["escalador"],
-        "calibrador": calibrador,
-        "meses_referencia": meses_ref,
-    }, ruta_pkl)
+    joblib.dump({"features": features, "encoders": prep["encoders"], "escalador": prep["escalador"],
+                 "calibrador": calibrador, "meses_referencia": [mes_ref],
+                 "version": campeon["version"]}, ruta_pkl)
     print(f"[Referencia] Guardada en {ref_dir}")
     return resumen
 
@@ -443,10 +406,9 @@ def cargar_mes(config: Dict[str, Any], mes: str) -> Dict[str, Any]:
         Diccionario con ``df`` (sin target), ``ruta``, ``data_hash``,
         ``n_filas`` y ``fecha`` (valor de p_fecinformacion).
     """
+    from src.drive import asegurar_mes
     inf = config["inference"]
-    ruta = os.path.join(config["input_dir"], inf["patron_archivo_mes"].format(mes=mes))
-    if not os.path.exists(ruta):
-        raise FileNotFoundError(f"No existe el archivo del mes {mes}: {ruta}")
+    ruta = asegurar_mes(config, _numero_mes(mes))  # si falta, se descarga del Drive del curso
     df = pd.read_csv(ruta)
     col_fecha = inf["columna_fecha"]
     fechas = df[col_fecha].dropna().unique()
@@ -796,7 +758,9 @@ def registrar_inferencia(
     nombre = f"inferencia_{meta['mes']}_{meta['corrida_inf']}"
     with mlflow.start_run(run_id=run_id) if run_id else mlflow.start_run(run_name=nombre) as run:
         mlflow.set_tags({**_tags_trazabilidad(meta, airflow_run_id), "etapa": "inferencia",
-                         "model_name": config["inference"]["nombre_campeon"],
+                         "model_name": meta.get("model_name", "desconocido"),
+                         "modelo_registrado": meta.get("modelo_registrado", ""),
+                         "model_alias": meta.get("model_alias", ""),
                          "n_clientes": str(meta["n_filas"])})
         mlflow.log_metric("n_clientes", meta["n_filas"])
         resumen = pd.read_csv(resumen_grupos_csv)

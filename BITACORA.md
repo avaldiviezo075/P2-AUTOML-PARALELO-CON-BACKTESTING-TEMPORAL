@@ -9,8 +9,8 @@ Las entradas más nuevas van **al final**.
 | Campo | Valor |
 |---|---|
 | Última actualización | 2026-12-03 11:30 |
-| Fase actual | Fase 1 **terminada** y probada (campeón `lda`, `@champion` v1); falta commit local |
-| Próximo paso | Commit local de la fase 1 → explicar la fase 2 (inferencia con `@champion`). Push a GitHub solo cuando el usuario lo pida |
+| Fase actual | Fase 2 **terminada** y probada (p7 y p11); falta commit local |
+| Próximo paso | Commit local de la fase 2 → explicar la fase 3 (DAG de monitoreo nivel 1 y 2) y esperar aprobación. Push solo cuando el usuario lo pida |
 | Entregas | Avance (Práctica 4): sáb 2026-12-05 10:00 · Final: sáb 2026-12-12 09:00 (último commit en main) |
 | Alcance | Grupo de 1 → solo modelo 1 (propensión, columna `target`) |
 
@@ -119,3 +119,16 @@ No se hace: modelos 2 y 3, supervivencia, runner autohospedado (el repo es públ
   - **Campeón: `lda`** por el criterio ya existente de `GetBestModel` (menor decay en backtest → AUC backtest → GEC; decisión D4 de P3). **Gini de referencia p6 = 0.6438** (≥ 50 % = "satisfactorio" según enunciado 4.3).
   - MLflow: `propension_venta_financiera` **v1** con alias **@champion** (run `729c8c1b`, tag `algoritmo=lda`). El run tiene `modelo/`, `preprocesador/preprocesador.pkl`, `preprocesador/feature_columns.json`, `referencia/`. `mlflow.sklearn.load_model("models:/propension_venta_financiera@champion")` carga OK.
 - **Fase 1 terminada.** Pendiente: commit local (mostrar antes).
+- **11:35** El usuario aprobó: commit **local** `4ad5f70` "feat(fase1): entrenamiento p1-p5, backtesting en p6 y alias @champion" (7 archivos). **Sin push** (`main` va 2 commits adelante de `origin/main`). El usuario recordó: **actualizar siempre la bitácora**.
+- **11:50** El usuario dijo "procede fase 2". Se revisó `dags/inference_dag.py`, `src/inference.py` y el `inference_dag.py` del profesor, y se le presentó el plan de la fase 2 (sin tocar código). Hallazgos: la inferencia actual usa el nombre fijo `naive_bayes_gaussiano`, stage `Production`, un `.pkl` de respaldo y **re-ejecuta todo el preprocesamiento** para reconstruir scaler/encoders y verificar el AUC del parcial; el monitoreo está dentro del DAG de inferencia (el profesor lo separa en otro DAG disparado con `TriggerDagRunOperator`, `wait_for_completion=False`). Las categorías nuevas ya se manejan (→ −1). Pendiente: aprobación del plan.
+- **12:00** El usuario **aprobó la fase 2** ("procede"). Cambios (sin commit):
+  1. `src/inference.py`: `info_champion` + `cargar_campeon(config, version=None)` cargan por alias `@champion` (como `load_champion` del profesor) el modelo, `preprocesador/preprocesador.pkl` y `referencia/backtesting_referencia.json` del run del champion; se eliminó la carga por stage `Production` y el `.pkl` de respaldo. `construir_referencia(config, campeon)` ya **no re-ejecuta el preprocesamiento**: usa p6 completo con el preprocesador guardado, verifica el AUC en p6 contra el del entrenamiento (tolerancia 0.001), ajusta Platt en p6, guarda perfiles (crudo, preprocesado, score, grupos), volumen/fecha y `scores_p6.csv`, en `data/output/inference/referencia/v<versión>/` (una referencia por versión del champion). `cargar_mes` descarga de Drive si falta el mes.
+  2. `dags/inference_dag.py`: forma del DAG del profesor: `validar_entrada → cargar_champion → preparar_referencia → preprocesar → generar_scores → posprocesar → registrar_mlflow`. La versión del champion se fija en `cargar_champion` y todas las tareas usan esa versión. Se **retiró la tarea `monitorear`** (vuelve como DAG propio en la fase 3, disparado al final). `registrar_mlflow` deja `meta.json` y `compute_logs.json` en la carpeta del mes (insumo del monitoreo).
+  3. `config/config.yaml`: se quitaron `nombre_campeon`, `modelo_stage`, `ruta_modelo_respaldo`, `ruta_metadata_campeon`; `tolerancia_auc: 0.001`; `monitoreo_drift.meses_referencia: ["p6"]`.
+  4. `.gitignore`: + `data/output/inference/referencia/**/scores_*.csv` (scores por cliente de la referencia por versión).
+- **12:05** DAG sin errores de importación (7 tareas). Lanzada la inferencia de **p7** (run `inf_p7_fase2`).
+- **12:10** p7 **success** (7/7 tareas). Referencia `referencia/v1/`: AUC p6 en inferencia 0.821894 vs entrenamiento 0.8219 → **coincide**; Gini 0.6438; tasa real p6 3.84 % vs probabilidad media calibrada 3.84 %. p7: 244 666 clientes, grupos suman 100 % (G1 = 5.00 %), run MLflow `64d1d4b2` con `lda` v1 @champion.
+- **12:15** p11 **success**: 76 044 clientes (fecha 20230101), mismo champion v1; la referencia v1 se reutilizó (no se reconstruyó).
+  - Dato: la VM de Docker tiene **7.8 GB de RAM** (límite de WSL), no los 16 GB de la laptop; uso ~2.8 GB en inferencia.
+- `git status`: solo entran código y agregados (`resumen_grupos.csv`, `meta.json`, `compute_logs.json`, `referencia_resumen.json`); los scores por cliente y los `.pkl` quedan ignorados.
+- **Fase 2 terminada.** Pendiente: commit local (propuesta: solo código; las salidas de las corridas oficiales se versionan después).

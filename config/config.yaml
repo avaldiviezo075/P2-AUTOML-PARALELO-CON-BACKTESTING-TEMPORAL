@@ -129,12 +129,7 @@ airflow:
 
 # --- Inferencia (Seccion 4) -----------------------------------------------------
 # mes: mes a puntuar por defecto; el DAG lo sobreescribe con --conf '{"mes":"p7"}'.
-# nombre_campeon: modelo registrado en el parcial (Model Registry, stage Production).
-# ruta_modelo_respaldo: mismo artefacto .pkl del parcial, usado si el Registry no
-#   esta disponible (la Seccion 2 admite "alias o version del Registry, o el mismo
-#   artefacto").
-# ruta_metadata_campeon: metadata del parcial; su auc_test es la verificacion del
-#   preprocesamiento reconstruido (tolerancia_auc: diferencia maxima admitida).
+# Proyecto Final: el modelo es el que tenga el alias @champion en MLflow.
 inference:
   experiment_name: "AutoML_Inferencia_P3"
   mes: "p7"
@@ -143,11 +138,11 @@ inference:
   columna_mes: "partition"
   columna_fecha: "p_fecinformacion"
   columna_id: "codunicocli"
-  nombre_campeon: "naive_bayes_gaussiano"
-  modelo_stage: "Production"
-  ruta_modelo_respaldo: "data/output/manual__2026-10-19T02-25-47.751322-00-00/naive_bayes_gaussiano_model.pkl"
-  ruta_metadata_campeon: "data/output/manual__2026-10-19T02-25-47.751322-00-00/naive_bayes_gaussiano_metadata.json"
-  tolerancia_auc: 0.0001
+  # El modelo se carga por alias (mlflow.modelo_registrado @ mlflow.alias_champion);
+  # no hay nombre de modelo ni ruta de .pkl fijos.
+  # tolerancia_auc: diferencia maxima entre el AUC del champion en el mes de
+  #   referencia calculado en la inferencia y el del backtesting del entrenamiento.
+  tolerancia_auc: 0.001
   output_dir: "data/output/inference"
   referencia_dir: "data/output/inference/referencia"
 
@@ -178,7 +173,8 @@ posprocesamiento:
 # epsilon: valor minimo de proporcion para evitar log(0) en PSI y KL.
 # umbrales_*: [moderado, alto]; < moderado = estable, >= alto = alto (D12).
 monitoreo_drift:
-  meses_referencia: ["p1", "p2", "p3", "p4", "p5", "p6"]
+  # La referencia es el periodo_referencia (p6), mes no usado en el entrenamiento.
+  meses_referencia: ["p6"]
   mes_anterior_referencia: "p6"
   n_cortes: 10
   epsilon: 0.000001
