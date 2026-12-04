@@ -9,8 +9,8 @@ Las entradas más nuevas van **al final**.
 | Campo | Valor |
 |---|---|
 | Última actualización | 2026-12-03 noche (hora de Lima) |
-| Fase actual | **Fases 0–6 programadas y probadas.** Commits locales hasta la fase 5 (`6aedfae`); fase 6 pendiente de commit. Sin push |
-| Próximo paso | Commit local de la fase 6 → avance del sábado 05/12 (preguntar al profesor por la demostración de aprobación del v3) → fases 7 (tablero), 8 (CI) y 9 (docs D20–D24, storytelling) para el 12/12 |
+| Fase actual | **Fases 0–6 programadas y probadas.** Commits locales hasta la fase 6 (`690334e`). Sin push |
+| Próximo paso | Commit local de la corrección de la fase 6 → fase 7 tablero antes del sábado → push (con OK) → fase 8 CI (incluye tests de aprobar/revertir) → fase 9 docs |
 | Entregas | Avance (Práctica 4): sáb 2026-12-05 10:00 · Final: sáb 2026-12-12 09:00 (último commit en main) |
 | Alcance | Grupo de 1 → solo modelo 1 (propensión, columna `target`) |
 
@@ -38,7 +38,10 @@ No se hace: modelos 2 y 3, supervivencia, runner autohospedado (el repo es públ
 - [x] Método de calibración: **isotónica** en p6 (aprobada tras la prueba del 2026-12-03 20:20; actualiza D10 de la P3).
 - [x] Gatillo del challenger (D20): concept drift (o data + concept) confirmado 2 meses medidos seguidos, caída de Gini ≥ 5 pts inmediata, uno a la vez. Aprobado 2026-12-03.
 - [x] Ventana del challenger y aceptación (D21): 5 meses + 1 de referencia corridos; Gini +1 pt, O/E en verde, ganancia top 20 % no peor. Aprobado 2026-12-03.
-- [x] Modo de aprobación: **manual**; reversión con `@champion_anterior`; demostración aprobando v3 como decisión humana documentada (aprobado 2026-12-03). **El usuario le consultará al profesor el sábado 05/12.**
+- [x] Modo de aprobación: **manual**; reversión con `@champion_anterior` (aprobado 2026-12-03).
+- [x] **Corrección de la fase 6** (aprobada y aplicada 2026-12-03 22:30): la demostración aprobando v3 "contra la política" contradice al profesor (PDF S14, CI_CD_CT-EXPLICACION y clase 13). Se propone que `aprobar` acepte solo versiones con `comparacion = gana` y rehacer la demostración con el margen de Gini bajado a propósito en una corrida declarada, que luego se restaura a 1.0.
+- [x] `DOCKER_IMAGE: automl-mcd402:latest` en `docker-compose.yml` (trazabilidad, clase 11). Aplicado.
+- [x] Evidencia de la ruta aprobar → revertir: **tests automáticos en la fase 8** (Registry simulado: challenger 'gana' → aprobar → revertir) + el usuario lo confirma con el profesor el sábado 05/12. No se toca la política (decidido 2026-12-03).
 - [x] Postgres + LocalExecutor (como el repo del profesor): **aprobado** 2026-12-02.
 - [x] `CLAUDE.md` y `BITACORA.md` se suben al repo (aprobado 2026-12-03).
 - [x] Enlace de la carpeta de Drive del "Dataset final": `1ZaKpwjUIt754fDc947y2FTFPLOmksig-` (confirmado por el usuario, igual al del repo del profesor).
@@ -241,3 +244,68 @@ No se hace: modelos 2 y 3, supervivencia, runner autohospedado (el repo es públ
   4. `revertir` → `@champion` = v1 (v3 queda con decisión `revertido`).
   5. Inferencia p12 de nuevo con **v1** → el gatillo de v1 se disparó otra vez (concept drift p10 y p11, sin pendiente): **challenger v5** (naive_bayes_gaussiano, misma ventana que v4) → **pierde** (Gini 61.0 vs 65.7, negocio peor). Comportamiento correcto de la política.
 - **Estado final:** `@champion` = **v1 (lda)**; v2–v5 rechazados (v3: aprobado y revertido); sin `@challenger` ni pendiente.
+- Commit local **`690334e`** (fase 6), sin push. **Fases 0–6 cerradas.** (Corrección: el corte "fases 0–6 para el 05/12" es una propuesta del plan, no un requisito del profesor; falta confirmar qué pide la Práctica 4.)
+- **Pendiente:** el usuario debe confirmar qué pide el profesor para el avance del 05/12 (enunciado de la Práctica 4). El enunciado del Proyecto Final solo fija la entrega del 12/12.
+- **Resuelto (transcripciones):** qué es la Práctica 4 del 05/12. Clase 13 (21/11): *"La cuarta práctica en realidad va a ser como la segunda práctica: una revisión del avance del trabajo final con preguntas"*. Clase 14 (28/11): *"la cuarta práctica no es más que una entrega parcial del final, tal cual hicimos con la segunda práctica"*. **No fija un alcance mínimo**: evalúa el avance y si se entiende lo que falta. Recomendación: push antes del sábado + resumen de estudio para las preguntas + (opcional) adelantar el CI.
+
+### 2026-12-03 (noche) — Revisión del material del curso (chats, diagramas, arquitectura, tablero)
+- **HALLAZGO CRÍTICO (fase 6):** la aprobación del v3 "contra la política" **contradice al profesor**. PDF `docs/ARQUITECTURA/Arquitecturas MLOps S14.pdf`: *"Champion / challenger: el challenger se evalúa contra el champion con una política … y solo lo reemplaza si la supera. Carteras de modelos batch, como el Proyecto Final."* Notas `docs/DIAGRAMA/CI_CD_CT-EXPLICACION.txt`: *"El reemplazo del champion es una política, no una decisión manual. El challenger solo entra si supera la política de aceptación."* El humano aprueba un challenger que **ganó**. **Propuesta de corrección (pendiente de aprobación):** `aprobar` solo acepta versiones que ganaron; demostrar con el método del profesor (README de su repo: *"Romper el gate a propósito: subir cd.auc_minimo a 0.99"*): margen bajado a propósito en una corrida de demostración declarada → v3 gana → aprobación humana → reversión → margen vuelve a 1.0.
+- **Tablero en el avance:** `docs/DIAGRAMA/Nuevo Documento de texto.txt` (clase 14): *"La Tarea 4 (avance del Proyecto Final) pide una cartera de tres modelos con su tablero"* → para 1 integrante: modelo 1 + tablero. Estructura de referencia: `docs/TABLERO/` (Resumen de cartera; 1 Control de ejecución; 2 Performance; 3 Negocio; 4 Operativo; "un tablero que no lleva a una acción no sirve").
+- **Confirmaciones:** challenger = opción (1) del profesor ("mismas variables con cosechas más recientes"); contrato `mon_lvl_*` coincide; CI = pytest → imagen → DAGs; límites de GitHub (6 h/job, 16 GB) para D23; modo sombra = patrón alternativo, no obligatorio.
+- **Orden propuesto:** 1) corregir fase 6, 2) fase 7 tablero antes del sábado, 3) push el viernes, 4) CI, 5) docs.
+
+### 2026-12-03 (noche) — Lectura completa de las clases 11, 13 y 14 (sin cambios de código)
+- Leídas completas las transcripciones de las clases 11, 13 y 14, además de los manuales, el repo del profesor, los diagramas, el tablero y el PDF de arquitecturas.
+- **Confirma la corrección de la fase 6.** Clase 13: *"puedes tener un modelo que le gane al modelo actual en todos los aspectos, pero igual alguien tiene que dar el doble check manual para que recién se promueva"* y *"lo normal es que nada de esto llegue a producción de forma automática"*. El humano aprueba un challenger que **ganó**; no se aprueba contra la política.
+- **Las dos políticas (clase 13):**
+  - Gatillo: *"la mezcla de los indicadores debe gatillar el reentrenamiento automáticamente"*.
+  - Aceptación: *"más organizacional… reutilizar el componente de get_best_model… agregarle una capa de backtesting"*.
+- **Sabores de reentrenamiento (clase 13):**
+  1. Mismas variables con cosechas más frescas: **la que usamos**.
+  2. Nuevas variables.
+  3. Redefinir el target: *"preferible hacerlo manual"*.
+- **Tablero (clase 13):**
+  - Es un *"visual storytelling"*: inicio (indicadores), nudo (problemas) y desenlace (acciones). Lleva umbrales por nivel de acción y un *"call to action"*.
+  - Se publica en GitHub Pages como *"html interactivo"*. Los datos de monitoreo pueden ir en GitHub: *"no es mucha data"*.
+  - Agrupar los archivos *"según los eventos que desencadenan la actualización"*.
+  - Elementos que mostró:
+    - Control de ejecución: PSI del score y de las variables, matriz de transición y variabilidad de volumen.
+    - Performance: AUC/Gini frente al backtest y orden de grupos.
+    - Evolutivo de la tasa de venta por grupo.
+    - Antigüedad del dato: *"desde hace 2 meses no se actualiza"*.
+    - Valor incremental del negocio.
+    - Operativo.
+- **Evaluación (clase 13):** *"Lo que quiero evaluar es si el pipeline completo ha funcionado"*.
+- **Clase 11:**
+  - Elección de la referencia y número de bins.
+  - PSI de categóricas con tablas de frecuencia, y nulos como indicador aparte.
+  - Runbook L1→L3, con las acciones finales *"salgamos con lo que tenemos / utilicemos el score del mes pasado / reprocesar y salir un día después"*.
+  - El reentrenamiento es *"una de las tantas opciones"* del runbook.
+  - Trazabilidad: *"hashear la versión de Docker… la versión de código… todo en Git"*.
+  - Monitoreo centralizado o descentralizado: *"tendrían que explicarme por qué"*.
+- **Verificado en el código:** PSI/KL de categóricas, % de nulos, git_commit y config_hash: **OK**.
+- **Error encontrado:** `docker-compose.yml` no define `DOCKER_IMAGE`. El tag `docker_image` de MLflow guarda el valor por defecto `automl-venta-financiera:latest` (`src/registry.py:154`) en vez de la imagen real `automl-mcd402:latest`. Corrección propuesta (pendiente de aprobación): agregar `DOCKER_IMAGE: automl-mcd402:latest` al entorno común del compose.
+
+### 2026-12-03 22:30 (Lima) — Corrección de la fase 6 aplicada y demostración declarada
+- **Aprobado por el usuario ("OK").** Cambios:
+  1. `src/challenger.py`:
+     - `aprobar` solo acepta `comparacion = gana`; se elimina "aprobado_contra_politica".
+     - La corrida de comparación registra los tags `politica_gini_margen_pts` y `demostracion`.
+  2. `dags/automl_dag.py`: pasa `demostracion` desde el conf.
+  3. `dags/approval_dag.py`: descripción corregida.
+  4. `docker-compose.yml`: `DOCKER_IMAGE: automl-mcd402:latest`; contenedores de Airflow recreados, sin errores de importación.
+- **Prueba de protección:** el DAG `aprobacion_challenger` con v3 falla con *"v3 no supero la politica de aceptacion (comparacion=pierde): no se puede aprobar."* ✅
+- **Demostración declarada** (run `demo_challenger_p11_margen05`):
+  - Configuración: `gini_margen_pts` bajado a 0.5 a propósito, gatillo forzado en p11 (el enunciado permite forzar el gatillo).
+  - Resultado: el challenger **v6** (naive_bayes_gaussiano, entrenado con p5–p9 y referencia p10) **PIERDE**.
+
+    | Criterio | Champion v1 | Challenger v6 | Umbral | ¿Cumple? |
+    |---|---|---|---|---|
+    | Gini | 65.70 | 60.99 | 66.20 | ✗ |
+    | O/E | — | 1.005 | — | ✓ |
+    | Ganancia top 20 % | −43 450 | −66 950 | — | ✗ |
+
+  - Se aplica la política: v6 queda `rechazado_por_politica` y el champion sigue en v1.
+  - **No se forzó nada más.** El margen se restauró a 1.0.
+- **Estado:** `@champion` = v1; sin `@challenger` ni `@champion_anterior`; sin pendiente. La demostración anterior (v3 aprobado contra la política) queda **reemplazada**; el historial no se reescribe.
+- **Decisión del usuario:** la ruta aprobar → revertir se evidencia con tests automáticos (fase 8) y se consulta con el profesor el sábado. Precisión: el "romper el gate a propósito" del README del profesor **sube** el umbral para mostrar el bloqueo; no se baja la política para dejar pasar un modelo peor.

@@ -13,8 +13,9 @@ Lo dispara la persona responsable (Airflow > Trigger DAG w/ config) con:
 
   validar_solicitud -> ejecutar_accion
 
-* aprobar  : @champion pasa a la version; la saliente queda en @champion_anterior.
-             Si la politica la rechazo, exige motivo (decision humana trazada).
+* aprobar  : solo un challenger que GANO la politica de aceptacion (doble check
+             humano, clase 13). @champion pasa a la version; la saliente queda
+             en @champion_anterior.
 * rechazar : se quita @challenger y se libera el gatillo.
 * revertir : @champion vuelve a @champion_anterior (un paso, sin reentrenar).
 

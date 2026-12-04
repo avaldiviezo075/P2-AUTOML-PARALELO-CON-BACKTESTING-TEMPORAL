@@ -137,6 +137,7 @@ def comparar_y_decidir(cfg_run: Dict[str, Any], version_challenger: str, dag_run
         "fecha": datetime.now().isoformat(timespec="seconds"),
         "origen_gatillo": cfg_run.get("origen_gatillo"), "mes_comparacion": mes_c,
         "airflow_dag_run_id": dag_run_id,
+        "demostracion": cfg_run.get("demostracion"),
         "politica": cfg["monitoreo"]["challenger"],
         "champion": m_champ, "challenger": m_chall, **politica,
     }
@@ -153,6 +154,8 @@ def comparar_y_decidir(cfg_run: Dict[str, Any], version_challenger: str, dag_run
                          "origen_gatillo": str(cfg_run.get("origen_gatillo")),
                          "version_champion": m_champ["version"], "version_challenger": version_challenger,
                          "resultado": politica["resultado"], "motivo": politica["motivo"],
+                         "politica_gini_margen_pts": str(cfg["monitoreo"]["challenger"]["aceptacion"]["gini_margen_pts"]),
+                         "demostracion": str(cfg_run.get("demostracion") or "no"),
                          "airflow_dag_run_id": dag_run_id})
         for rol, m in (("champion", m_champ), ("challenger", m_chall)):
             mlflow.log_metrics({f"{rol}_{k}": v for k, v in m.items()
@@ -231,28 +234,31 @@ def registrar_evento(cfg: Dict[str, Any], evento: Dict[str, Any]) -> Dict[str, A
 def aprobar(cfg: Dict[str, Any], version: str, responsable: str, motivo: str = "") -> Dict[str, Any]:
     """Mueve @champion a ``version``; la version saliente queda en @champion_anterior.
 
-    Solo se aprueba una version que paso por la comparacion (tag ``comparacion``).
-    Si la politica la rechazo, la aprobacion exige motivo y queda marcada como
-    decision humana contra la recomendacion de la politica.
+    Solo se aprueba un challenger que **gano** la politica de aceptacion (tag
+    ``comparacion = gana``). El reemplazo del champion es una politica; la
+    persona responsable da el doble check sobre un challenger que ya la supero
+    (PDF Arquitecturas S14: "solo lo reemplaza si la supera"; clase 13: "puedes
+    tener un modelo que le gane al modelo actual en todos los aspectos, pero
+    igual alguien tiene que dar el doble check manual").
     """
     client, nombre, a_champ, a_chall, a_prev = _registry(cfg)
     version = str(version)
     tags = client.get_model_version(nombre, version).tags or {}
     if "comparacion" not in tags:
         raise ValueError(f"v{version} no paso por la comparacion champion/challenger: no se puede aprobar.")
+    if tags["comparacion"] != "gana":
+        raise ValueError(f"v{version} no supero la politica de aceptacion (comparacion="
+                         f"{tags['comparacion']}): no se puede aprobar.")
     actual = _version_alias(client, nombre, a_champ)
     if actual == version:
         raise ValueError(f"v{version} ya es @{a_champ}.")
-    contra_politica = tags["comparacion"] != "gana"
-    if contra_politica and not motivo.strip():
-        raise ValueError(f"La politica rechazo v{version}: aprobarla exige un motivo escrito.")
 
     if actual:
         client.set_registered_model_alias(nombre, a_prev, actual)
     client.set_registered_model_alias(nombre, a_champ, version)
     if _version_alias(client, nombre, a_chall) == version:
         client.delete_registered_model_alias(nombre, a_chall)
-    decision = "aprobado_contra_politica" if contra_politica else "aprobado"
+    decision = "aprobado"
     client.set_model_version_tag(nombre, version, "decision", decision)
     client.set_model_version_tag(nombre, version, "responsable", responsable)
     if os.path.exists(ruta_pendiente(cfg)):
