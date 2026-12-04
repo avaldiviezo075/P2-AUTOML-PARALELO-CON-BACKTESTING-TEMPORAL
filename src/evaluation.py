@@ -152,8 +152,11 @@ def GetBestModel(
 
     Criterios (en orden):
       1. Se descartan modelos con decay > max_decay_percent o auc_test < min_auc_test.
-      2. Con backtesting: menor avg_decay_pct. Desempate: mayor avg_auc_backtest.
-         Desempate final (P3 D4): mayor Ganancia Esperada por Campana (GEC).
+      2. Con backtesting: mayor avg_auc_backtest (mes fuera de tiempo).
+         Desempate (P3 D4): mayor Ganancia Esperada por Campana (GEC).
+         Proyecto Final (D8 actualizada): el decay deja de ordenar y queda como
+         filtro del paso 1, como en el codigo de referencia del profesor
+         (``if decay_pct < umbral`` y gana el mayor AUC).
       3. Drift severo descalifica al candidato; se registra razon_cambio.
       4. Sin backtesting: mayor AUC test.
       5. Se reporta umbral optimo y GEC del campeon.
@@ -203,17 +206,15 @@ def GetBestModel(
         )
 
     # Ordenar candidatos:
-    # Con backtesting: menor avg_decay_pct, desempate mayor avg_auc, desempate mayor GEC
+    # Con backtesting: mayor avg_auc_backtest, desempate mayor GEC (el decay ya filtro)
     # Sin backtesting: mayor AUC test
     tiene_bt = any(c.get("bloque_backtesting") is not None for c in candidatos)
     if tiene_bt:
         def _sort_key(c):
             bt = c.get("bloque_backtesting") or {}
-            avg_decay = bt.get("avg_decay_pct")
             avg_auc   = bt.get("avg_auc_backtest")
             gec       = c.get("ganancia_esperada", 0.0)
             return (
-                avg_decay if avg_decay is not None else float("inf"),
                 -(avg_auc if avg_auc is not None else 0.0),
                 -gec,
             )
@@ -234,7 +235,7 @@ def GetBestModel(
             razon_cambio = (
                 f"Modelo '{candidato['nombre']}' descartado: drift severo en backtesting "
                 f"(todas las olas superan {drift_alert_threshold}pp). "
-                f"Se selecciona '{siguiente}' por mayor estabilidad temporal."
+                f"Se pasa al siguiente candidato del orden de seleccion ('{siguiente}')."
             )
             print(f"  [GetBestModel] {razon_cambio}")
             continue
@@ -242,8 +243,10 @@ def GetBestModel(
         break
 
     if campeon is None:
-        # Todos tienen drift severo: elegir el de menor avg_decay_pct de todas formas
-        campeon = candidatos[0]
+        # Todos tienen drift severo: elegir el de menor avg_decay_pct de todas formas (P2 §7)
+        campeon = min(candidatos, key=lambda c: (c.get("bloque_backtesting") or {}).get("avg_decay_pct")
+                      if (c.get("bloque_backtesting") or {}).get("avg_decay_pct") is not None
+                      else float("inf"))
         razon_cambio = "Todos los candidatos tienen drift severo; se elige el de menor decay promedio."
 
     campeon["umbral_optimo"] = campeon.pop("_umbral_tmp")

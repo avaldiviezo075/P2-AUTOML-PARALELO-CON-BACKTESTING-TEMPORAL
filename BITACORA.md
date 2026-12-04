@@ -8,9 +8,9 @@ Las entradas más nuevas van **al final**.
 
 | Campo | Valor |
 |---|---|
-| Última actualización | 2026-12-03 noche (hora de Lima) |
-| Fase actual | **Fases 0–6 programadas y probadas.** Commits locales hasta la fase 6 (`690334e`). Sin push |
-| Próximo paso | Commit local de la corrección de la fase 6 → fase 7 tablero antes del sábado → push (con OK) → fase 8 CI (incluye tests de aprobar/revertir) → fase 9 docs |
+| Última actualización | 2026-12-04 03:25 (hora de Lima) |
+| Fase actual | **Fases 0–6 cerradas**: ciclo completo demostrado con DAG (gatillo → challenger v7 gana → aprobación → inferencia/monitoreo p12 → reversión → reaprobación). `@champion` = v7. D8 + demo **sin commit**. Último commit local `bc9c222`. Sin push |
+| Próximo paso | Commit local D8 + demo (mostrar antes) → fase 7 tablero → push (con OK) → fase 8 CI → fase 9 docs → extras (si hay tiempo) |
 | Entregas | Avance (Práctica 4): sáb 2026-12-05 10:00 · Final: sáb 2026-12-12 09:00 (último commit en main) |
 | Alcance | Grupo de 1 → solo modelo 1 (propensión, columna `target`) |
 
@@ -42,6 +42,8 @@ No se hace: modelos 2 y 3, supervivencia, runner autohospedado (el repo es públ
 - [x] **Corrección de la fase 6** (aprobada y aplicada 2026-12-03 22:30): la demostración aprobando v3 "contra la política" contradice al profesor (PDF S14, CI_CD_CT-EXPLICACION y clase 13). Se propone que `aprobar` acepte solo versiones con `comparacion = gana` y rehacer la demostración con el margen de Gini bajado a propósito en una corrida declarada, que luego se restaura a 1.0.
 - [x] `DOCKER_IMAGE: automl-mcd402:latest` en `docker-compose.yml` (trazabilidad, clase 11). Aplicado.
 - [x] Evidencia de la ruta aprobar → revertir: **tests automáticos en la fase 8** (Registry simulado: challenger 'gana' → aprobar → revertir) + el usuario lo confirma con el profesor el sábado 05/12. No se toca la política (decidido 2026-12-03).
+- [x] **Demostración real con DAG de aprobar → revertir → reaprobar v7** (hecha 2026-12-04 03:20, responsable Gustavo Abarca Valdiviezo). Ahora es posible porque v7 GANÓ de forma natural. La rúbrica y §4.4 piden reversión **demostrada con los DAG** (ver entrada 2026-12-04 03:05). Pendiente del OK del usuario como responsable.
+- [x] **Puntos extra: se incluyen en el plan después de la fase 8** (aprobado por el usuario 2026-12-04): (a) CI/CD/CT local hasta +3 (§4.4: "runner autohospedado **u otra herramienta de CI/CD local**"; el runner queda descartado porque el repo es público); (b) +1 políticas de aceptación (falta convivencia o modo sombra). Ver entrada 2026-12-04 03:20.
 - [x] Postgres + LocalExecutor (como el repo del profesor): **aprobado** 2026-12-02.
 - [x] `CLAUDE.md` y `BITACORA.md` se suben al repo (aprobado 2026-12-03).
 - [x] Enlace de la carpeta de Drive del "Dataset final": `1ZaKpwjUIt754fDc947y2FTFPLOmksig-` (confirmado por el usuario, igual al del repo del profesor).
@@ -309,3 +311,102 @@ No se hace: modelos 2 y 3, supervivencia, runner autohospedado (el repo es públ
   - **No se forzó nada más.** El margen se restauró a 1.0.
 - **Estado:** `@champion` = v1; sin `@challenger` ni `@champion_anterior`; sin pendiente. La demostración anterior (v3 aprobado contra la política) queda **reemplazada**; el historial no se reescribe.
 - **Decisión del usuario:** la ruta aprobar → revertir se evidencia con tests automáticos (fase 8) y se consulta con el profesor el sábado. Precisión: el "romper el gate a propósito" del README del profesor **sube** el umbral para mostrar el bloqueo; no se baja la política para dejar pasar un modelo peor.
+- Commit local **`bc9c222`** (corrección de la fase 6), sin push. main va 8 commits por delante de origin.
+
+### 2026-12-03 (noche) — ¿Por qué ningún challenger gana? Análisis + lectura de P2, Parcial y P3
+- **Pregunta del usuario:** ¿pierde por los modelos que eligió? **No.** Compiten 9 modelos (xgb, lgbm, catb, lda, nb, mlp, árbol, knn, svm) y xgb/lgbm siempre tienen el mejor AUC de backtest.
+- **Causa: el criterio D8 de GetBestModel** (`src/evaluation.py:155`) elige el **menor `avg_decay_pct`** (estabilidad) y solo desempata con el AUC. Premia al más estable, no al que mejor predice; un decay negativo (rinde mejor por azar en el OOT) gana.
+
+  | Ventana | Elegido | AUC backtest del elegido | AUC backtest de xgb |
+  |---|---|---|---|
+  | p1–p5 → p6 (champion v1) | lda | 0.822 | 0.841 |
+  | p3–p7 → p8 (v2) | svm | 0.833 | 0.849 |
+  | p4–p8 → p9 (v3) | svm | 0.820 | 0.847 |
+  | p5–p9 → p10 (v4–v6) | naive bayes, decay −1.32 | 0.808 | 0.861 |
+
+- **Incoherencia:** la selección busca estabilidad y la aceptación (D21) exige Gini +1. v4 = v5 = v6 porque el proceso es determinista: repetir la ventana no cambia nada. v2 perdió por O/E (0.61), que es un tema de calibración aparte.
+- **Fuentes** (`docs/[PRÁCTICA 2]…`, `docs/[PARCIAL]…`, `docs/[PRÁCTICA 3]…`):
+  - **P2 §7:** *"…además tener el menor decay promedio en las olas de backtesting"*. Era **obligatorio en la P2**.
+  - **Parcial §2:** *"GetBestModel() se rediseña según la Sección 8"*.
+  - **Parcial §8:** *"La lógica de GetBestModel() es una decisión de diseño del grupo (D8)… El grupo decide qué factores considera, cómo los combina… La única condición es que la métrica primaria de negocio forme parte del criterio."* **Desde el parcial es libre.**
+  - **Parcial §17:** *"Si el grupo cambia una decisión anterior, debe justificarlo en docs/decisiones_diseno.md."* La **P3 §2** dice lo mismo.
+  - **Parcial §5.3:** el criterio del challenger lo define el grupo ("margen mínimo en la métrica de negocio, estabilidad en backtesting o ambos").
+  - **Clase 13:** aceptación = *"reutilizar get_best_model… capa de backtesting"*.
+- **Conclusión:** cambiar el criterio principal de D8 **está permitido**, con justificación escrita en `decisiones_diseno.md`. Propuesta pendiente de aprobación.
+- **Seguridad:** los 3 `.docx` nuevos en `docs/` **no estaban en `.gitignore`**. No se han subido. Propuesta: agregar `docs/\[PR*.docx` y `docs/\[PARCIAL\]*.docx`.
+- **Fuente definitiva (código del profesor):** `docs/pipeline-inferencia-monitoreo-urp-mcd-mlops-2602/src/training.py:153-159`. El campeón se elige con `if r["decay_pct"] < decay_threshold:` (el decay es **filtro**) y `r["auc_test"] > champion["auc_test"]` (gana el **mayor AUC**). `dags/training_dag.py:78-79` agrega: *"ninguno pasa el umbral de decaimiento: se toma el mejor AUC test"*. La propuesta de D8 sigue el mismo patrón del profesor.
+- Se **retira** el "refuerzo de la métrica de negocio como filtro" (era invención propia, sin fuente). La métrica de negocio sigue en el criterio como desempate (Parcial §8) y decide en la aceptación del challenger (D21: "negocio no peor").
+
+### 2026-12-03 23:25 (Lima) — D8 actualizada + ciclo natural: el challenger GANA
+- **Aprobado por el usuario ("SI").** Cambios:
+  1. `src/evaluation.py`: el decay pasa a ser filtro y gana el mayor `avg_auc_backtest`, con la GEC como desempate. Si todos tienen drift severo, se elige explícitamente el de menor decay (P2 §7 conservada).
+  2. `src/training.py`: comentario actualizado.
+  3. `docs/decisiones_diseno.md`: nueva sección "D8 — Actualización" con evidencia y fuentes.
+  4. `.gitignore`: se protegen `docs/[PR*.docx` y `docs/[PARCIAL]*.docx`.
+- **Ciclo natural, sin forzar nada:**
+  - Se volvió a correr el monitoreo de p12 y el gatillo se disparó solo (regla 1: concept drift en p10 y p11).
+  - Lanzó `automl_venta_financiera` en modo challenger: entrena p5–p9, referencia p10, compara en p11. Duró 10 min.
+- **Resultado: challenger v7 = xgb → GANA** toda la política de aceptación (margen 1.0, sin demostración):
+
+  | Métrica en p11 | Champion v1 (lda) | Challenger v7 (xgb) | Umbral | ¿Cumple? |
+  |---|---|---|---|---|
+  | Gini | 65.70 | **71.89** (+6.2 pts) | 66.70 | ✓ |
+  | O/E | 0.761 | **0.921** | 0.9–1.1 | ✓ |
+  | Ganancia top 20 % | −43 450 | **+13 050** | −43 450 | ✓ |
+  | Valor incremental | 487 597 | 544 097 | — | — |
+
+- **Estado:** `@challenger` = v7, `challenger_pendiente.json` en `esperando_aprobacion`. Falta la **aprobación humana** (modo manual, DAG `aprobacion_challenger`).
+
+### 2026-12-04 03:05 (Lima) — Búsqueda en todo el material: ¿qué dice el profesor sobre la reversión? (sin cambios de código)
+
+- **Motivo:** el usuario preguntó si el profesor indica cómo demostrar la reversión. Antes se había dicho que el simulacro de reversión era "propuesta propia" y que podía bastar con tests. **Eso era impreciso; se corrige.**
+- **Hallazgos (citas textuales):**
+  - Enunciado §4.4: el CD/CT documenta "quién aprueba el reemplazo y en qué punto, **y cómo se revierte**. Se documenta en docs/ y **se demuestra con los DAG del proyecto** (por ejemplo, un DAG de aprobación del challenger que la persona responsable dispara desde un botón del tablero)".
+  - Rúbrica del enunciado: "CD/CT documentado y **demostrado (automático, manual, aprobación y reversión)**".
+  - PDF S14 (Arquitecturas MLOps): "Aprobación humana: en todos los patrones se define quién aprueba el paso a producción, con qué evidencia **y cómo se revierte**". Blue/green: "se puede volver atrás de inmediato".
+  - Clase 11 (transcripción): plan de contingencia, "podías utilizar el del mes anterior, el mejor del mes anterior".
+  - Enunciado (referencias): "Champion y challenger con alias: MLflow Model Registry". El código del profesor mueve el champion con `set_registered_model_alias` (src/registry.py).
+  - El código del profesor **no trae un mecanismo de reversión**. Su gate del CD (scripts/gate_champion.py) **detiene** un despliegue malo, pero no revierte.
+- **Conclusión:**
+  - **Demostrar la reversión con un DAG es obligatorio** (rúbrica + §4.4); no es propuesta propia y no basta con tests.
+  - Lo que es nuestro (libertad, porque el profesor no fija el mecanismo):
+    - devolver el alias `@champion` a la versión guardada en `@champion_anterior`;
+    - reaprobar v7 después del simulacro.
+- **Nota técnica:** la herramienta Grep respeta .gitignore y no veía docs/ ni los docx. Se buscó con grep sobre el texto extraído de los docx y del pdf.
+
+### 2026-12-04 03:20 (Lima) — Revisión de los puntos extra (sin cambios de código)
+
+- El usuario notó que los extras no estaban planificados. **Es correcto.** En el plan del 2026-12-02 se descartó el runner autohospedado porque el repo es público, y la meta era cumplir lo obligatorio.
+- **Precisión:** el enunciado (§4.4) acepta "un runner autohospedado de GitHub Actions **u otra herramienta de CI/CD local**". Sin runner se puede apuntar al extra.
+- **Niveles del extra (tabla §4.4):**
+  - +1: CI local. Un push a main dispara pruebas con datos reales y validación de DAG.
+  - +2: además, CD. Se despliegan solos los DAG y la imagen nueva.
+  - +3: además, CT con gatillo, comparación y aprobación humana. Esto ya existe en las fases 4–6.
+- **Condiciones de los extras:** se demuestran en vivo en la sustentación; máximo 5 extras; un extra que no se explica vale 0.
+- **Otro extra (rúbrica):** +1 por políticas de aceptación (métricas y umbrales, backtest, convivencia o modo sombra, criterio de negocio). Solo falta convivencia o modo sombra.
+- **Pendiente:** decisión del usuario. El usuario pidió mostrar siempre la tabla de avance (fases 0–9 + extras).
+
+### 2026-12-04 03:20 (Lima) — FASE 6 cerrada: demostración real con DAG (aprobar → revertir → reaprobar)
+
+- **Aprobación del usuario:**
+  - "ok seguimos". Responsable: **Gustavo Abarca Valdiviezo**.
+  - Extras: se incluyen en el plan después de la fase 8.
+- **Fuentes:**
+  - enunciado §4.4 ("quién aprueba… y cómo se revierte… se demuestra con los DAG del proyecto");
+  - rúbrica ("demostrado (automático, manual, aprobación y reversión)");
+  - PDF S14 ("quién aprueba el paso a producción, con qué evidencia y cómo se revierte").
+- **Propuesta propia:** reversión con `@champion_anterior` y reaprobación final de v7.
+- **Secuencia** (todo con el DAG `aprobacion_challenger`, salvo el paso 2):
+
+  | # | Acción | Run de Airflow | Resultado | Run MLflow |
+  |---|---|---|---|---|
+  | 1 | aprobar v7 | `demo_aprobar_v7` | `@champion` = v7, `@champion_anterior` = v1, sin pendiente | 65585d76 |
+  | 2 | inferencia p12 | `demo_inferencia_p12_v7` (DAG `inferencia_venta_financiera`) | 241 600 clientes puntuados con v7 (xgb); el monitoreo se disparó solo y terminó bien | inferencia 3c0af48a |
+  | 3 | revertir | `demo_revertir_v7` | `@champion` = v1 en un paso, sin reentrenar; v7 queda con decision = revertido | 54f8907b |
+  | 4 | reaprobar v7 | `demo_reaprobar_v7` | `@champion` = v7 (decision = aprobado, responsable = Gustavo Abarca Valdiviezo), `@champion_anterior` = v1 | 128baad3 |
+
+- **Monitoreo p12 con v7:**
+  - el gatillo **no** se dispara, y es lo correcto: "el gatillo de este champion cuenta solo sus propios meses", y p11 lo puntuó v1;
+  - nivel 1: `grp_campecs06m` con PSI 0.21, en ámbar.
+- **Historial:** `historial_champion.json` conserva también la demo antigua v3 (02:37–02:39, contra la política). Esa demo quedó **superada** por la corrección de la fase 6. No se borra: es trazabilidad.
+- **Estado final:** `@champion` = v7 (xgb), `@champion_anterior` = v1 (lda), sin `@challenger`.

@@ -305,7 +305,7 @@ def ejecutar_entrenamiento(datos: Dict[str, Any], config: Dict[str, Any]) -> Dic
       1. HPO sobre los modelos configurados.
       2. Entrenamiento paralelo o secuencial de todos los modelos.
       3. Backtesting expanding walk-forward sobre cada candidato P1.
-      4. GetBestModel con criterio §7 (menor avg_decay_pct).
+      4. GetBestModel: filtro de decay y mayor avg_auc_backtest (D8 actualizada).
       5. Guardar artefactos y resumen final con alertas en consola.
 
     Args:

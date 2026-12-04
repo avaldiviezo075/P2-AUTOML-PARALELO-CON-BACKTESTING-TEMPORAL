@@ -211,6 +211,37 @@ en test de solo **0.17%**, siendo promovido automáticamente a la etapa `Product
 en el MLflow Model Registry. Adicionalmente, su tiempo de ajuste ultra-rápido (0.43 s)
 minimiza el costo computacional del reentrenamiento periódico.
 
+### D8 — Actualización (Proyecto Final, 2026-12-03)
+
+**Cambio:** el decay deja de ser el criterio principal y queda como **filtro**. Entre los candidatos que pasan el filtro gana el de **mayor `avg_auc_backtest`**; la GEC sigue como desempate.
+
+| Paso | Antes (criterio de la P2) | Ahora |
+|---|---|---|
+| 1. Filtro | decay ≤ 10 % y AUC test ≥ 0.55 | **igual** |
+| 2. Drift severo | descalifica al candidato | **igual** |
+| 3. Criterio principal | menor `avg_decay_pct` | **mayor `avg_auc_backtest`** |
+| 4. Desempate | mayor `avg_auc_backtest`, luego GEC | mayor GEC (métrica de negocio) |
+| 5. Todos con drift severo | menor decay promedio (P2 §7) | **igual** |
+
+**Por qué se cambia (Parcial §17: un cambio de decisión se justifica aquí):**
+- **Incoherencia detectada en el ciclo de CT.** La política de aceptación del challenger (D21) exige superar al champion en Gini, pero la selección elegía al modelo **más estable**, no al que **mejor ordena**. Resultado: el AutoML entregaba a la comparación justo el candidato con menos opciones de ganar. Además, un decay negativo (un modelo que por azar rinde mejor en el mes fuera de tiempo que en test) ganaba automáticamente.
+- **Evidencia (runs de MLflow, experimento `AutoML_VentaFinanciera`):**
+
+  | Ventana | Elegido con el criterio anterior | AUC backtest del elegido | AUC backtest de xgb |
+  |---|---|---|---|
+  | p1–p5 → p6 (champion v1) | lda | 0.822 | 0.841 |
+  | p3–p7 → p8 (v2) | svm_lineal | 0.833 | 0.849 |
+  | p4–p8 → p9 (v3) | svm_lineal | 0.820 | 0.847 |
+  | p5–p9 → p10 (v4–v6) | naive_bayes (decay −1.32 %) | 0.808 | 0.861 |
+
+**Fuentes:**
+- **P2 §7:** el criterio "menor decay promedio" era una exigencia de la P2.
+- **Parcial §2 y §8:** *"GetBestModel() se rediseña según la Sección 8"* y *"la lógica de GetBestModel() es una decisión de diseño del grupo (D8)… cómo los combina (filtros, ponderaciones, orden de prioridad u otro esquema). La única condición es que la métrica primaria de negocio forme parte del criterio"*. La GEC sigue en el criterio, y en la aceptación del challenger decide con la regla "negocio no peor" (D21).
+- **Código de referencia del profesor** (`pipeline-inferencia-monitoreo-urp-mcd-mlops-2602/src/training.py`): el decay es filtro y gana el mayor AUC (`if r["decay_pct"] < decay_threshold: … r["auc_test"] > champion["auc_test"]`).
+- **Clase 13:** la política de aceptación *"puede reutilizar el componente de get_best_model… agregarle una capa de backtesting"*. Por eso se usa el AUC del backtest (mes fuera de tiempo) y no el AUC de test.
+
+**Alcance:** aplica a los entrenamientos posteriores al cambio. El champion v1 (lda), elegido con el criterio anterior, **no se reentrena**: solo se reemplaza si un challenger supera la política de aceptación (PDF S14: *"solo lo reemplaza si la supera"*).
+
 ---
 
 ## D9 — Periodicidad de ejecución en producción
