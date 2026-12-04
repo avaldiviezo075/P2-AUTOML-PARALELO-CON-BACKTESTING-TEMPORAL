@@ -462,7 +462,7 @@ sel.onchange = pintarMes;
 pintarInicio(); pintarResumen(); pintarMes(); pintarCDCT(); pintarAnalitica(); pintarDatos();
 // Enlace directo a una pestaña: index.html#cdct, #control, ...
 const inicial = document.querySelector(`.barra button[data-panel="${location.hash.slice(1)}"]`);
-if (inicial) { inicial.click(); window.scrollTo(0, 0); }
+if (inicial) { inicial.click(); window.addEventListener("load", () => setTimeout(() => window.scrollTo(0, 0), 0)); }
 </script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-# Decisiones de Diseño — Parcial P3
+# Decisiones de Diseño — Parcial, Práctica 3 y Proyecto Final
 
 Sistema AutoML para predicción de venta financiera (clasificación binaria).
 Pipeline orquestado con Airflow, trazabilidad con MLflow, contenerizado con Docker.
@@ -123,6 +123,8 @@ por lo que `training.py` no requirió cambios.
 ---
 
 ## D6 — Gestor de experimentos
+
+> **Proyecto Final:** el Registry usa aliases en vez de la etapa `Production`. Ver "Actualizaciones del Proyecto Final".
 
 **Decisión:** MLflow con backend SQLite y artifacts en sistema de archivos local.
 
@@ -281,6 +283,8 @@ El DAG lee estos valores en `default_args`; no hay valores fijos en el código.
 
 ## D10 — Referencia del monitoreo y calibración del score (Práctica 3)
 
+> **Proyecto Final:** la calibración vigente es isotónica. Ver "Actualizaciones del Proyecto Final".
+
 **Decisión:** la referencia es la muestra train/test del campeón filtrada a los
 meses p1–p6 (181.502 filas). El mes de cada fila se recupera por el índice de la
 muestra (`partition` del dato crudo). Se guarda en
@@ -320,6 +324,8 @@ transformación es monótona: no cambia el orden de los clientes ni el AUC.
 
 ## D11 — Monitoreo integrado en el DAG de inferencia
 
+> **Proyecto Final:** el monitoreo es un DAG propio que la inferencia dispara sin esperar. Ver "Actualizaciones del Proyecto Final".
+
 **Decisión:** un solo DAG, `inferencia_venta_financiera`, con 7 tareas:
 `preparar_referencia → cargar_datos → preprocesar_datos → generar_scores →
 posprocesar → monitorear → registrar_resultados`. `schedule=None`; el mes entra
@@ -345,6 +351,8 @@ git_commit | config_hash)[:16]`. Los archivos se escriben en
 ---
 
 ## D12 — Umbrales del semáforo
+
+> **Proyecto Final:** los umbrales vigentes son PSI 0.10 / 0.25 (enunciado 4.3). Ver "Actualizaciones del Proyecto Final".
 
 **Decisión:** PSI y KL: estable < 0,05; moderado 0,05–0,15; alto ≥ 0,15. Una
 dimensión se califica por el porcentaje de variables en alerta: ≥ 10 % de
@@ -423,6 +431,201 @@ modelo.
 
 ---
 
+## Actualizaciones del Proyecto Final a decisiones anteriores
+
+El enunciado del Proyecto Final pide continuar el mismo repositorio y documentar todo cambio. Estas
+decisiones de la P2 y de la P3 cambiaron. El texto original se conserva arriba para que quede la
+trazabilidad; lo vigente es lo de esta sección.
+
+| Decisión | Antes | Ahora (Proyecto Final) | Por qué / fuente |
+|---|---|---|---|
+| Esquema temporal | El backtesting evaluaba meses que el modelo ya había visto | Entrena con **p1–p5**, **p6** es la referencia fuera de tiempo (backtest y calibración) y **p7 en adelante** es producción | Evita la fuga de información. Mismo esquema que el repo del profesor (`reference_period: 6`, D10 de su configuración) |
+| D6 — Registry | Etapa `Production` del Model Registry | **Aliases** `@champion`, `@challenger` y `@champion_anterior` (este último es para revertir) | Enunciado 4.1: "Model Registry (alias champion y challenger)". `register_champion` del profesor usa `set_registered_model_alias` |
+| D8 — GetBestModel | Menor `avg_decay_pct` | Decay como filtro (≤ 10 %) y gana el mayor `avg_auc_backtest`; desempate por GEC | Ver "D8 — Actualización" arriba |
+| D10 — Calibración | Platt sobre log-odds (el champion era GaussianNB, saturado) | **Isotónica** ajustada en p6 (`inference.calibracion: isotonica`) | El campeón ahora es `lda` y la objeción de la P3 ya no aplica. Prueba del 2026-12-03: la isotónica mantiene 10 deciles en p6 y deja el O/E por decil en p7 entre 0.89 y 1.08; Platt lo dejaba entre 0.13 y 1.30 |
+| D11 — Monitoreo | Integrado en el DAG de inferencia | **DAG propio** `monitoreo_venta_financiera`, que la inferencia dispara sin esperar (`TriggerDagRunOperator`, `wait_for_completion=False`). Etapas en paralelo y una consolidación | Patrón del repo del profesor (clase 11: el pipeline de inferencia "dispara, sin esperarlo, al pipeline de monitoreo"). La alternativa que la P3 había descartado es la que pide el curso |
+| D12 — Umbrales | PSI/KL: 0.05 / 0.15 | **0.10 / 0.25** (ámbar / rojo) y el resto de umbrales del enunciado 4.3 | Enunciado 4.3 y tablero S13. El motivo de la P3 (GaussianNB "sensible") ya no aplica |
+
+---
+
+## D20 — Política de gatillo del challenger
+
+**Decisión** (`config.yaml` → `monitoreo.gatillo`): se entrena un challenger cuando se cumple
+alguna de estas reglas.
+
+1. **Confirmación:** el diagnóstico cruzado del monitoreo da *concept drift* (`sin_drift__cae`) o
+   *data drift y concept drift* (`con_drift__cae`) en **2 meses medidos seguidos**.
+2. **Caída inmediata:** el Gini del mes medido cae **≥ 5 puntos** frente al backtest, sin esperar
+   confirmación.
+3. **Bloqueo:** si ya hay un challenger pendiente, no se dispara otro. Hay un solo `@challenger` a la vez.
+
+**Por qué esa combinación:**
+
+- El enunciado 4.3 define que el *concept drift* (o data + concept drift) es gatillo de challenger.
+  El *data drift* solo (covariate shift) **no** reentrena: "vigilar; no reentrenar solo por esto".
+  Así se evita reentrenar por movimientos de la población que no cambian la relación entre las
+  variables y el target.
+- **Dos meses** porque el enunciado habla de una "combinación de señales que **confirma** un concept
+  drift". Un solo mes puede ser ruido: p8 tuvo O/E 1.37 (el modelo subestimó la venta) y p9 0.75 (la sobrestimó).
+- **5 puntos** es el umbral rojo de la caída de Gini del 4.3. Una caída así es grave y no se espera
+  un segundo mes.
+- **Uno a la vez**, para que cada decisión de reemplazo tenga un solo candidato y una sola comparación trazable.
+- El gatillo de un champion **solo cuenta los meses que puntuó ese champion**. Los meses de un
+  modelo anterior no confirman nada del nuevo.
+
+**Evidencia (datos reales, sin forzar):** al monitorear p10, que mide p9 por el rezago, el
+diagnóstico de p8 y p9 fue *concept drift* en los dos meses: el O/E salió del rango verde (1.37 y
+0.75) sin data drift en el score, aunque la caída de Gini no llegó al rojo. La regla 1 se disparó. La regla 2 no se activó con estos datos:
+la peor caída fue de 3.6 puntos, en p9. En p11 y p12 la regla 3 bloqueó nuevos gatillos mientras
+había un challenger pendiente. Todo queda en `data/monitoring/<mes>/gatillo_<mes>.json` y en los
+tags `gatillo_*` del run de monitoreo en MLflow.
+
+**Alternativas descartadas:** gatillo por tiempo fijo, que reentrena aunque el modelo esté sano;
+y gatillo por data drift, que según el 4.3 no es motivo suficiente.
+
+---
+
+## D21 — Estrategia de reemplazo y política de aceptación del challenger
+
+**Ventana de datos:** el challenger usa las **mismas variables con meses más recientes**. Es el
+primer "sabor" de reentrenamiento de la clase 13. Repite el esquema del champion (5 meses de
+entrenamiento + 1 de referencia) corrido en el tiempo. Si el gatillo mide el mes `pC`, el
+challenger entrena con `p(C-6)..p(C-2)` y calibra y hace backtest en `p(C-1)`. **Ambos modelos se
+comparan en `pC`**, un mes que ninguno de los dos vio, cada uno con su propio calibrador. Se usa el
+mismo AutoML (HPO con Optuna, 9 algoritmos, GetBestModel D8).
+
+**Política de aceptación** (`config.yaml` → `monitoreo.challenger.aceptacion`). El challenger gana
+solo si cumple **todo**:
+
+| Criterio | Regla | Por qué |
+|---|---|---|
+| Performance | Gini challenger ≥ Gini champion **+ 1 punto** | Un margen evita reemplazar por diferencias que son ruido |
+| Calibración | O/E global del challenger en **[0.9, 1.1]** (verde del 4.3) | La ganancia esperada usa la probabilidad: un modelo descalibrado decide mal aunque ordene bien |
+| Negocio | Ganancia real del 20 % superior **no peor** que la del champion | El enunciado 4.1 pide la comparación "en la métrica de negocio" |
+
+**Si pierde:** se quita el alias `@challenger`, el champion sigue y se libera el gatillo. La
+versión queda en el Registry con `decision = rechazado_por_politica`.
+
+**Si gana:** con `modo_aprobacion: manual`, queda `@challenger` esperando a la persona
+responsable (ver `docs/cd_ct.md`). El reemplazo es una **política**: el humano da el doble check
+sobre un challenger que ya la superó, pero no puede aprobar uno que perdió (PDF S14: "solo lo
+reemplaza si la supera"; clase 13: "igual alguien tiene que dar el doble check manual").
+
+**Evidencia** (`data/monitoring/challenger/comparacion_v*.json`, runs `etapa=comparacion_challenger`):
+
+| Challenger | Entrena / ref. | Compara en | Gini champion → challenger | O/E | Ganancia top 20 % champion → challenger | Resultado |
+|---|---|---|---|---|---|---|
+| v2 svm_lineal | p3–p7 / p8 | p9 | 60.8 → 65.0 | 0.61 ✗ | −382 050 → −135 050 | pierde (calibración) |
+| v3 svm_lineal | p4–p8 / p9 | p10 | 65.9 → 66.6 (+0.7 < 1) ✗ | 1.01 | −747 800 → −691 800 | pierde (Gini) |
+| v4 / v5 naive bayes | p5–p9 / p10 | p11 | 65.7 → 61.0 ✗ | 1.00 | −43 450 → −66 950 ✗ | pierde |
+| v6 naive bayes (demostración: margen 0.5) | p5–p9 / p10 | p11 | 65.7 → 61.0 ✗ | 1.00 | −43 450 → −66 950 ✗ | pierde |
+| **v7 xgb** (con D8 actualizada) | p5–p9 / p10 | p11 | **65.7 → 71.9** ✓ | **0.92** ✓ | **−43 450 → +13 050** ✓ | **gana** → aprobado |
+
+v2–v6 perdieron por una política exigente y por un criterio de selección (D8 antiguo) que premiaba
+la estabilidad y no la capacidad de ordenar. Con D8 actualizada, el mismo ciclo natural produjo v7,
+que gana en los tres criterios.
+
+**Convivencia o modo sombra:** no se implementa. El enunciado 4.1 lo menciona como opción, no como
+requisito. La comparación de los dos modelos en el mismo mes fuera de tiempo cumple un papel parecido,
+pero no es un modo sombra: el challenger no puntúa en paralelo los meses de producción.
+
+---
+
+## D22 — Detección del concept drift con un target que llega con rezago
+
+**Decisión:** el target del modelo 1 llega **1 mes después** (`monitoreo.rezago_target_meses: 1`;
+propuesta propia, aprobada el 2026-12-03: el resultado de la campaña de un mes se conoce al
+siguiente). Al monitorear `pM`:
+
+- **Nivel 1 (alerta temprana, sin target) de `pM`:** PSI de las variables (crudas y
+  preprocesadas), PSI ponderado por la importancia de cada variable, PSI y KL del score, migración
+  entre buckets frente al mes anterior, grupos de ejecución y operativo.
+- **Nivel 2 (directo, con target) de `p(M-1)`:** Gini frente al backtest, O/E global y por decil,
+  relación variable-target en las 5 variables más importantes (tasa de venta por tramo frente a p6),
+  orden de los grupos de ejecución y valor de negocio.
+
+**Cómo se confirma el concept drift:** el **diagnóstico cruzado** del enunciado 4.3 combina el
+drift del mes medido (PSI del score o ponderado en ámbar o rojo) con su performance real (caída de
+Gini u O/E en rojo):
+
+| Drift | Performance | Diagnóstico | Acción |
+|---|---|---|---|
+| No | Estable | Todo en orden | El champion se mantiene |
+| Sí | Estable | Data drift benigno | Vigilar; no reentrenar solo por esto |
+| No | Cae | **Concept drift** | Gatillo de challenger (D20) |
+| Sí | Cae | Data y concept drift | Gatillo y revisión de variables |
+
+La relación variable-target es la señal más directa de que cambió `P(y|X)`. En p11,
+`ctd_camptot06m` tuvo una diferencia relativa de 40.7 % en un tramo relevante (rojo).
+
+**Mientras el target no llega**, el nivel 1 alerta antes. En p11 el PSI ponderado subió a 0.138
+(ámbar) un mes antes de que se midiera la caída de calibración de ese mes.
+
+**Medir con el modelo correcto:** el nivel 2 usa la referencia **del modelo que puntuó el mes
+medido**. Si en el medio hubo un cambio de champion, se mide al modelo que realmente decidió la
+campaña de ese mes.
+
+---
+
+## D23 — Qué prueba el CI, qué no puede probar y limitaciones de GitHub
+
+**Qué prueba** (`.github/workflows/ci.yml`, como el `ci.yml` del profesor), en cada push o pull
+request a `main`:
+
+1. **`pruebas`:** pytest con dependencias livianas (`requirements-ci.txt`), 32 pruebas:
+   - configuración coherente (umbrales en orden, políticas declaradas, nombre no publicado);
+   - PSI, semáforo y los 4 casos del diagnóstico cruzado;
+   - las 3 reglas del gatillo;
+   - GetBestModel D8;
+   - aprobar, rechazar, revertir y reaprobar con un **Model Registry simulado**;
+   - que el tablero se genere solo con agregados.
+2. **`imagen`:** construye la imagen Docker del proyecto y verifica que los 4 DAG cargan sin errores.
+3. **`publicar`:** solo en `main`, publica el tablero (`reports/`) en GitHub Pages.
+
+**Qué no puede probar:** entrenar, puntuar ni monitorear con los datos reales, ni ejecutar
+Airflow o MLflow. El runner de GitHub no tiene los datos, ni GPU, ni acceso al Airflow y al MLflow
+del proyecto (enunciado 4.4, clase 13). Por eso el CD/CT corre en la plataforma local, y GitHub
+queda como repositorio, CI y publicación del tablero.
+
+**Otras limitaciones de usar GitHub y cómo se mitigan** (pregunta de la sección 4.4):
+
+| Limitación | En este proyecto | Mitigación |
+|---|---|---|
+| **Datos** | Los datos de clientes no pueden subirse a un repositorio público | `data/input/` en `.gitignore`; los datos se descargan del Drive del curso (`src/drive.py`). El tablero publica solo agregados y el CI usa datos sintéticos |
+| **Seguridad** | En un repo público, un runner autohospedado permite que un pull request de un fork ejecute código en la máquina del grupo | No se usa runner autohospedado (el enunciado exige repo privado para eso). No hay secretos en el repo (`.env` ignorado) |
+| **Almacenamiento** | Límites de tamaño por archivo y por repositorio; no sirve para modelos ni artefactos | `*.pkl` y `mlflow/artifacts/` fuera del repo. Los modelos viven en MLflow local |
+| **Costos y cuotas** | Gratis para repos públicos, con límites por job (6 h) y runners de 16 GB sin GPU | El CI es liviano (pytest + build) y el entrenamiento nunca corre en el runner |
+| **Dependencia del proveedor** | El workflow y Pages son de GitHub | Los pasos del CI son comandos estándar (`pytest`, `docker build`) que se corren igual en local o en otra herramienta de CI. El pipeline completo corre con `docker compose` sin GitHub |
+
+---
+
+## D24 — Qué decisión de negocio habilita el tablero y cuál es la siguiente mejora
+
+**Decisión que habilita:** cada mes, la persona responsable responde con el tablero (`reports/`,
+publicado en GitHub Pages) a **"¿podemos usar el score de este mes para la campaña de préstamos,
+y qué hacemos si no?"**.
+
+- **Usar o no el score del mes.** Las alertas operativas y de datos se ven antes de usarlo. En p11
+  llegaron **76 044 clientes, −76 % frente a p10** (operativo en rojo), y la acción del runbook es
+  validar la carga antes de usar los scores.
+- **Mantener, vigilar o reemplazar el modelo.** El diagnóstico cruzado y el gatillo dicen si hay
+  concept drift. La pestaña Champion/Challenger muestra la comparación y el botón para que la
+  persona responsable apruebe, rechace o revierta.
+- **Cuánto vale el modelo.** El valor incremental frente a contactar al azar justifica la
+  existencia del modelo: con v1 fue positivo todos los meses medidos.
+
+Cada indicador del tablero lleva su pregunta, su umbral y su acción, y la pestaña Analítica cruza
+indicadores para llegar al problema de fondo (enunciado 4.5).
+
+**Siguiente mejora de la cartera:** **recalibrar sin reentrenar**. La señal más repetida fue la
+calibración: el O/E de v1 salió del verde en p8, p9, p10 y p11 aunque el Gini se mantuvo alrededor
+de 61–66. Una recalibración mensual del score con el último mes medido, como acción del runbook
+previa al challenger, corregiría la ganancia esperada sin cambiar el modelo. Después vendría
+completar la cartera con los modelos 2 (monto de adquisición) y 3 (cancelación en los primeros 3 meses)
+del enunciado, que en este proyecto quedaron fuera por ser un grupo de 1 integrante.
+
+---
+
 ## Resumen de archivos modificados por decisión
 
 | Decisión | Archivos afectados |
@@ -442,3 +645,8 @@ modelo.
 | D12 — Umbrales (P3) | `config/config.yaml`, `src/drift.py` |
 | D13 — Histogramas (P3) | `src/drift.py`, `src/inference.py` |
 | D14 — Periodicidad (P3) | `config/config.yaml`, `dags/inference_dag.py` |
+| D20 — Gatillo | `config/config.yaml`, `src/monitoreo.py`, `dags/monitoring_dag.py` |
+| D21 — Reemplazo y aceptación | `config/config.yaml`, `src/challenger.py`, `dags/automl_dag.py`, `src/registry.py` |
+| D22 — Concept drift con rezago | `config/config.yaml`, `src/monitoreo.py`, `dags/monitoring_dag.py` |
+| D23 — CI | `.github/workflows/ci.yml`, `tests/`, `requirements-ci.txt` |
+| D24 — Tablero | `src/tablero.py`, `reports/`, `dags/monitoring_dag.py`, `dags/approval_dag.py` |

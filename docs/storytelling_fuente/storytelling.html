@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Storytelling · Proyecto Final MCD-402</title>
+<!-- Fuente de docs/storytelling.pdf. Se imprime con Edge en modo headless (--print-to-pdf). -->
+<style>
+@page{size:13.333in 7.5in;margin:0}
+*{box-sizing:border-box}
+body{margin:0;font:20px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;color:#191919;background:#fff}
+.slide{width:13.333in;height:7.5in;padding:0.55in 0.7in 0.45in;position:relative;page-break-after:always;overflow:hidden;display:flex;flex-direction:column}
+.slide:last-child{page-break-after:auto}
+.etapa{font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#257de0}
+h1{font-size:40px;margin:6px 0 4px;line-height:1.15}
+h2{font-size:30px;margin:6px 0 14px;line-height:1.2}
+.sub{color:#666;font-size:20px;margin:0 0 12px}
+.pie{position:absolute;bottom:0.25in;left:0.7in;right:0.7in;display:flex;justify-content:space-between;color:#9c9c9c;font-size:13px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
+.cols3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px}
+.caja{border:1px solid #e3e3e3;border-radius:12px;padding:14px 18px;background:#fafafa}
+.caja h3{margin:0 0 6px;font-size:19px}
+.grande{font-size:44px;font-weight:700;line-height:1.1}
+.nota{color:#666;font-size:16px}
+ul{margin:4px 0;padding-left:22px}li{margin:5px 0}
+table{border-collapse:collapse;width:100%;font-size:17px}
+th,td{padding:7px 9px;border-bottom:1px solid #e7e7e7;text-align:left}th{color:#666;font-weight:600}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.ok{color:#006c10;font-weight:700}.mal{color:#c0392b;font-weight:700}
+.chip{display:inline-block;padding:1px 10px;border-radius:999px;font-size:15px;font-weight:700;color:#fff}
+.verde{background:#0aac23}.rojo{background:#dc3c3d}.ambar{background:#fbb315;color:#0b0b0b}
+.flujo{display:flex;align-items:stretch;gap:10px;margin:10px 0}
+.paso{flex:1;border:1px solid #cfe0f6;background:#f2f7fd;border-radius:10px;padding:10px 12px;font-size:16px}
+.paso b{display:block;font-size:17px;margin-bottom:3px}
+.flecha{align-self:center;color:#257de0;font-size:26px}
+img.capt{width:100%;border:1px solid #e3e3e3;border-radius:10px}
+.trade{border-left:4px solid #f47230;padding:6px 12px;background:#fff7f2;font-size:17px;margin-top:10px}
+.cta{border-left:4px solid #257de0;padding:8px 14px;background:#f2f7fd;font-size:19px}
+</style>
+</head>
+<body>
+
+<!-- 1 -->
+<section class="slide" style="justify-content:center">
+  <div class="etapa">MCD-402 Machine Learning Operations · Proyecto Final</div>
+  <h1 style="font-size:52px">Un modelo de propensión que sabe<br>cuándo dejar de confiar en sí mismo</h1>
+  <p class="sub" style="font-size:24px">Pipeline MLOps de punta a punta: entrenamiento, inferencia, monitoreo de drift,
+    champion / challenger con aprobación humana, CI y tablero.</p>
+  <div class="cols3" style="margin-top:24px">
+    <div class="caja"><h3>Modelo 1 · propensión</h3><div class="nota">¿A quién ofrecer el préstamo de efectivo? Grupo de 1 integrante.</div></div>
+    <div class="caja"><h3>12 meses reales</h3><div class="nota">Entrena p1–p5 · referencia p6 · producción p7–p12. Target con 1 mes de rezago.</div></div>
+    <div class="caja"><h3>Docker · Airflow · MLflow</h3><div class="nota">4 DAG en la plataforma local; GitHub para CI y el tablero.</div></div>
+  </div>
+  <div class="pie"><span>Proyecto Final · MCD-402 · URP</span><span>1 / 10</span></div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="etapa">Inicio · el problema de negocio</div>
+  <h2>La entidad gana por intereses: cada oferta mal dirigida es un costo</h2>
+  <div class="cols">
+    <div>
+      <ul>
+        <li>El modelo ordena a los clientes por probabilidad de compra; la campaña contacta al 20 % superior.</li>
+        <li>La tasa de compra cambia de mes a mes: <b>2.5&nbsp;%</b> (p10) a <b>4.8&nbsp;%</b> (p8).</li>
+        <li>El target (si compró) se conoce <b>un mes después</b>: el modelo decide antes de saber si acertó.</li>
+        <li>Riesgo: el modelo se degrada en silencio (concept drift) y se sigue usando.</li>
+      </ul>
+      <div class="cta" style="margin-top:16px"><b>Pregunta del proyecto:</b> cada mes, ¿podemos seguir usando el score para la campaña y, si no, qué hacemos?</div>
+    </div>
+    <div class="caja">
+      <h3>Decisión clave · esquema temporal</h3>
+      <table>
+        <tr><th>Meses</th><th>Uso</th></tr>
+        <tr><td>p1–p5</td><td>Entrenamiento (AutoML: Optuna, 9 algoritmos)</td></tr>
+        <tr><td>p6</td><td>Referencia fuera de tiempo: backtest y calibración</td></tr>
+        <tr><td>p7–p12</td><td>Producción: inferencia y monitoreo mes a mes</td></tr>
+      </table>
+      <div class="trade">Trade-off: menos meses para entrenar a cambio de una referencia honesta (sin fuga, la P2 evaluaba meses ya vistos).</div>
+    </div>
+  </div>
+  <div class="pie"><span>Inicio</span><span>2 / 10</span></div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="etapa">Inicio · la solución</div>
+  <h2>Cuatro DAG: el modelo se vigila y se reemplaza con una política</h2>
+  <div class="flujo">
+    <div class="paso"><b>1 · AutoML</b>Entrena p1–p5, backtest en p6, GetBestModel → <code>@champion</code></div><div class="flecha">→</div>
+    <div class="paso"><b>2 · Inferencia</b>Puntúa pN con <code>@champion</code> y dispara el monitoreo sin esperar</div><div class="flecha">→</div>
+    <div class="paso"><b>3 · Monitoreo</b>Nivel 1 (pN) + nivel 2 (pN-1) → diagnóstico → gatillo → tablero</div><div class="flecha">→</div>
+    <div class="paso"><b>4 · Challenger</b>AutoML con meses recientes → comparación → <code>@challenger</code></div><div class="flecha">→</div>
+    <div class="paso"><b>5 · Aprobación</b>La persona responsable aprueba, rechaza o revierte</div>
+  </div>
+  <div class="cols" style="margin-top:8px">
+    <div class="caja"><h3>Plataforma local (CD/CT)</h3><ul class="nota">
+      <li>Docker compose: Postgres + Airflow (LocalExecutor) + MLflow, sin GPU.</li>
+      <li>Model Registry con aliases <code>@champion</code>, <code>@challenger</code>, <code>@champion_anterior</code>.</li>
+      <li>Políticas y umbrales en <code>config.yaml</code>: cambiar una política no cambia código.</li></ul></div>
+    <div class="caja"><h3>GitHub (CI y publicación)</h3><ul class="nota">
+      <li>CI: 32 pruebas → <code>docker build</code> → validación de los 4 DAG.</li>
+      <li>GitHub Pages publica el tablero que genera el pipeline (solo agregados).</li>
+      <li>El runner no tiene datos, GPU ni acceso a Airflow o MLflow (D23).</li></ul></div>
+  </div>
+  <div class="pie"><span>Inicio</span><span>3 / 10</span></div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="etapa">Inicio · los indicadores</div>
+  <h2>Dos niveles de monitoreo porque el target llega tarde (D22)</h2>
+  <div class="cols">
+    <div>
+      <table>
+        <tr><th>Nivel</th><th>Cuándo</th><th>Indicadores</th></tr>
+        <tr><td><b>1 · alerta temprana</b></td><td>Al puntuar pN</td><td>PSI de variables y ponderado por importancia, PSI del score, migración entre buckets, grupos, operativo</td></tr>
+        <tr><td><b>2 · directo</b></td><td>pN-1, cuando llega su target</td><td>Gini vs. backtest, O/E global y por decil, relación variable-target, orden de grupos, valor de negocio</td></tr>
+      </table>
+      <p class="nota" style="margin-top:12px">Umbrales del enunciado 4.3: PSI 0.10 / 0.25 · caída de Gini 2 / 5 pts · O/E verde en [0.9, 1.1] · orden de grupos 93 / 80 %.</p>
+    </div>
+    <div class="caja">
+      <h3>Diagnóstico cruzado (drift × performance)</h3>
+      <table>
+        <tr><th>Drift</th><th>Performance</th><th>Diagnóstico</th></tr>
+        <tr><td>No</td><td>Estable</td><td><span class="chip verde">Todo en orden</span></td></tr>
+        <tr><td>Sí</td><td>Estable</td><td><span class="chip ambar">Data drift benigno</span></td></tr>
+        <tr><td>No</td><td>Cae</td><td><span class="chip rojo">Concept drift</span></td></tr>
+        <tr><td>Sí</td><td>Cae</td><td><span class="chip rojo">Data + concept drift</span></td></tr>
+      </table>
+      <p class="nota">Solo el concept drift gatilla un challenger. El data drift solo se vigila.</p>
+    </div>
+  </div>
+  <div class="pie"><span>Inicio</span><span>4 / 10</span></div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="etapa">Nudo · lo que mostró el monitoreo</div>
+  <h2>El Gini aguantaba, pero las probabilidades dejaron de ser confiables</h2>
+  <div class="cols">
+    <div>
+      <table>
+        <tr><th>Mes medido (v1, lda)</th><th class="n">Gini %</th><th class="n">O/E</th><th>Diagnóstico</th></tr>
+        <tr><td>p7</td><td class="n">62.7</td><td class="n">0.93</td><td>Todo en orden</td></tr>
+        <tr><td>p8</td><td class="n">66.0</td><td class="n mal">1.37</td><td>Concept drift</td></tr>
+        <tr><td>p9</td><td class="n">60.8</td><td class="n mal">0.75</td><td>Concept drift</td></tr>
+        <tr><td>p10</td><td class="n">65.9</td><td class="n mal">0.77</td><td>Concept drift</td></tr>
+        <tr><td>p11</td><td class="n">65.7</td><td class="n mal">0.76</td><td>Data + concept drift</td></tr>
+      </table>
+      <p class="nota">Además: en p11 llegaron 76 044 clientes (−76 %) → alerta operativa roja: validar la carga antes de usar el score.</p>
+    </div>
+    <div class="caja">
+      <h3>Decisión D20 · política de gatillo</h3>
+      <ul>
+        <li>Concept drift confirmado en <b>2 meses medidos seguidos</b>, o caída de Gini ≥ <b>5 pts</b>.</li>
+        <li>Un solo challenger a la vez.</li>
+      </ul>
+      <p><b>Resultado natural:</b> al medir p9 (p8 y p9 con concept drift) se disparó el primer challenger, sin forzar nada.</p>
+      <div class="trade">Trade-off: esperar 2 meses evita reentrenar por un mes ruidoso (p8 O/E 1.37 → p9 0.75), a cambio de reaccionar un mes más tarde. La caída fuerte de Gini no espera.</div>
+    </div>
+  </div>
+  <div class="pie"><span>Nudo</span><span>5 / 10</span></div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="etapa">Nudo · el challenger nunca ganaba</div>
+  <h2>Cinco challengers perdieron: el problema estaba en cómo elegíamos el modelo</h2>
+  <div class="cols">
+    <div>
+      <table>
+        <tr><th>Challenger</th><th>Compara en</th><th class="n">Gini champ → chall</th><th class="n">O/E</th><th>Resultado</th></tr>
+        <tr><td>v2 svm</td><td>p9</td><td class="n">60.8 → 65.0</td><td class="n mal">0.61</td><td class="mal">pierde</td></tr>
+        <tr><td>v3 svm</td><td>p10</td><td class="n">65.9 → 66.6</td><td class="n">1.01</td><td class="mal">pierde (+0.7)</td></tr>
+        <tr><td>v4–v6 naive bayes</td><td>p11</td><td class="n mal">65.7 → 61.0</td><td class="n">1.00</td><td class="mal">pierde</td></tr>
+      </table>
+      <p class="nota">GetBestModel (D8 de la P2) elegía el <b>menor decay</b>: premiaba al modelo más estable, no al que mejor ordena. En las 4 ventanas, xgb tenía más AUC de backtest que el elegido (p. ej. p5–p9: 0.861 frente a 0.808 de naive bayes).</p>
+    </div>
+    <div class="caja">
+      <h3>Decisión · D8 actualizada</h3>
+      <ul>
+        <li>El decay pasa a ser un <b>filtro</b> (≤ 10 %).</li>
+        <li>Gana el <b>mayor AUC de backtesting</b>; desempate por ganancia esperada.</li>
+        <li>Mismo patrón que el código de referencia del profesor (filtro de decay y mayor AUC).</li>
+        <li>No se bajó la política de aceptación: se corrigió la selección.</li>
+      </ul>
+      <div class="trade">Trade-off: aceptar algo más de variación entre train y test a cambio de capacidad de ordenar; el filtro del 10 % sigue frenando el sobreajuste.</div>
+    </div>
+  </div>
+  <div class="pie"><span>Nudo</span><span>6 / 10</span></div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="etapa">Desenlace · el ciclo completo</div>
+  <h2>v7 (xgb) gana la política en un mes que ningún modelo vio (D21)</h2>
+  <div class="cols">
+    <div>
+      <table>
+        <tr><th>Criterio en p11</th><th class="n">Champion v1</th><th class="n">Challenger v7</th><th>Regla</th></tr>
+        <tr><td>Gini</td><td class="n">65.7</td><td class="n ok">71.9</td><td>≥ champion + 1 pt</td></tr>
+        <tr><td>Calibración O/E</td><td class="n mal">0.76</td><td class="n ok">0.92</td><td>en [0.9, 1.1]</td></tr>
+        <tr><td>Ganancia top 20 %</td><td class="n mal">−43 450</td><td class="n ok">+13 050</td><td>no peor</td></tr>
+      </table>
+      <p class="nota">Ventana corrida: entrena p5–p9, referencia p10, compara en p11 con el calibrador de cada modelo.</p>
+    </div>
+    <div class="caja">
+      <h3>CD con aprobación humana y reversión</h3>
+      <ol style="margin:4px 0;padding-left:22px">
+        <li>La persona responsable <b>aprueba</b> v7 (DAG <code>aprobacion_challenger</code>) → <code>@champion</code> = v7.</li>
+        <li>Inferencia de p12 con v7: 241 600 clientes; el monitoreo corre solo.</li>
+        <li><b>Revertir</b>: <code>@champion</code> vuelve a v1 en un paso, sin reentrenar.</li>
+        <li>Se reaprueba v7: es el champion actual.</li>
+      </ol>
+      <div class="trade">Trade-off: aprobación manual (más lenta) porque en una entidad financiera el paso a producción se aprueba; solo se puede aprobar un challenger que ganó.</div>
+    </div>
+  </div>
+  <div class="pie"><span>Desenlace</span><span>7 / 10</span></div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="etapa">Desenlace · el tablero</div>
+  <h2>El tablero responde la pregunta del mes y lleva a una acción (D24)</h2>
+  <div class="cols" style="grid-template-columns:1.35fr 1fr">
+    <img class="capt" src="tablero_inicio.png" alt="Pestaña Inicio del tablero">
+    <div>
+      <ul>
+        <li>Lo genera el pipeline en cada monitoreo y aprobación; GitHub Pages lo publica (solo agregados).</li>
+        <li>Niveles: resumen, control de ejecución, performance, negocio, operativo, champion / challenger.</li>
+        <li>Cada indicador: <b>pregunta, umbral y acción</b> del runbook.</li>
+        <li>Analítica: cruza indicadores (problema de fondo), tendencias (alerta preventiva) y acciones.</li>
+        <li>Botón para que la persona responsable abra el DAG de aprobación.</li>
+      </ul>
+      <div class="cta" style="font-size:17px"><b>Decisiones que habilita:</b> usar o no el score del mes · mantener, vigilar o reemplazar el modelo · cuánto valor genera frente al azar.</div>
+    </div>
+  </div>
+  <div class="pie"><span>Desenlace</span><span>8 / 10</span></div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="etapa">Desenlace · integración</div>
+  <h2>CI en GitHub: prueba el código, no puede probar el modelo (D23)</h2>
+  <div class="cols">
+    <div class="caja">
+      <h3>Qué prueba (32 pruebas + imagen)</h3>
+      <ul class="nota">
+        <li>config.yaml coherente (umbrales, políticas, aliases).</li>
+        <li>PSI, semáforo, los 4 casos del diagnóstico y las 3 reglas del gatillo.</li>
+        <li>GetBestModel D8.</li>
+        <li>Aprobar / rechazar / revertir con un Model Registry simulado.</li>
+        <li>Tablero solo con agregados; la imagen construye y los 4 DAG cargan.</li>
+      </ul>
+    </div>
+    <div class="caja">
+      <h3>Límites de GitHub y mitigación</h3>
+      <table style="font-size:15px">
+        <tr><td><b>Datos</b></td><td>No se suben; se bajan del Drive del curso; CI con datos sintéticos</td></tr>
+        <tr><td><b>Seguridad</b></td><td>Repo público → sin runner autohospedado, sin secretos</td></tr>
+        <tr><td><b>Almacenamiento</b></td><td>Modelos y artefactos en MLflow local, no en Git</td></tr>
+        <tr><td><b>Cómputo</b></td><td>Runner sin GPU y con límite por job: no se entrena ahí</td></tr>
+        <tr><td><b>Proveedor</b></td><td>Pasos estándar (pytest, docker build); el pipeline corre sin GitHub</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="pie"><span>Desenlace</span><span>9 / 10</span></div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="etapa">Desenlace · llamado a la acción</div>
+  <h2>Qué aprendimos y qué sigue</h2>
+  <div class="cols">
+    <div>
+      <ul>
+        <li><b>Un buen Gini no basta:</b> la calibración fue la señal que confirmó el concept drift y la que decide la ganancia esperada.</li>
+        <li><b>La política de selección importa tanto como la de aceptación:</b> con D8 antiguo ningún challenger podía ganar.</li>
+        <li><b>El reemplazo es una política</b> y el humano da el doble check; revertir toma un paso.</li>
+        <li>Todo queda trazado: MLflow, historial del CD, bitácora y tablero.</li>
+      </ul>
+    </div>
+    <div>
+      <div class="cta"><b>Siguiente mejora:</b> recalibrar el score cada mes con el último mes medido, como acción del runbook antes de entrenar un challenger.</div>
+      <div class="caja" style="margin-top:14px"><h3>Después</h3><ul class="nota">
+        <li>Vigilar los primeros meses medidos de v7 (su O/E de 0.92 está cerca del límite).</li>
+        <li>Completar la cartera: modelo 2 (monto) y modelo 3 (cancelación a 3 meses).</li>
+        <li>CI/CD/CT local de punta a punta (extra del enunciado).</li></ul></div>
+    </div>
+  </div>
+  <div class="pie"><span>Desenlace</span><span>10 / 10</span></div>
+</section>
+
+</body>
+</html>

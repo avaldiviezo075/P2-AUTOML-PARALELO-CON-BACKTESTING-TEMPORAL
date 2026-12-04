@@ -8,9 +8,9 @@ Las entradas más nuevas van **al final**.
 
 | Campo | Valor |
 |---|---|
-| Última actualización | 2026-12-04 04:30 (hora de Lima) |
+| Última actualización | 2026-12-04 05:15 (hora de Lima) |
 | Fase actual | **Fases 0–8 cerradas**: ciclo completo demostrado con DAG (gatillo → challenger v7 gana → aprobación → inferencia/monitoreo p12 → reversión → reaprobación). `@champion` = v7. Último commit local `2c284e1` (9 commits por delante de origin). Fases 7 (tablero) y 8 (CI) en commits locales. Sin push |
-| Próximo paso | Fase 9 docs (incluye publicar `reports/` en Pages) → fase 9 docs → extras → **push al final de todo** |
+| Próximo paso | Fase 9 escrita (D20–D24, `docs/cd_ct.md`, README, `docs/storytelling.pdf`) → **mostrar y hacer el commit local de la fase 9** → extras B y A → prueba en clon limpio → **push al final de todo** |
 | Entregas | Avance (Práctica 4): sáb 2026-12-05 10:00 · Final: sáb 2026-12-12 09:00 (último commit en main) |
 | Alcance | Grupo de 1 → solo modelo 1 (propensión, columna `target`) |
 
@@ -47,6 +47,9 @@ No se hace: modelos 2 y 3, supervivencia, runner autohospedado (el repo es públ
 - [x] Postgres + LocalExecutor (como el repo del profesor): **aprobado** 2026-12-02.
 - [x] `CLAUDE.md` y `BITACORA.md` se suben al repo (aprobado 2026-12-03).
 - [x] Enlace de la carpeta de Drive del "Dataset final": `1ZaKpwjUIt754fDc947y2FTFPLOmksig-` (confirmado por el usuario, igual al del repo del profesor).
+
+- [x] Nombre del usuario en la portada de `docs/storytelling.pdf`: **no** (decidido 2026-12-04; igual que el tablero, solo el rol).
+- [ ] `data/monitoring/` y `data/output/inference/pN/` aparecen como no versionados y **no** se suben (scores por cliente). Antes del push, proponer agregarlos a `.gitignore`.
 
 ## Reglas de trabajo
 
@@ -477,3 +480,21 @@ No se hace: modelos 2 y 3, supervivencia, runner autohospedado (el repo es públ
 - **Usuario:** "si".
 - **Commit:** `.github/workflows/ci.yml`, `requirements-ci.txt`, `tests/` (7 archivos) y `BITACORA.md`.
 - Sin push.
+
+### 2026-12-04 05:15 (Lima) — FASE 9: documentación y storytelling (sin commit)
+
+- `docs/decisiones_diseno.md`: D20–D24 con evidencia y cifras, más la sección "Actualizaciones del Proyecto Final" (esquema temporal, D6 aliases, D8, D10 isotónica, D11 DAG propio, D12 0.10/0.25).
+- `docs/cd_ct.md` (nuevo): dónde corre cada parte, flujo, pasos automáticos/semiautomáticos/manuales, quién aprueba, cómo se revierte y el ciclo demostrado con los run de Airflow.
+- `README.md` nuevo para el Proyecto Final. El README y el ARRANQUE de la P2/P3 pasan a `docs/historial/` con `git mv`.
+- Tablero: arreglado el salto de scroll al abrir con `#pestaña`; se regeneró `reports/index.html`.
+- `docs/storytelling.pdf` (10 láminas, inicio → nudo → desenlace), impreso con Edge desde `docs/storytelling_fuente/storytelling.html`, que usa las capturas del tablero en modo claro.
+  - Cifras verificadas contra `comparacion_v*.json`, `historico_mon_lvl_2.csv`, la tabla de evidencia de D8 y la tasa de compra calculada de `pN_extrac.csv` (p8 4.80 %, p10 2.53 %).
+  - Se corrigió una frase: xgb superó en AUC de backtest al modelo elegido en las 4 ventanas, no "fue el mejor de todos".
+- Sin commit ni push.
+
+### 2026-12-04 05:20 (Lima) — Commit local de la fase 9
+
+- **Usuario:** "1 si 2 no". Se hace el commit y el PDF no lleva el nombre del usuario.
+- **Commit:** `docs/decisiones_diseno.md`, `docs/cd_ct.md`, `README.md`, `docs/historial/`, `docs/storytelling.pdf`, `docs/storytelling_fuente/storytelling.html` + `tablero_inicio.png`, `reports/` y `BITACORA.md`.
+- Sin push.
+
