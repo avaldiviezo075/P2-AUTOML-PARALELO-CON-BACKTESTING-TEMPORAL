@@ -73,7 +73,10 @@ La primera vez construye la imagen. `airflow-init` migra la base y crea el usuar
 En Airflow, activar los DAG y dispararlos en este orden (*Trigger DAG w/ config*):
 
 1. **`automl_venta_financiera`**, sin configuración: entrena con p1–p5, hace backtesting en p6,
-   elige el campeón (GetBestModel, D8) y lo registra como `@champion`.
+   elige el campeón (GetBestModel, D8) y lo registra como `@champion`. Tarda unos 11 minutos.
+   Una corrida desde cero elige **xgb** como v1. En el ciclo documentado, la v1 es **lda** porque se
+   eligió antes de actualizar D8 (el criterio anterior premiaba el menor decay). Ver D8 en
+   `docs/decisiones_diseno.md`.
 2. **`inferencia_venta_financiera`** con `{"mes": "p7"}`. Repetir **en orden** para p8, p9... Cada
    mes dispara solo el monitoreo y este regenera el tablero. El orden importa: la migración entre
    buckets compara con el mes anterior, y el nivel 2 mide el mes anterior cuando llega su target.
@@ -142,8 +145,10 @@ BITACORA.md                registro del avance del proyecto
 
 ## Datos y seguridad
 
-- No se suben a GitHub: los datos (`data/input/`), los scores por cliente, los modelos serializados
-  (`*.pkl`), las credenciales ni `.env`.
+- No se suben a GitHub: los datos (`data/input/`), los scores por cliente, las credenciales ni
+  `.env`. Tampoco se suben modelos serializados nuevos (`*.pkl`): los modelos viven en MLflow. Los
+  `.pkl` de las corridas de referencia de la P2 y del Parcial (`data/output/2026-10-*`, `manual__*`)
+  ya estaban en el repo y quedan como historial. No contienen datos de clientes.
 - El tablero publicado tiene solo agregados. El nombre de la persona responsable queda en MLflow, no
   en la página.
 - No se usa runner autohospedado: el repositorio es público (enunciado 4.4).

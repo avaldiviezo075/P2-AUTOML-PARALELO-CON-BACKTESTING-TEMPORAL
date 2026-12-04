@@ -8,7 +8,7 @@ Las entradas más nuevas van **al final**.
 
 | Campo | Valor |
 |---|---|
-| Última actualización | 2026-12-04 05:15 (hora de Lima) |
+| Última actualización | 2026-12-04 05:40 (hora de Lima) |
 | Fase actual | **Fases 0–8 cerradas**: ciclo completo demostrado con DAG (gatillo → challenger v7 gana → aprobación → inferencia/monitoreo p12 → reversión → reaprobación). `@champion` = v7. Último commit local `2c284e1` (9 commits por delante de origin). Fases 7 (tablero) y 8 (CI) en commits locales. Sin push |
 | Próximo paso | Fase 9 escrita (D20–D24, `docs/cd_ct.md`, README, `docs/storytelling.pdf`) → **mostrar y hacer el commit local de la fase 9** → extras B y A → prueba en clon limpio → **push al final de todo** |
 | Entregas | Avance (Práctica 4): sáb 2026-12-05 10:00 · Final: sáb 2026-12-12 09:00 (último commit en main) |
@@ -49,7 +49,8 @@ No se hace: modelos 2 y 3, supervivencia, runner autohospedado (el repo es públ
 - [x] Enlace de la carpeta de Drive del "Dataset final": `1ZaKpwjUIt754fDc947y2FTFPLOmksig-` (confirmado por el usuario, igual al del repo del profesor).
 
 - [x] Nombre del usuario en la portada de `docs/storytelling.pdf`: **no** (decidido 2026-12-04; igual que el tablero, solo el rol).
-- [ ] `data/monitoring/` y `data/output/inference/pN/` aparecen como no versionados y **no** se suben (scores por cliente). Antes del push, proponer agregarlos a `.gitignore`.
+- [ ] `data/monitoring/` y los reportes de `data/output/inference/pN/` aparecen como no versionados. Verificado en el clon: los scores por cliente (`scores_clientes.csv`, `scores_p6.csv`) y `referencia.pkl` **ya están ignorados**; lo que queda son agregados. Decidir antes del push si se versionan.
+- [x] Propuestas tras el clon limpio, aplicadas el 2026-12-04 05:40: (1) nota en README/cd_ct: una corrida desde cero elige **xgb** como v1 (D8 actualizada), no lda; (2) README: los `.pkl` de la P2/Parcial ya versionados siguen en el repo; (3) tablero: distinguir el PSI crudo del preprocesado en la tabla de alertas.
 
 ## Reglas de trabajo
 
@@ -497,4 +498,34 @@ No se hace: modelos 2 y 3, supervivencia, runner autohospedado (el repo es públ
 - **Usuario:** "1 si 2 no". Se hace el commit y el PDF no lleva el nombre del usuario.
 - **Commit:** `docs/decisiones_diseno.md`, `docs/cd_ct.md`, `README.md`, `docs/historial/`, `docs/storytelling.pdf`, `docs/storytelling_fuente/storytelling.html` + `tablero_inicio.png`, `reports/` y `BITACORA.md`.
 - Sin push.
+
+### 2026-12-04 05:20 (Lima) — Prueba en clon limpio (`MLOPS\FINAL-TEST`, proyecto Docker `final-test`)
+
+- Clon del repo local (commit `2ae3103`), sin `mlflow.db`, sin modelos y sin salidas. El usuario copió los datos para no esperar la descarga.
+- Se detuvo el proyecto original (sin borrar nada) para liberar los puertos 8080 y 5000.
+- Resultados:
+  - `docker compose up -d --build` ✅
+  - `airflow-init` (admin/admin) ✅
+  - 4 DAG sin errores de importación ✅
+- Entrenamiento desde cero ✅: 11 min, 9 tareas en verde, `@champion` = v1 **xgb**. Es coherente con D8 actualizada; el lda del original se eligió con el criterio anterior.
+- Inferencia p7 → monitoreo automático → tablero ✅.
+- Inferencia p8 → nivel 2 de p7 ✅. Diagnóstico "Todo en orden": Gini 66.7, O/E 0.94. La dimensión performance sale en rojo por la relación variable-target de una variable, que es complementaria y no entra en el diagnóstico (`config.yaml` `diagnostico.performance`).
+- **Descarga desde Drive** ✅: se borró `p9_extrac.csv` del clon y la inferencia de p9 lo bajó solo, con el mismo tamaño que el original.
+- Seguridad: git ignora `scores_clientes.csv`, `scores_p6.csv` y `referencia.pkl`.
+- Hallazgos:
+  - modelos `.pkl` de la P2/Parcial ya versionados (el README dice lo contrario);
+  - filas de PSI que parecen duplicadas en el tablero (son crudo y preprocesado).
+- El clon quedó detenido, sin borrar. El original se volvió a levantar: `@champion` = v7, `@champion_anterior` = v1.
+
+### 2026-12-04 05:40 (Lima) — Arreglos tras el clon limpio (sin commit)
+
+- **Usuario:** "1 arreglalo / 2 si": se aplican los 3 arreglos y el clon `FINAL-TEST` se conserva para probar Jenkins.
+- `README.md`:
+  - orden de ejecución: el entrenamiento tarda unos 11 min y una corrida desde cero elige xgb como v1 (D8 actualizada);
+  - seguridad: los `.pkl` de la P2/Parcial ya versionados quedan como historial; no se suben modelos nuevos.
+- `docs/cd_ct.md`: nota al inicio del ciclo demostrado (v1 = lda por el criterio anterior; una corrida nueva da xgb).
+- `reports/plantilla_tablero.html`:
+  - la tabla de alertas distingue el PSI "(crudo)" del "(preprocesado)";
+  - el diagnóstico cruzado usa `d.modelo` cuando falta `modelo_medido`. Los diagnósticos de p9–p11 son anteriores a ese campo, por eso aparecía "v".
+- Tablero regenerado. 32 pruebas en verde en `python:3.11-slim`.
 

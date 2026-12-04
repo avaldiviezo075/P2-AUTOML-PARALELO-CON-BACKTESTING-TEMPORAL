@@ -99,6 +99,11 @@ al próximo mes sin tocar código.
 
 ## Ciclo demostrado (datos reales, sin forzar)
 
+En este ciclo el champion inicial v1 es `lda`: se eligió antes de actualizar D8. Una corrida desde
+cero con el código actual elige `xgb` como v1. Así se comprobó en una prueba con un clon limpio del
+repositorio el 2026-12-04, por lo que los números de una nueva corrida no coinciden con los de esta
+tabla.
+
 | Paso | Evidencia |
 |---|---|
 | Gatillo | Al monitorear p12 (mide p11): concept drift confirmado en p10 y p11 (regla 1, D20) |

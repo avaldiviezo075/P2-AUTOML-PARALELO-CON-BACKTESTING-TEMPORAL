@@ -302,10 +302,10 @@ function pintarResumen() {
     <p class="nota">Modo de aprobación: <b>${D.politicas.modo_aprobacion}</b>.</p>`;
   const filas = D.meses.filter(m => D.diagnosticos[m] && D.diagnosticos[m].diagnostico).map(m => { const d = D.diagnosticos[m], g = D.diagnosticos[m].diagnostico;
     const est = g.caso === "sin_drift__estable" ? "verde" : (g.caso === "con_drift__estable" ? "ambar" : "rojo");
-    return `<tr><td>${d.nivel_2.mes_medido}</td><td>${ver(d.nivel_2.modelo_medido)}</td><td>${chip(est)} ${g.diagnostico}</td><td>${g.accion}</td></tr>`; });
+    return `<tr><td>${d.nivel_2.mes_medido}</td><td>${ver(d.nivel_2.modelo_medido || d.modelo)}</td><td>${chip(est)} ${g.diagnostico}</td><td>${g.accion}</td></tr>`; });
   $("r_diag").innerHTML = `<table><thead><tr><th>Mes medido</th><th>Modelo</th><th>Diagnóstico</th><th>Acción</th></tr></thead><tbody>${filas.join("")}</tbody></table>`;
   $("r_alertas").innerHTML = D.alertas.length ? `<table><thead><tr><th>Nivel</th><th>Mes</th><th>Indicador</th><th>Valor</th><th>Estado</th><th>Acción</th></tr></thead><tbody>${
-    D.alertas.map(a => `<tr><td>${a.nivel}</td><td>${a.mes}</td><td>${nombre(a.indicador)}${a.variable ? " · <b>" + a.variable + "</b>" : ""}</td><td class="n">${fmt(a.valor)}</td><td>${chip(a.estado)}</td><td>${a.accion||"–"}</td></tr>`).join("")}</tbody></table>`
+    D.alertas.map(a => `<tr><td>${a.nivel}</td><td>${a.mes}</td><td>${nombre(a.indicador)}${a.indicador === "psi" ? (a.dimension === "datos_crudo" ? " (crudo)" : a.dimension === "datos_preprocesado" ? " (preprocesado)" : "") : ""}${a.variable ? " · <b>" + a.variable + "</b>" : ""}</td><td class="n">${fmt(a.valor)}</td><td>${chip(a.estado)}</td><td>${a.accion||"–"}</td></tr>`).join("")}</tbody></table>`
     : "<p>Sin alertas.</p>";
 }
 
