@@ -11,7 +11,7 @@ Lo dispara la persona responsable (Airflow > Trigger DAG w/ config) con:
   {"accion": "rechazar", "version": "3", "responsable": "...", "motivo": "..."}
   {"accion": "revertir", "responsable": "...", "motivo": "..."}
 
-  validar_solicitud -> ejecutar_accion
+  validar_solicitud -> ejecutar_accion -> generar_tablero (fase 7)
 
 * aprobar  : solo un challenger que GANO la politica de aceptacion (doble check
              humano, clase 13). @champion pasa a la version; la saliente queda
@@ -73,6 +73,13 @@ def t_ejecutar_accion(**ctx) -> None:
     print(f"[Aprobacion] {evento}")
 
 
+def t_generar_tablero(**ctx) -> None:
+    """Fase 7: el tablero refleja el nuevo estado del Registry y el historial del CD."""
+    from src.inference import cargar_config
+    from src.tablero import generar_tablero
+    generar_tablero(cargar_config())
+
+
 default_args = {
     "owner": "mlops-mcd402",
     "depends_on_past": False,
@@ -92,4 +99,5 @@ with DAG(
 ) as dag:
     validar = PythonOperator(task_id="validar_solicitud", python_callable=t_validar_solicitud)
     ejecutar = PythonOperator(task_id="ejecutar_accion", python_callable=t_ejecutar_accion)
-    validar >> ejecutar
+    tablero = PythonOperator(task_id="generar_tablero", python_callable=t_generar_tablero)
+    validar >> ejecutar >> tablero

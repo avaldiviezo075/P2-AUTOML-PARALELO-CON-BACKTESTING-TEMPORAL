@@ -13,6 +13,7 @@ DAG de monitoreo del repo del profesor: una preparacion, etapas en paralelo
   → consolidar (mon_lvl_1 / mon_lvl_2, historico, diagnostico cruzado, MLflow)
   → evaluar_gatillo (politica monitoreo.gatillo de config.yaml -> gatillo_<mes>.json; fase 4)
   → hay_gatillo → disparar_challenger (automl_venta_financiera en modo challenger; fase 5)
+  → generar_tablero (reports/index.html; fase 7, en paralelo con hay_gatillo)
 
 Nivel 2 usa el target con rezago (``monitoreo.rezago_target_meses``): al
 monitorear pM se mide la performance de p(M - rezago), cuyo target ya llego.
@@ -387,6 +388,12 @@ def t_evaluar_gatillo(**ctx) -> None:
     ctx["ti"].xcom_push(key="mes_medido", value=decision["mes_medido"])
 
 
+def t_generar_tablero(**ctx) -> None:
+    """Fase 7: regenera reports/index.html con los resultados del monitoreo (solo agregados)."""
+    from src.tablero import generar_tablero
+    generar_tablero(_cfg())
+
+
 # ---------------------------------------------------------------------------
 # Definicion del DAG
 # ---------------------------------------------------------------------------
@@ -424,4 +431,8 @@ with DAG(
         wait_for_completion=False,
     )
 
+    # Fase 7: el tablero se regenera con cada monitoreo (enunciado 4.5: "generado por el pipeline")
+    tablero = PythonOperator(task_id="generar_tablero", python_callable=t_generar_tablero, retries=0)
+
     preparar >> etapas >> consolidar >> gatillo >> hay_gatillo >> disparar_challenger
+    gatillo >> tablero

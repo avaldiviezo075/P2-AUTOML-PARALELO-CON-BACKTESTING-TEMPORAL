@@ -110,7 +110,8 @@ mlflow:
 
 # --- Metrica de negocio -------------------------------------------------------
 # Se usa en GetBestModel como criterio de desempate cuando dos modelos
-# tienen el mismo avg_decay_pct en backtesting.
+# tienen el mismo avg_auc_backtest (D8 actualizada, Proyecto Final). Tambien
+# alimenta el valor de negocio del monitoreo (nivel 2) y la aceptacion del challenger.
 # ganancia = recall * valor_cliente - (1 - precision) * costo_contacto
 metrica_negocio:
   valor_cliente: 500
@@ -355,3 +356,19 @@ monitoreo:
       ambar: "Primer mes con caida del valor."
       rojo: "Caida sostenida del valor de negocio."
 
+
+# =============================================================================
+# TABLERO DEL PROYECTO FINAL (fase 7) — enunciado 4.5 y tablero S13
+# =============================================================================
+# Lo genera src/tablero.py al final del DAG de monitoreo y del DAG de aprobacion,
+# a partir de los resultados del monitoreo (solo agregados). El CI publica
+# reports/ en GitHub Pages (fase 8).
+tablero:
+  output_dir: "reports"
+  plantilla: "plantilla_tablero.html"
+  # Boton del tablero (enunciado 4.4: "un DAG de aprobacion del challenger que la persona
+  # responsable dispara desde un boton del tablero"): abre el DAG en el Airflow local.
+  airflow_url: "http://localhost:8080"
+  # La pagina es publica: por defecto se muestra el rol, no el nombre (el nombre queda en MLflow).
+  responsable_publico: "Responsable del modelo"
+  mostrar_nombre_responsable: false

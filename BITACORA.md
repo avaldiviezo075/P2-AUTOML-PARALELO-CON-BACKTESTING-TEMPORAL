@@ -8,9 +8,9 @@ Las entradas más nuevas van **al final**.
 
 | Campo | Valor |
 |---|---|
-| Última actualización | 2026-12-04 03:25 (hora de Lima) |
-| Fase actual | **Fases 0–6 cerradas**: ciclo completo demostrado con DAG (gatillo → challenger v7 gana → aprobación → inferencia/monitoreo p12 → reversión → reaprobación). `@champion` = v7. D8 + demo **sin commit**. Último commit local `bc9c222`. Sin push |
-| Próximo paso | Commit local D8 + demo (mostrar antes) → fase 7 tablero → push (con OK) → fase 8 CI → fase 9 docs → extras (si hay tiempo) |
+| Última actualización | 2026-12-04 03:55 (hora de Lima) |
+| Fase actual | **Fases 0–7 cerradas**: ciclo completo demostrado con DAG (gatillo → challenger v7 gana → aprobación → inferencia/monitoreo p12 → reversión → reaprobación). `@champion` = v7. Último commit local `2c284e1` (9 commits por delante de origin). Fase 7 (tablero) en commit local. Sin push |
+| Próximo paso | Fase 8 CI (incluye publicar `reports/` en Pages) → fase 9 docs → extras → **push al final de todo** |
 | Entregas | Avance (Práctica 4): sáb 2026-12-05 10:00 · Final: sáb 2026-12-12 09:00 (último commit en main) |
 | Alcance | Grupo de 1 → solo modelo 1 (propensión, columna `target`) |
 
@@ -410,3 +410,49 @@ No se hace: modelos 2 y 3, supervivencia, runner autohospedado (el repo es públ
   - nivel 1: `grp_campecs06m` con PSI 0.21, en ámbar.
 - **Historial:** `historial_champion.json` conserva también la demo antigua v3 (02:37–02:39, contra la política). Esa demo quedó **superada** por la corrección de la fase 6. No se borra: es trazabilidad.
 - **Estado final:** `@champion` = v7 (xgb), `@champion_anterior` = v1 (lda), sin `@challenger`.
+
+### 2026-12-04 03:30 (Lima) — Commit local `2c284e1` (D8 + ciclo CD demostrado)
+
+- Aprobado por el usuario ("SI").
+- Archivos: `src/evaluation.py`, `src/training.py`, `docs/decisiones_diseno.md`, `.gitignore`, `BITACORA.md`.
+- No se incluyó `data/`: qué reportes agregados se versionan se decide en la fase 7. El historial lleva el nombre del responsable.
+- Sin push: `main` está 9 commits por delante de `origin/main`.
+- Esta entrada queda sin commit hasta el siguiente.
+
+### 2026-12-04 03:45 (Lima) — Push al final + plan de la fase 7 (sin cambios de código)
+
+- **Decisión del usuario:** "TODAVÍA NO HAGAS PUSH, LO HAREMOS AL FINAL DE TODO".
+- **Fuentes revisadas para el tablero:**
+  - enunciado §4.5 y su rúbrica (2.5 pts: "por niveles, con acciones, analítica preventiva y un análisis que explica su objetivo; sin análisis o sin sustentación vale 0");
+  - notas del tablero S13 (`docs/TABLERO/Nuevo Documento de texto.txt`) y el HTML del tablero (Chart.js 4.4.1, pestañas por nivel);
+  - clase 13 (dashboard = storytelling visual: inicio, nudo y desenlace; umbral y acción por nivel; "si un tablero no tiene un accionable, no sirve");
+  - clase 14 (GitHub Pages publica el resultado de los tableros);
+  - `reporte_pages.py` y `plantilla_pages.html` del profesor (plantilla HTML + JSON inyectado);
+  - Manual de GitHub Actions y Pages (job `publicar` con `upload-pages-artifact` / `deploy-pages`);
+  - enunciado §7 (carpeta `reports/` para el tablero).
+- **Datos disponibles:** `historico_mon_lvl_1.csv` (p7–p12) y `historico_mon_lvl_2.csv` (p7–p11), diagnóstico y gatillo por mes, `comparacion_v2..v7.json`, `historial_champion.json`. Todo son agregados.
+- **Pendiente:** aprobación del plan y decidir si el nombre del responsable aparece en el tablero público.
+
+### 2026-12-04 03:55 (Lima) — FASE 7: tablero implementado (sin commit)
+
+- **Aprobación del usuario:** "OK" al plan. No eligió entre (a) y (b) para el nombre, así que se aplica **(b), solo el rol** ("Responsable del modelo"). Es configurable: `tablero.mostrar_nombre_responsable` en config.yaml. Se verificó que `reports/index.html` no contiene el nombre ni identificadores de clientes.
+- **Archivos:**
+  1. `src/tablero.py` (nuevo). Lee los históricos de nivel 1 y 2, diagnósticos, gatillos, comparaciones, historial del CD y aliases del Registry. Arma un JSON de agregados, lo inyecta en la plantilla y escribe `reports/index.html`. Es el patrón de `reporte_pages.py` del profesor. Uso manual: `python -m src.tablero`.
+  2. `reports/plantilla_tablero.html` (nuevo). Pestañas: Inicio (storytelling inicio/nudo/desenlace, clase 13), Resumen, 1 Control de ejecución, 2 Performance, 3 Negocio, 4 Operativo, 5 Champion/Challenger, Analítica y Datos (contrato de datos), igual que el tablero S13. Cada indicador lleva pregunta, valor, estado (ícono + texto) y acción del runbook. Hay selector de partición y enlace directo con `#pestaña`.
+  3. `reports/assets/chart.umd.js`: Chart.js 4.4.1 (MIT), la misma versión del tablero del profesor. Va en el repo para que funcione sin internet.
+  4. `dags/monitoring_dag.py`: tarea `generar_tablero` después de `evaluar_gatillo`, en paralelo con `hay_gatillo`.
+  5. `dags/approval_dag.py`: tarea `generar_tablero` después de `ejecutar_accion`.
+  6. `config/config.yaml`: bloque `tablero` (salida, plantilla, `airflow_url` del botón, responsable público).
+- **Rigor:** las tendencias preventivas usan solo meses del mismo modelo (no mezclan v1 con v7). La demo antigua de v3 aparece tachada como "superada". El runbook se agrupa por indicador.
+- **Prueba en el pipeline:** run `tablero_p12_prueba` de `monitoreo_venta_financiera`. Las 11 tareas salieron bien; `disparar_challenger` quedó en skipped, como corresponde, y `generar_tablero` en success. `DagBag` sin errores. JavaScript validado con `node --check`. Se revisaron capturas de Edge headless de todas las pestañas.
+- **Paleta:** la de referencia de la guía de visualización, validada con el script (6 series, claro y oscuro: PASS). El aviso de contraste se cubre con tablas de datos.
+- **Hallazgo:** al reprocesar un mes, `gatillo_pN.json` se sobrescribe. Por eso p12 muestra el gatillo de v7, y el que disparó v7 con v1 quedó en MLflow (tags del run de monitoreo) y en `comparacion_v7.json`. El tablero muestra la columna "Gatillo de" en las comparaciones.
+- **Pendiente menor (CORREGIDO 2026-12-04 04:00, OK del usuario):** el comentario de `metrica_negocio` en config.yaml decía "desempate cuando ... mismo avg_decay_pct". Desde D8 el desempate es "mismo avg_auc_backtest". Es solo un comentario; se corrige con OK.
+- **Publicación:** en la fase 8 (job de Pages del CI) y se ve en línea con el push final.
+
+### 2026-12-04 04:05 (Lima) — Commit local de la fase 7
+
+- **Usuario:** "1 si, 2 solo el rol". El tablero muestra "Responsable del modelo"; el nombre queda solo en MLflow (`tablero.mostrar_nombre_responsable: false`).
+- **Commit:** `src/tablero.py`, `reports/` (plantilla, index.html, assets/chart.umd.js), `dags/monitoring_dag.py`, `dags/approval_dag.py`, `config/config.yaml` (bloque tablero + comentario de metrica_negocio) y `BITACORA.md`.
+- No se incluyó `data/`.
+- Sin push.
