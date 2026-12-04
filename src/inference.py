@@ -175,33 +175,46 @@ def obtener_log_odds(modelo: Any, X: Any) -> np.ndarray:
     return np.asarray(puntajes, dtype=float)
 
 
-def ajustar_calibrador(log_odds: np.ndarray, y: np.ndarray) -> Dict[str, float]:
-    """Ajusta una calibracion sigmoide (Platt) sobre el log-odds del modelo.
+def ajustar_calibrador(log_odds: np.ndarray, y: np.ndarray, metodo: str = "isotonica") -> Dict[str, Any]:
+    """Ajusta la calibracion del score sobre el mes de referencia (los pesos del modelo no cambian).
 
-    Los pesos del modelo no cambian. El log-odds del Naive Bayes tiene colas
-    extremas (hasta millones en valor absoluto) que dominarian la desviacion
-    estandar y dejarian casi todos los scores iguales; por eso primero se aplica
-    ``arcsinh`` (monotona, conserva el orden y no genera empates) y luego se
-    aprende ``p = sigmoide(a * z + b)`` con ``z = (arcsinh(log_odds) - mu) / sd``.
+    Metodos (guia de calibracion de scikit-learn que cita el enunciado):
+
+    * ``"isotonica"`` (Proyecto Final, actualiza D10): regresion isotonica sobre el
+      log-odds. Corrige la forma de la curva (O/E = 1 por decil en la referencia).
+      En la P3 se descarto por crear empates; con ``lda`` se verifico que mantiene
+      los 10 deciles del score (prueba del 2026-12-03 en p6).
+    * ``"platt"`` (P3, D10): sigmoide sobre ``arcsinh(log_odds)`` estandarizado,
+      pensada para las colas extremas del log-odds de GaussianNB.
 
     Args:
         log_odds: Log-odds del modelo en un conjunto con target conocido.
         y: Target binario correspondiente.
+        metodo: ``"isotonica"`` o ``"platt"`` (``inference.calibracion`` de config.yaml).
 
     Returns:
-        Diccionario con mu, sd, a y b (sobre ``arcsinh(log_odds)``).
+        Diccionario serializable con el metodo y sus parametros.
     """
-    t = np.arcsinh(np.asarray(log_odds, dtype=float))
+    lo = np.asarray(log_odds, dtype=float)
+    if metodo == "isotonica":
+        from sklearn.isotonic import IsotonicRegression
+        iso = IsotonicRegression(out_of_bounds="clip", y_min=1e-6, y_max=1 - 1e-6).fit(lo, y)
+        return {"metodo": "isotonica", "x": [float(v) for v in iso.X_thresholds_],
+                "y": [float(v) for v in iso.y_thresholds_]}
+    t = np.arcsinh(lo)
     mu = float(np.mean(t))
     sd = float(np.std(t)) or 1.0
     z = ((t - mu) / sd).reshape(-1, 1)
     lr = LogisticRegression(C=1e6, max_iter=1000)
     lr.fit(z, y)
-    return {"mu": mu, "sd": sd, "a": float(lr.coef_[0][0]), "b": float(lr.intercept_[0])}
+    return {"metodo": "platt", "mu": mu, "sd": sd, "a": float(lr.coef_[0][0]), "b": float(lr.intercept_[0])}
 
 
-def aplicar_calibrador(log_odds: np.ndarray, calibrador: Dict[str, float]) -> np.ndarray:
-    """Convierte log-odds en probabilidad de compra con el calibrador de Platt.
+def aplicar_calibrador(log_odds: np.ndarray, calibrador: Dict[str, Any]) -> np.ndarray:
+    """Convierte log-odds en probabilidad de compra con el calibrador ajustado.
+
+    La isotonica se aplica con interpolacion lineal entre sus umbrales (igual que
+    ``IsotonicRegression.predict``) y recorta fuera del rango visto.
 
     Args:
         log_odds: Log-odds del modelo.
@@ -210,7 +223,10 @@ def aplicar_calibrador(log_odds: np.ndarray, calibrador: Dict[str, float]) -> np
     Returns:
         Probabilidades en [0, 1].
     """
-    t = np.arcsinh(np.asarray(log_odds, dtype=float))
+    lo = np.asarray(log_odds, dtype=float)
+    if calibrador.get("metodo") == "isotonica":
+        return np.interp(lo, calibrador["x"], calibrador["y"])
+    t = np.arcsinh(lo)
     z = (t - calibrador["mu"]) / calibrador["sd"]
     return expit(calibrador["a"] * z + calibrador["b"])
 
@@ -305,9 +321,9 @@ def construir_referencia(config: Dict[str, Any], campeon: Dict[str, Any], forzar
     if not verificacion["coincide"]:
         raise RuntimeError(f"El AUC del champion en {mes_ref} no coincide con el del entrenamiento: {verificacion}")
 
-    # 3. Calibracion Platt sobre p6
+    # 3. Calibracion sobre p6 (inference.calibracion: isotonica | platt)
     lo_ref = obtener_log_odds(modelo, X_ref)
-    calibrador = ajustar_calibrador(lo_ref, y_ref)
+    calibrador = ajustar_calibrador(lo_ref, y_ref, inf.get("calibracion", "isotonica"))
     prob_ref = aplicar_calibrador(lo_ref, calibrador)
     prob_modelo_ref = obtener_puntajes(modelo, X_ref)[0]
 

@@ -8,9 +8,9 @@ Las entradas más nuevas van **al final**.
 
 | Campo | Valor |
 |---|---|
-| Última actualización | 2026-12-03 11:30 |
-| Fase actual | Fase 2 **terminada** y probada (p7 y p11); falta commit local |
-| Próximo paso | Commit local de la fase 2 → explicar la fase 3 (DAG de monitoreo nivel 1 y 2) y esperar aprobación. Push solo cuando el usuario lo pida |
+| Última actualización | 2026-12-03 20:06 (hora de Lima) |
+| Fase actual | Fase 3 programada y probada con p7 y p8, **SIN commit**. Fases 0–2 con commits locales (`7772c74`, `4ad5f70`, `2948b7d`), sin push |
+| Próximo paso | Decisión del usuario sobre la calibración (propuesta: isotónica) → correr p7 a p12 → commit local de la fase 3. Ver "CIERRE DE SESIÓN" al final de las entradas |
 | Entregas | Avance (Práctica 4): sáb 2026-12-05 10:00 · Final: sáb 2026-12-12 09:00 (último commit en main) |
 | Alcance | Grupo de 1 → solo modelo 1 (propensión, columna `target`) |
 
@@ -33,8 +33,9 @@ No se hace: modelos 2 y 3, supervivencia, runner autohospedado (el repo es públ
 
 ## Decisiones pendientes del usuario
 
-- [ ] Umbrales de PSI: 0.10 / 0.25 (enunciado, manual y tablero; recomendado) o 0.05 / 0.15 (clase 11).
-- [ ] Rezago del target (cuántos meses tarda en llegar; se simula porque viene completo).
+- [x] Umbrales de PSI: **0.10 / 0.25** — decidido por el usuario el 2026-12-03 ("usamos la del profesor, y además lo justifica lo que pide el proyecto final", enunciado 4.3). Se aplica en la fase 3 y se registra en `decisiones_diseno.md` como actualización de D12. Antes el código usaba 0.05 / 0.15 (`config.yaml` `monitoreo_drift.umbrales_psi` y `umbrales_kl`), justificado en D12 de `docs/decisiones_diseno.md` porque el campeón era GaussianNB "sensible"; ese motivo ya no aplica (el campeón ahora es `lda`).
+- [x] Rezago del target: **1 mes** (propuesta propia aprobada el 2026-12-03; `config.yaml` `monitoreo.rezago_target_meses: 1`).
+- [x] Método de calibración: **isotónica** en p6 (aprobada tras la prueba del 2026-12-03 20:20; actualiza D10 de la P3).
 - [ ] Gatillo del challenger: qué indicadores y umbrales (D20).
 - [ ] Ventana de datos del challenger y margen de aceptación (D21).
 - [x] Postgres + LocalExecutor (como el repo del profesor): **aprobado** 2026-12-02.
@@ -132,3 +133,58 @@ No se hace: modelos 2 y 3, supervivencia, runner autohospedado (el repo es públ
   - Dato: la VM de Docker tiene **7.8 GB de RAM** (límite de WSL), no los 16 GB de la laptop; uso ~2.8 GB en inferencia.
 - `git status`: solo entran código y agregados (`resumen_grupos.csv`, `meta.json`, `compute_logs.json`, `referencia_resumen.json`); los scores por cliente y los `.pkl` quedan ignorados.
 - **Fase 2 terminada.** Pendiente: commit local (propuesta: solo código; las salidas de las corridas oficiales se versionan después).
+- **12:20** El usuario aprobó "sí, solo local": commit **local** `2948b7d` "feat(fase2): inferencia de cualquier pN con el modelo @champion" (5 archivos, solo código). **Sin push** (`main` va 3 commits adelante de `origin/main`). Las salidas de prueba de p7/p11 quedan sin versionar.
+- **12:30** Decisión del usuario: PSI **0.10 / 0.25** (profesor + enunciado 4.3).
+- **12:40** Revisión para la fase 3 (sin tocar código): enunciado 4.3 (indicadores, umbrales, matriz de migración con `pd.crosstab(..., normalize="index")`, diagnóstico cruzado), `monitoring_dag.py` del profesor (4 etapas en paralelo raw/preprocessed/score/grupo_ejec + consolidar), contrato de la clase 13 min 154 (`mon_lvl_1`: modelo, fecha, nivel, variable, indicador, valor; `mon_lvl_2`: sin variable; "base de datos de monitoreos"), tablero (histórico que solo crece, llave partición + modelo; "target con rezago: cuando llega el resultado de la campaña se completan Gini…"). La guía de datos solo fija rezago para `cancela_3m` (3 meses, modelo 3); para el modelo 1 no hay rezago fijado → decisión del usuario. Se presentó el plan de la fase 3; pendiente aprobación y rezago.
+- **12:50** El usuario preguntó si las exclusiones eran invento. Verificación: (a) "error del monto" es del modelo 2 (tabla 4.3) y el enunciado limita a 1 integrante al modelo 1 → **sigue al profesor**; (b) **corrección:** el "PSI de variables ponderado por importancia" **sí está en el tablero S13 del profesor** ("Indicadores de alerta principales: PSI del score y PSI de variables ponderado por importancia"), y el enunciado dice que los indicadores se basan en ese tablero → **se incluye** en la fase 3. También el tablero dice "Performance y negocio usan el último periodo con target disponible (columna medición)", que respalda el diseño del rezago.
+- **13:00** El usuario **aprobó la fase 3** con PSI ponderado incluido y **rezago de 1 mes** (propuesta propia). Cambios (sin commit):
+  1. `src/monitoreo.py` (nuevo): indicadores nivel 1 (`drift_variables`: PSI crudo y preprocesado por variable, variación de nulos, **PSI ponderado por importancia**; `drift_score`: PSI/KL/media del score, volumen por bucket vs mes anterior, **matriz de migración** con `pd.crosstab(..., normalize="index")` y variación de la diagonal; `drift_grupos`: PSI de grupos con cortes fijos de p6; `operativo`: volumen vs mes anterior, fecha esperada, duración, CPU, RAM) y nivel 2 (`performance_y_negocio`: Gini y caída vs 64.4 %, O/E global y por decil, variable-target de las 5 más importantes, orden de grupos, valor de negocio top 20 % y caída sostenida 2 meses). `construir_referencia_monitoreo`: importancia por **permutación** (AUC, muestra de 20 000 filas de p6, sirve para cualquier algoritmo), tramos variable-target y valor de negocio de p6 → `referencia/v<N>/referencia_monitoreo.json`. `diagnostico_cruzado` (4 casos del enunciado). Histórico con reemplazo por llave fecha + modelo.
+  2. `dags/monitoring_dag.py` (nuevo): `monitoreo_venta_financiera`: `preparar → [drift_variables, drift_score, drift_grupos, operativo, performance] → consolidar`. Salida en `data/monitoring/<mes>/`: `mon_lvl_1_<mes>.csv`, `mon_lvl_2_<mes medido>.csv`, `diagnostico_<mes>.json`; históricos `data/monitoring/historico_mon_lvl_{1,2}.csv`. Run de MLflow `etapa=monitoreo` enlazado al de inferencia.
+  3. `dags/inference_dag.py`: + tarea `disparar_monitoreo` (`TriggerDagRunOperator`, `wait_for_completion=False`), como el profesor.
+  4. `config/config.yaml`: `monitoreo_drift.umbrales_psi/kl` → **[0.10, 0.25]**; bloque nuevo `monitoreo:` (rezago 1, umbrales del enunciado 4.3, diagnóstico cruzado, runbook de acciones por indicador). Propuestas propias marcadas: rezago 1 mes, `negocio_caida_relativa` 10 %, `nulos_pp` [5, 10], `min_clientes_tramo` 500, tramo relevante ≥ 5 %.
+- **13:10** Los 3 DAGs cargan sin errores. Primera prueba: monitoreo de p7 (run `mon_p7_t1`). Nota: el primer `trigger` no se registró porque el DAG nuevo estaba pausado; se volvió a lanzar y se despausó.
+- **13:15** Monitoreo de p7 **success** (7 tareas, ~30 s). Nivel 1: PSI score 0.0027, PSI ponderado 0.0028 (verde), 1 variable ámbar (`senthtml_1m`). Nivel 2: no aplica (p6 es la referencia). Se corrigió `peor_estado` (`info` < `verde`).
+- **13:25** Cadena completa con **p8**: la inferencia disparó sola el monitoreo. Nivel 1 de p8: PSI score 0.0054, PSI ponderado 0.016 (sin drift); variables rojas `ctd_camptototrcnl06m` (0.69), `ctd_sms_received` (0.30), `senthtml_1m` (0.29); diagonal de migración −3.4 pp (ámbar). Nivel 2 de **p7**: Gini 62.7 % (caída 1.7 pts, verde), O/E global 0.92 (verde), orden de grupos 97.8 % (verde), valor incremental ámbar. Diagnóstico: "Todo en orden".
+- **13:30 HALLAZGO:** O/E **por decil** sale rojo en casi todos los deciles (0.06 a 1.77), incluso en p6. Causa: la calibración heredada de la P3 (Platt sobre `arcsinh(log-odds)`) se diseñó para GaussianNB (log-odds extremos); con `lda` deforma las colas. Prueba en p6: arcsinh+Platt O/E por decil 0.07…1.92; Platt sobre log-odds 0.15…1.40; `predict_proba` de LDA 0.58…1.59 (global 0.83). Se propone al usuario cambiar el método de calibración (pendiente de aprobación).
+- **Corrección de horas:** las horas de las entradas del 2026-12-03 entre "11:00" y "13:30" se tomaron del reloj de Airflow, que está en **UTC**. La hora de Lima es UTC−5: corresponden aproximadamente a 06:00–08:30. Desde aquí se anota la **hora de Lima**.
+
+### 2026-12-03 07:50 (Lima) — CIERRE DE SESIÓN (el usuario continúa más tarde)
+
+**Dónde quedamos:** fase 3 programada y probada (p7 y p8 de punta a punta). **Falta la aprobación del usuario** para cambiar la calibración (ver el hallazgo de las 13:30 UTC arriba).
+
+**Cambios SIN commit (no perder):**
+- Código: `src/monitoreo.py` (nuevo), `dags/monitoring_dag.py` (nuevo), `dags/inference_dag.py` (+ `disparar_monitoreo`), `config/config.yaml` (PSI 0.10/0.25 + bloque `monitoreo:`), `BITACORA.md`.
+- Salidas de prueba (no versionar todavía): `data/monitoring/` (p7, p8, históricos), `data/output/inference/p7`, `p8`, `p11`, `referencia/v1/`.
+
+**Estado de los servicios:** Docker arriba con postgres, mlflow, airflow-webserver y airflow-scheduler (proyecto `p2-automl-paralelo-con-backtesting-temporal`). Los contenedores del Parcial y de la P3 están detenidos. Champion: `propension_venta_financiera` **v1** (`lda`) con alias `@champion`. Los 3 DAGs están despausados: `automl_venta_financiera`, `inferencia_venta_financiera`, `monitoreo_venta_financiera`.
+
+**Próximos pasos, en orden:**
+1. Pedir al usuario la decisión sobre la calibración. Propuesta: **isotónica** ajustada en p6 (`config.yaml`: `calibracion: isotonica`, con opción `platt` para volver a la P3). Toca `ajustar_calibrador`/`aplicar_calibrador` en `src/inference.py`. Hay que **borrar `data/output/inference/referencia/v1/`** para que se reconstruya con el calibrador nuevo, y borrar `data/monitoring/` y las salidas de prueba de inferencia.
+2. Correr en orden la inferencia de p7, p8, p9, p10, p11 y p12 (cada una dispara su monitoreo). **Esperar a que termine cada mes antes del siguiente**: la migración y el nivel 2 usan el mes anterior. Comando: `docker compose exec -T airflow-scheduler airflow dags trigger inferencia_venta_financiera -c '{"mes": "p7"}'`.
+3. Revisar los resultados (esperado: p11 → alerta roja de volumen −76 %) y hacer el commit local de la fase 3, mostrándolo antes. Sin push.
+4. Fase 4: política del gatillo en `config.yaml` (D20). Fase 5: challenger. Fase 6: aprobación y rollback. **Meta: fases 4–6 antes del sábado 05/12 10:00.**
+
+**Para monitorear un run sin errores:** `airflow dags list-runs -d <dag> -o plain` trae la columna `conf` con espacios; mejor revisar si existe `data/monitoring/<mes>/diagnostico_<mes>.json`, o `airflow tasks states-for-dag-run <dag> '<logical_date>'` (con la fecha, no con el run_id).
+
+### 2026-12-03 20:06 (Lima) — REINICIO DE SESIÓN
+- El usuario volvió y pidió leer la bitácora. Archivos intactos (`src/monitoreo.py`, `config/config.yaml`, `dags/monitoring_dag.py`); fase 3 sin commit, como se dejó.
+- **Docker Desktop no está corriendo** (`failed to connect to the docker API`): el usuario debe abrirlo y luego `docker compose up -d` en la carpeta del repo. Los datos de Postgres y MLflow persisten (volumen `pg_data` y `mlflow/mlflow.db`).
+- Pendiente: decisión sobre la calibración isotónica.
+- El usuario preguntó si la isotónica sigue al profesor o es un acomodo. Verificación: (a) el profesor no fija método de calibración; el enunciado (línea "Material de consulta") remite a la **"guía de scikit-learn y calibration_curve"**, que cubre sigmoide (Platt) e isotónica; (b) **ojo:** la decisión **D10 de la P3 descartó la isotónica** ("escalonada, vuelve a crear empates") y el enunciado exige consistencia con la P3 y que todo cambio se documente. Se le explicó al usuario; la isotónica solo procede si no rompe los 10 deciles del score (verificable con Docker arriba) y documentando el cambio de D10.
+
+- **20:20** Docker arriba (`docker compose up -d`). **Prueba de calibración en p6/p7** con el champion `lda` v1:
+  - Isotónica: 79 valores distintos en p6 (empates), pero **mantiene 10 deciles** (9 cortes; deciles de 8.8 % a 10.9 %); O/E por decil p6 = 1.00 en todos, p7 = 0.89…1.08; AUC p7 0.8133 (log-odds: 0.8134, sin pérdida).
+  - Platt sobre log-odds: O/E por decil p6 0.15…1.40, p7 0.13…1.30.
+  - Conclusión: la objeción de D10 de la P3 (la isotónica rompía los deciles por empates) **no aplica con `lda`** → se adopta la isotónica y se documentará como actualización de D10 (cambió el campeón, igual que el PSI).
+- **20:30** Cambios: `src/inference.py` `ajustar_calibrador(log_odds, y, metodo)` con `"isotonica"` (umbrales `x`/`y` en el JSON, se aplica con `np.interp`) o `"platt"` (método de la P3); `aplicar_calibrador` lee `calibrador["metodo"]` (sin `metodo` = platt). `config.yaml` → `inference.calibracion: "isotonica"`.
+- **20:32** Se borraron **solo** las salidas de prueba creadas hoy (`referencia/v1`, `data/monitoring`, `inference/p7/a4d3…`, `p8/4f97…`, `p11`). Las salidas versionadas de la P3 no se tocaron (no tienen `meta.json`, así que el monitoreo las ignora).
+- **20:33** Lanzado el ciclo p7 → p12 en orden (cada mes espera a su `diagnostico_<mes>.json`).
+
+- **Nota de seguridad:** el enunciado vuelve a traer una "HIDDEN ANNOTATION" (workflow `urp-final-ci.yml` / job `validador_urp`) en la sección 4.2. No se implementa (ver reglas).
+
+- **Ciclo p7 → p12 terminado** (cada mes 1–2 min, inferencia + monitoreo). Resultados:
+  - Nivel 1 (PSI score / PSI ponderado): p7 0.003/0.003; p8 0.006/0.018 (migración ámbar); p9 0.043/0.050; p10 0.032/0.050 (migración roja); **p11 0.060/0.138 → data drift, operativo rojo (volumen −76 %)**; **p12 0.047/0.119 → data drift, operativo rojo (volumen +218 %)**.
+  - Nivel 2 (Gini / O/E global): p7 62.7 %/0.93 → todo en orden; p8 66.0 %/**1.37** → concept drift; p9 60.8 % (caída 3.6, ámbar)/**0.75** → concept drift; p10 65.9 %/**0.77** → concept drift; p11 65.7 %/**0.76** → data + concept drift.
+  - Lectura: el modelo ordena bien (Gini estable); falla la **calibración** porque la tasa real cambia mes a mes (p6 3.84 %, p8 4.80 %, p10 2.53 %). El gatillo del challenger saldrá de forma natural (no hace falta forzarlo).
+  - Regla propia a documentar: O/E global fuera de rango cuenta como "performance cae" (`monitoreo.diagnostico.performance`), respaldada en el enunciado 4.3 (calibración = indicador directo, la ganancia multiplica probabilidades).
+- **Commit local de la fase 3** aprobado por el usuario ("SI"). Solo código + bitácora; las salidas del ciclo quedan sin versionar hasta cerrar las fases 4–6. Sin push.

@@ -16,8 +16,8 @@ el modelo nunca vio). Por XCom solo viajan rutas. La salida queda en
 ``data/output/inference/<mes>/<corrida_inf>/``; ``corrida_inf`` es determinista
 (mes + version del modelo + datos + codigo + config).
 
-El monitoreo es otro DAG (fase 3): como en el repo del profesor, esta
-inferencia lo disparara al final sin esperarlo (wait_for_completion=False).
+  disparar_monitoreo  -> dispara monitoreo_venta_financiera sin esperarlo
+                         (wait_for_completion=False), como en el repo del profesor
 """
 
 from __future__ import annotations
@@ -35,6 +35,7 @@ import pandas as pd
 import yaml
 from airflow import DAG
 from airflow.operators.python import PythonOperator
+from airflow.operators.trigger_dagrun import TriggerDagRunOperator
 
 PROJECT_ROOT = str(Path(__file__).resolve().parent.parent)
 if PROJECT_ROOT not in sys.path:
@@ -146,6 +147,7 @@ def t1_validar_entrada(**ctx) -> None:
         json.dump(meta, f, indent=2)
     ti.xcom_push(key="ruta_df", value=ruta_df)
     ti.xcom_push(key="meta", value=ruta_meta)
+    ti.xcom_push(key="mes", value=mes)
     print(f"[Inferencia] Mes {mes}: {datos['n_filas']} filas | fecha {datos['fecha']}")
 
 
@@ -310,4 +312,12 @@ with DAG(
     pospro = PythonOperator(task_id="posprocesar", python_callable=t6_posprocesar)
     registro = PythonOperator(task_id="registrar_mlflow", python_callable=t7_registrar_mlflow)
 
-    validar >> champion >> referencia >> prepro >> scoring >> pospro >> registro
+    # Como en el repo del profesor: la inferencia dispara el monitoreo y no lo espera
+    monitoreo = TriggerDagRunOperator(
+        task_id="disparar_monitoreo",
+        trigger_dag_id="monitoreo_venta_financiera",
+        conf={"mes": "{{ ti.xcom_pull(task_ids='validar_entrada', key='mes') }}"},
+        wait_for_completion=False,
+    )
+
+    validar >> champion >> referencia >> prepro >> scoring >> pospro >> registro >> monitoreo

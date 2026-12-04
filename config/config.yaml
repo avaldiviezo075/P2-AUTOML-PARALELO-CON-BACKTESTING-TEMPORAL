@@ -143,6 +143,11 @@ inference:
   # tolerancia_auc: diferencia maxima entre el AUC del champion en el mes de
   #   referencia calculado en la inferencia y el del backtesting del entrenamiento.
   tolerancia_auc: 0.001
+  # calibracion: metodo para convertir el log-odds del champion en probabilidad,
+  #   ajustado en el mes de referencia (p6). "isotonica" (Proyecto Final: O/E = 1
+  #   por decil en p6 y mantiene los 10 deciles con lda) o "platt" (metodo de la P3,
+  #   pensado para GaussianNB). Actualiza la decision D10.
+  calibracion: "isotonica"
   output_dir: "data/output/inference"
   referencia_dir: "data/output/inference/referencia"
 
@@ -179,8 +184,9 @@ monitoreo_drift:
   n_cortes: 10
   epsilon: 0.000001
   categoria_otros: "Otros"
-  umbrales_psi: [0.05, 0.15]
-  umbrales_kl: [0.05, 0.15]
+  # Proyecto Final: umbrales del enunciado 4.3 y del tablero S13 (actualiza D12).
+  umbrales_psi: [0.10, 0.25]
+  umbrales_kl: [0.10, 0.25]
   # --- Calidad predictiva y datos: reglas de la dimension (D12) ------------------
   # pct_variables: porcentaje de variables que dispara el nivel de la dimension de
   #   datos (moderado: variables en moderado o alto; alto: variables en alto).
@@ -198,3 +204,117 @@ monitoreo_drift:
     estable: "Sin accion sobre el modelo. Mantener el monitoreo mensual."
     moderado: "Revisar las variables y el score en alerta y contrastarlos con el negocio (cambios de campana, de producto o de captura de datos). Mantener el modelo y vigilar el mes siguiente."
     alto: "Escalar al responsable del modelo. Verificar primero la calidad de los datos de origen (carga incompleta, cambio de formato) y decidir si se usa el score del mes. Documentar el caso; las politicas de reentrenamiento se definen en la S13."
+
+# =============================================================================
+# MONITOREO DEL PROYECTO FINAL (fase 3) — enunciado 4.3 y tablero S13
+# =============================================================================
+# Salida (contrato de la clase 13): data/monitoring/<mes>/mon_lvl_1_<mes>.csv y
+# mon_lvl_2_<mes medido>.csv, mas el historico data/monitoring/historico_mon_lvl_{1,2}.csv.
+# Umbrales en el orden [ambar, rojo]. Cambiar una politica no requiere cambiar codigo.
+monitoreo:
+  output_dir: "data/monitoring"
+  # Rezago del target del modelo 1 (PROPUESTA PROPIA, aprobada 2026-12-03): el
+  # resultado de la campana de un mes se conoce al mes siguiente. Al monitorear
+  # pM se calcula el nivel 1 de pM y el nivel 2 de p(M - rezago).
+  rezago_target_meses: 1
+
+  # --- Nivel 1 (alerta temprana, sin target) ---
+  psi: [0.10, 0.25]                 # PSI de variables, PSI ponderado, score y grupos
+  migracion_pp: [3, 6]              # variacion de la diagonal o de un bucket frente al mes anterior
+  nulos_pp: [5, 10]                 # variacion del % de nulos frente a la referencia (P3)
+  importancia_muestra: 20000        # filas de p6 para la importancia por permutacion
+
+  # --- Nivel 2 (directos, con target maduro) ---
+  gini_caida_pts: [2, 5]            # caida del Gini frente al backtest (puntos)
+  gini_banda: [40, 50]              # < 40 bajo (rojo), 40-50 aceptable (ambar), >= 50 satisfactorio
+  oe_verde: [0.9, 1.1]
+  oe_ambar: [0.8, 1.2]
+  min_clientes_tramo: 500           # O/E por decil solo se califica con al menos estos clientes
+  var_target_top: 5                 # 5 variables mas importantes
+  var_target_tramos: 5              # tramos por variable (quintiles de p6)
+  var_target_rel: 0.30              # diferencia relativa > 30 % en un tramo relevante = rojo
+  tramo_relevante_pct: 5            # tramo relevante: >= 5 % de los clientes
+  orden_grupos_pct: [93, 80]        # ambar bajo 93 %, rojo bajo 80 %
+  negocio_top: 0.20                 # 20 % superior por puntuacion
+  negocio_caida_relativa: 0.10      # caida del valor incremental por cliente frente a p6 (PROPUESTA PROPIA)
+  negocio_meses_sostenida: 2        # caida sostenida 2 meses = rojo (1 mes = ambar)
+
+  # --- Diagnostico cruzado (enunciado 4.3) ---
+  diagnostico:
+    drift: [psi_score, psi_ponderado_importancia]   # ambar o rojo = "con drift"
+    performance: [gini_caida_pts, oe_global]        # rojo = "performance cae"
+    casos:
+      sin_drift__estable:
+        diagnostico: "Todo en orden"
+        accion: "El champion se mantiene."
+      con_drift__estable:
+        diagnostico: "Data drift benigno (covariate shift)"
+        accion: "Vigilar; no reentrenar solo por esto."
+      sin_drift__cae:
+        diagnostico: "Concept drift"
+        accion: "Cambio la relacion entre las variables y el target. Gatillo de challenger."
+      con_drift__cae:
+        diagnostico: "Data drift y concept drift a la vez"
+        accion: "Gatillo de challenger y revision de variables."
+
+  # --- Runbook: accion por indicador y estado ---
+  acciones:
+    psi_score:
+      ambar: "Alerta temprana: revisar que segmentos movieron el score y vigilar la performance cuando madure el target."
+      rojo: "La poblacion puntuada cambio: verificar los datos de origen y adelantar la medicion de performance; candidato a gatillo si se confirma caida."
+    psi_ponderado_importancia:
+      ambar: "Revisar las variables mas importantes con PSI alto y contrastar con el negocio."
+      rojo: "Las variables que mas pesan cambiaron: revisar calidad de datos y alimentar la politica de gatillo."
+    psi:
+      ambar: "Revisar la variable y su origen; vigilar el mes siguiente."
+      rojo: "Verificar la fuente de la variable (cambio de captura o de formato)."
+    pct_nulos_variacion_pp:
+      ambar: "Revisar la carga de la variable."
+      rojo: "Posible falla de carga: validar con el dueno del dato antes de usar el score."
+    psi_grupos_ejecucion:
+      ambar: "Revisar el posprocesamiento (puntuacion, frescura, prob. de contacto) antes de pensar en reentrenar."
+      rojo: "Alerta de negocio: los grupos de ejecucion se desplazaron; revisar reglas de posprocesamiento."
+    max_variacion_volumen_bucket_pp:
+      ambar: "Revisar la composicion de la poblacion por bucket."
+      rojo: "Cambio fuerte de composicion: confirmar con negocio (campanas, segmentos)."
+    variacion_diagonal_pp:
+      ambar: "Los clientes cambian de bucket mas que antes: vigilar."
+      rojo: "Inestabilidad del score entre meses: revisar variables y adelantar medicion de performance."
+    variacion_volumen_pct:
+      ambar: "Volumen distinto al mes anterior: confirmar con el area de datos."
+      rojo: "Carga posiblemente incompleta: validar el archivo antes de usar los scores."
+    fecha_datos_coincide:
+      rojo: "La fecha de los datos no es la esperada: detener el uso del score y revisar la carga."
+    duracion_inferencia_s:
+      ambar: "Revisar recursos del DAG."
+      rojo: "El DAG tarda demasiado: revisar recursos o el volumen de datos."
+    cpu_pct_max:
+      rojo: "Recursos al limite: revisar la capacidad del entorno."
+    ram_pct_max:
+      rojo: "Memoria al limite: revisar la capacidad del entorno."
+    gini_caida_pts:
+      ambar: "Performance en observacion: confirmar el mes siguiente."
+      rojo: "Caida de performance confirmada: insumo del gatillo del challenger."
+    gini_pct:
+      ambar: "Gini aceptable (40-50 %): vigilar."
+      rojo: "Gini bajo (< 40 %): el modelo perdio capacidad de ordenar."
+    oe_global:
+      ambar: "Calibracion desviada: revisar la probabilidad usada en la ganancia esperada."
+      rojo: "Descalibracion: la ganancia esperada no es confiable; recalibrar o gatillar challenger."
+    oe_decil:
+      ambar: "Revisar la calibracion del decil."
+      rojo: "Decil descalibrado: revisar la regla de negocio que lo usa."
+    var_target_max_dif_relativa_pct:
+      rojo: "Cambio la relacion variable-target (P(y|X)): senal directa de concept drift."
+    var_target_cambio_orden:
+      rojo: "El orden de los tramos de la variable se invirtio: revisar la variable y su efecto."
+    orden_grupos_pct:
+      ambar: "La escalera de grupos se debilita: revisar posprocesamiento."
+      rojo: "Los grupos ya no ordenan las ventas: la estrategia de contacto pierde valor."
+    valor_incremental_por_cliente:
+      ambar: "Valor de negocio por debajo de la referencia: vigilar el mes siguiente."
+      rojo: "Caida sostenida dos meses: escalar a negocio y considerar gatillo."
+    negocio_cae_vs_referencia:
+      ambar: "Primer mes con caida del valor."
+      rojo: "Caida sostenida del valor de negocio."
+
