@@ -11,6 +11,7 @@ DAG de monitoreo del repo del profesor: una preparacion, etapas en paralelo
             ├─ operativo        (nivel 1: volumen, fecha, duracion, CPU, RAM)
             └─ performance      (nivel 2: Gini, O/E, variable-target, orden de grupos, valor de negocio)
   → consolidar (mon_lvl_1 / mon_lvl_2, historico, diagnostico cruzado, MLflow)
+  → evaluar_gatillo (politica monitoreo.gatillo de config.yaml -> gatillo_<mes>.json; fase 4)
 
 Nivel 2 usa el target con rezago (``monitoreo.rezago_target_meses``): al
 monitorear pM se mide la performance de p(M - rezago), cuyo target ya llego.
@@ -302,6 +303,57 @@ def t_consolidar(**ctx) -> None:
     shutil.rmtree(trab, ignore_errors=True)
     print(f"[Consolidar] {mes}: nivel 1 = {reporte['nivel_1']} | nivel 2 = {reporte['nivel_2']} | "
           f"diagnostico = {diag['diagnostico'] if diag else '—'}")
+    return run_mon
+
+
+def _challenger_pendiente(cfg: dict) -> dict | None:
+    """Pendiente si existe la marca del gatillo o el alias @challenger en el Registry."""
+    from src.monitoreo import ruta_pendiente
+    ruta = ruta_pendiente(cfg)
+    if os.path.exists(ruta):
+        with open(ruta, "r", encoding="utf-8") as f:
+            return json.load(f)
+    try:
+        from mlflow.tracking import MlflowClient
+        from src.inference import _configurar_tracking
+        _configurar_tracking(cfg)
+        m = cfg.get("mlflow", {})
+        mv = MlflowClient().get_model_version_by_alias(m.get("modelo_registrado"), m.get("alias_challenger", "challenger"))
+        return {"mes": "registry", "version": mv.version}
+    except Exception:
+        return None
+
+
+def t_evaluar_gatillo(**ctx) -> None:
+    """Politica de gatillo del challenger (monitoreo.gatillo de config.yaml; D20)."""
+    from mlflow.tracking import MlflowClient
+    from src.inference import _iniciar_mlflow
+    from src.monitoreo import directorio_monitoreo, evaluar_gatillo, historial_diagnosticos, ruta_pendiente
+    cfg = _cfg()
+    mes = _mes(ctx, cfg)
+    with open(os.path.join(directorio_monitoreo(cfg, mes), f"diagnostico_{mes}.json"), "r", encoding="utf-8") as f:
+        modelo = json.load(f)["modelo"]
+    decision = evaluar_gatillo(cfg, mes, modelo, historial_diagnosticos(cfg, modelo), _challenger_pendiente(cfg))
+    decision["fecha_evaluacion"] = datetime.now().isoformat(timespec="seconds")
+    ruta = os.path.join(directorio_monitoreo(cfg, mes), f"gatillo_{mes}.json")
+    with open(ruta, "w", encoding="utf-8") as f:
+        json.dump(decision, f, indent=2, ensure_ascii=False)
+    if decision["disparado"]:
+        with open(ruta_pendiente(cfg), "w", encoding="utf-8") as f:
+            json.dump({"mes": mes, "mes_medido": decision["mes_medido"], "modelo": modelo,
+                       "regla": decision["regla"], "fecha": decision["fecha_evaluacion"]}, f, indent=2)
+
+    # Trazabilidad en MLflow: en el mismo run del monitoreo del mes
+    run_mon = ctx["ti"].xcom_pull(task_ids="consolidar")
+    if run_mon:
+        _iniciar_mlflow(cfg)
+        cli = MlflowClient()
+        cli.set_tag(run_mon, "gatillo_disparado", str(decision["disparado"]))
+        cli.set_tag(run_mon, "gatillo_regla", str(decision["regla"]))
+        cli.set_tag(run_mon, "gatillo_bloqueado", str(decision["bloqueado"]))
+        cli.set_tag(run_mon, "gatillo_motivo", decision["motivo"][:4900])
+        cli.log_artifact(run_mon, ruta, artifact_path="monitoreo")
+    print(f"[Gatillo] {mes}: disparado={decision['disparado']} | {decision['motivo']}")
 
 
 # ---------------------------------------------------------------------------
@@ -326,5 +378,6 @@ with DAG(
         PythonOperator(task_id="performance", python_callable=t_performance),
     ]
     consolidar = PythonOperator(task_id="consolidar", python_callable=t_consolidar)
+    gatillo = PythonOperator(task_id="evaluar_gatillo", python_callable=t_evaluar_gatillo)
 
-    preparar >> etapas >> consolidar
+    preparar >> etapas >> consolidar >> gatillo

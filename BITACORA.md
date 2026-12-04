@@ -188,3 +188,18 @@ No se hace: modelos 2 y 3, supervivencia, runner autohospedado (el repo es públ
   - Lectura: el modelo ordena bien (Gini estable); falla la **calibración** porque la tasa real cambia mes a mes (p6 3.84 %, p8 4.80 %, p10 2.53 %). El gatillo del challenger saldrá de forma natural (no hace falta forzarlo).
   - Regla propia a documentar: O/E global fuera de rango cuenta como "performance cae" (`monitoreo.diagnostico.performance`), respaldada en el enunciado 4.3 (calibración = indicador directo, la ganancia multiplica probabilidades).
 - **Commit local de la fase 3** aprobado por el usuario ("SI"). Solo código + bitácora; las salidas del ciclo quedan sin versionar hasta cerrar las fases 4–6. Sin push.
+- Commit local **`c008421`** (fase 3). main va 4 commits por delante de origin; **sin push**. Siguiente: explicar la fase 4 (gatillo) y esperar aprobación.
+
+### 2026-12-03 — FASE 4: política de gatillo del challenger (D20)
+- **Aprobación:** el usuario aprobó las 3 reglas ("PROCEDE"). Fuente: enunciado 4.1 (*"qué combinación de indicadores del monitoreo dispara el entrenamiento de un challenger … con sus umbrales y su justificación"*; umbrales en config.yaml) y 4.3 (concept drift → gatillo; data + concept drift → gatillo y revisión de variables; *"qué combinación de señales confirma un concept drift"*).
+- **20:41** Cambios:
+  1. `config/config.yaml`: `mlflow.alias_challenger: "challenger"` y bloque `monitoreo.gatillo`: `casos: [sin_drift__cae, con_drift__cae]` (del enunciado), `meses_confirmacion: 2` (regla 1), `gini_caida_inmediata_pts: 5` (regla 2, umbral rojo de 4.3), `bloquear_si_pendiente: true` (regla 3, un solo @challenger). Las reglas 1–3 son **decisión del grupo dentro de la libertad de 4.1**.
+  2. `src/monitoreo.py`: `historial_diagnosticos` (lee los `diagnostico_<mes>.json` del mismo champion), `ruta_pendiente`, `evaluar_gatillo`.
+  3. `dags/monitoring_dag.py`: `consolidar` devuelve el run de MLflow; tarea nueva **`evaluar_gatillo`** (después de consolidar) → `data/monitoring/<mes>/gatillo_<mes>.json`; si dispara, crea `data/monitoring/challenger_pendiente.json` (la borrará la decisión de la fase 6); tags `gatillo_disparado/regla/bloqueado/motivo` + artefacto en el run de monitoreo de MLflow. Pendiente = marca o alias @challenger en el Registry.
+- **Prueba** (re-monitoreo p8 → p12, todas las tareas OK, tags verificados en MLflow):
+  - p8 (mide p7): no dispara. p9 (mide p8): no dispara (solo 1 mes con concept drift).
+  - **p10 (mide p9): DISPARA** — regla 1, concept drift confirmado en p8 y p9.
+  - p11 y p12: la regla 1 se cumple pero quedan **bloqueados** (regla 3: challenger pendiente desde p10).
+  - La regla 2 no se activa con estos datos (peor caída 3.6 pts).
+  - El gatillo salió **de forma natural**, sin forzarlo.
+- **Pendiente:** mostrar el commit local de la fase 4 al usuario; luego explicar la fase 5 (entrenamiento del challenger, D21).

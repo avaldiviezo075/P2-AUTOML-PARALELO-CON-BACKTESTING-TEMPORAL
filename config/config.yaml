@@ -105,6 +105,7 @@ mlflow:
   experiment_name: "AutoML_VentaFinanciera"
   modelo_registrado: "propension_venta_financiera"
   alias_champion: "champion"
+  alias_challenger: "challenger"    # enunciado 4.1: Model Registry con alias champion y challenger
 
 # --- Metrica de negocio -------------------------------------------------------
 # Se usa en GetBestModel como criterio de desempate cuando dos modelos
@@ -256,6 +257,16 @@ monitoreo:
       con_drift__cae:
         diagnostico: "Data drift y concept drift a la vez"
         accion: "Gatillo de challenger y revision de variables."
+
+  # --- Politica de gatillo del challenger (enunciado 4.1 y 4.3; D20) ---
+  # Del enunciado: concept drift (o data + concept drift) -> gatillo de challenger.
+  # Decision del grupo dentro de la libertad de 4.1 ("que combinacion de indicadores
+  # dispara el entrenamiento ... con sus umbrales y su justificacion"):
+  gatillo:
+    casos: [sin_drift__cae, con_drift__cae]   # casos del diagnostico cruzado que cuentan (enunciado 4.3)
+    meses_confirmacion: 2             # regla 1: el caso se repite en 2 meses medidos seguidos ("confirma", 4.3)
+    gini_caida_inmediata_pts: 5       # regla 2: caida de Gini >= 5 pts en un mes dispara sin esperar (rojo de 4.3)
+    bloquear_si_pendiente: true       # regla 3: un solo @challenger a la vez; no se dispara si hay uno pendiente
 
   # --- Runbook: accion por indicador y estado ---
   acciones:

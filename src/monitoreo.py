@@ -453,3 +453,72 @@ def guardar_historico(cfg: Dict[str, Any], nivel: int, filas: pd.DataFrame) -> s
 def leer_historico(cfg: Dict[str, Any], nivel: int) -> pd.DataFrame | None:
     ruta = os.path.join(directorio_monitoreo(cfg), f"historico_mon_lvl_{nivel}.csv")
     return pd.read_csv(ruta) if os.path.exists(ruta) else None
+
+
+# =============================================================================
+# Politica de gatillo del challenger (enunciado 4.1 y 4.3; D20)
+# =============================================================================
+
+def historial_diagnosticos(cfg: Dict[str, Any], modelo: str) -> Dict[str, Dict[str, Any]]:
+    """Diagnosticos cruzados ya calculados, por mes medido, del mismo champion.
+
+    Lee ``data/monitoring/<mes>/diagnostico_<mes>.json``. Solo cuenta el modelo
+    indicado: los meses de un champion anterior no confirman nada del actual.
+    """
+    salida: Dict[str, Dict[str, Any]] = {}
+    for ruta in Path(directorio_monitoreo(cfg)).glob("p*/diagnostico_p*.json"):
+        with open(ruta, "r", encoding="utf-8") as f:
+            rep = json.load(f)
+        if rep.get("modelo") != modelo or not rep.get("nivel_2") or not rep.get("diagnostico"):
+            continue
+        salida[rep["nivel_2"]["mes_medido"]] = {
+            "caso": rep["diagnostico"]["caso"],
+            "diagnostico": rep["diagnostico"]["diagnostico"],
+            "gini_caida_pts": rep["nivel_2"].get("gini_caida_pts"),
+        }
+    return salida
+
+
+def ruta_pendiente(cfg: Dict[str, Any]) -> str:
+    """Marca de challenger pendiente: la crea el gatillo y la borra la decision (fase 6)."""
+    return os.path.join(directorio_monitoreo(cfg), "challenger_pendiente.json")
+
+
+def evaluar_gatillo(cfg: Dict[str, Any], mes: str, modelo: str,
+                    historial: Dict[str, Dict[str, Any]], pendiente: Dict[str, Any] | None) -> Dict[str, Any]:
+    """Aplica las reglas de ``monitoreo.gatillo`` sobre el ultimo mes medido.
+
+    Regla 1: el caso del diagnostico cruzado esta en ``casos`` durante
+    ``meses_confirmacion`` meses medidos seguidos.
+    Regla 2: la caida de Gini del mes medido es >= ``gini_caida_inmediata_pts``.
+    Regla 3: si hay un challenger pendiente (``bloquear_si_pendiente``), no se dispara.
+    """
+    g = cfg["monitoreo"]["gatillo"]
+    rezago = int(cfg["monitoreo"]["rezago_target_meses"])
+    n_medido = numero_mes(mes) - rezago
+    mes_medido = f"p{n_medido}"
+    base = {"mes": mes, "mes_medido": mes_medido, "modelo": modelo, "politica": g,
+            "disparado": False, "regla": None, "bloqueado": False}
+
+    if mes_medido not in historial:
+        return {**base, "motivo": f"Sin performance medida de {mes_medido}: no hay concept drift que evaluar."}
+
+    k = int(g["meses_confirmacion"])
+    ventana = [f"p{n_medido - i}" for i in range(k - 1, -1, -1)]
+    casos = [historial.get(m, {}).get("caso") for m in ventana]
+    regla1 = all(c in g["casos"] for c in casos)
+    caida = historial[mes_medido].get("gini_caida_pts")
+    regla2 = caida is not None and caida >= float(g["gini_caida_inmediata_pts"])
+    evidencia = {m: historial.get(m, {}).get("diagnostico", "sin medicion") for m in ventana}
+    base.update({"ventana": ventana, "evidencia": evidencia, "gini_caida_pts": caida})
+
+    if not (regla1 or regla2):
+        return {**base, "motivo": f"No se cumple la politica: casos {dict(zip(ventana, casos))}; "
+                                  f"caida de Gini {caida} pts < {g['gini_caida_inmediata_pts']}."}
+    regla = ("regla_1_confirmacion" if regla1 else "regla_2_caida_gini")
+    motivo = (f"Concept drift confirmado en {k} meses medidos seguidos ({', '.join(ventana)})." if regla1 else
+              f"Caida de Gini de {caida:.2f} pts en {mes_medido} (>= {g['gini_caida_inmediata_pts']}).")
+    if g.get("bloquear_si_pendiente", True) and pendiente and pendiente.get("mes") != mes:
+        return {**base, "regla": regla, "bloqueado": True,
+                "motivo": f"{motivo} No se dispara: ya hay un challenger pendiente desde {pendiente['mes']}."}
+    return {**base, "disparado": True, "regla": regla, "motivo": motivo + " Se dispara el challenger."}
