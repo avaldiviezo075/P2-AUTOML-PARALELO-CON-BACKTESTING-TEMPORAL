@@ -1,0 +1,9 @@
+# Dependencias livianas para las pruebas del CI (sin Airflow, MLflow ni librerias de modelos).
+# Mismo criterio que requirements-ci.txt del repo del profesor. Versiones iguales a requirements.txt.
+numpy==1.26.4
+pandas==2.2.3
+scipy==1.15.3
+scikit-learn==1.6.1
+joblib==1.4.2
+PyYAML==6.0.2
+pytest>=8.0

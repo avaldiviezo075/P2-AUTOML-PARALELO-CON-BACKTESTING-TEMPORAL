@@ -8,9 +8,9 @@ Las entradas más nuevas van **al final**.
 
 | Campo | Valor |
 |---|---|
-| Última actualización | 2026-12-04 03:55 (hora de Lima) |
-| Fase actual | **Fases 0–7 cerradas**: ciclo completo demostrado con DAG (gatillo → challenger v7 gana → aprobación → inferencia/monitoreo p12 → reversión → reaprobación). `@champion` = v7. Último commit local `2c284e1` (9 commits por delante de origin). Fase 7 (tablero) en commit local. Sin push |
-| Próximo paso | Fase 8 CI (incluye publicar `reports/` en Pages) → fase 9 docs → extras → **push al final de todo** |
+| Última actualización | 2026-12-04 04:30 (hora de Lima) |
+| Fase actual | **Fases 0–8 cerradas**: ciclo completo demostrado con DAG (gatillo → challenger v7 gana → aprobación → inferencia/monitoreo p12 → reversión → reaprobación). `@champion` = v7. Último commit local `2c284e1` (9 commits por delante de origin). Fases 7 (tablero) y 8 (CI) en commits locales. Sin push |
+| Próximo paso | Fase 9 docs (incluye publicar `reports/` en Pages) → fase 9 docs → extras → **push al final de todo** |
 | Entregas | Avance (Práctica 4): sáb 2026-12-05 10:00 · Final: sáb 2026-12-12 09:00 (último commit en main) |
 | Alcance | Grupo de 1 → solo modelo 1 (propensión, columna `target`) |
 
@@ -455,4 +455,25 @@ No se hace: modelos 2 y 3, supervivencia, runner autohospedado (el repo es públ
 - **Usuario:** "1 si, 2 solo el rol". El tablero muestra "Responsable del modelo"; el nombre queda solo en MLflow (`tablero.mostrar_nombre_responsable: false`).
 - **Commit:** `src/tablero.py`, `reports/` (plantilla, index.html, assets/chart.umd.js), `dags/monitoring_dag.py`, `dags/approval_dag.py`, `config/config.yaml` (bloque tablero + comentario de metrica_negocio) y `BITACORA.md`.
 - No se incluyó `data/`.
+- Sin push.
+
+### 2026-12-04 04:30 (Lima) — FASE 8: CI implementado y probado en local (sin commit)
+
+- **Aprobación del usuario:** "ok" al plan.
+- **Fuentes:** `ci.yml`, `requirements-ci.txt` y `tests/validar_dags.py` del repo del profesor; Manual de GitHub Actions y Pages (job `publicar`); enunciado §4.4 y clase 13 (límites del runner).
+- **Archivos nuevos:**
+  - `.github/workflows/ci.yml` con tres jobs: `pruebas` (pytest), `imagen` (docker build + DAG) y `publicar` (Pages con `reports/`, solo en main).
+  - `requirements-ci.txt`: numpy, pandas, scipy, scikit-learn, joblib, PyYAML y pytest, con las versiones de requirements.txt.
+  - `tests/conftest.py` y `tests/validar_dags.py` (además exige los 4 DAG esperados).
+  - `tests/test_config.py` (7 pruebas), `tests/test_monitoreo.py` (10: PSI, semáforo, 4 casos del diagnóstico, reglas 1/2/3 del gatillo y "solo meses del mismo champion"), `tests/test_evaluation.py` (7: GetBestModel D8), `tests/test_challenger.py` (7: aprobar/rechazar/revertir/reaprobar con Registry simulado) y `tests/test_tablero.py` (2: niveles, acciones, solo agregados, sin nombre del responsable).
+- **Prueba local equivalente al CI:**
+  - `pruebas`: contenedor limpio `python:3.11-slim` solo con requirements-ci → **32 passed**.
+  - `imagen`: `docker build` → validar_dags carga los 4 DAG sin errores.
+- **Ajuste durante la prueba:** el test de desempate por GEC suponía que un modelo de ruido tiene menor GEC. Es falso: la GEC premia el recall y el umbral F1-máximo de un modelo de ruido captura a casi todos. El test se reescribió para fijar la GEC y probar la **regla** (empate de AUC → mayor GEC; sin empate manda el AUC). No se cambió código del modelo.
+- **Se activa con el push final:** el CI corre en GitHub y Pages se activa una vez con `gh api repos/<usuario>/<repo>/pages -f build_type=workflow` (paso 8 del manual), con OK del usuario.
+
+### 2026-12-04 04:35 (Lima) — Commit local de la fase 8
+
+- **Usuario:** "si".
+- **Commit:** `.github/workflows/ci.yml`, `requirements-ci.txt`, `tests/` (7 archivos) y `BITACORA.md`.
 - Sin push.

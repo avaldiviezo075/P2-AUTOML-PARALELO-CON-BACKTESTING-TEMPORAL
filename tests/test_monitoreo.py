@@ -1,0 +1,79 @@
+"""Monitoreo: PSI, semaforo, diagnostico cruzado (enunciado 4.3) y gatillo (D20)."""
+import numpy as np
+import pandas as pd
+
+from src.drift import calcular_cortes, distribucion_por_cortes, psi
+from src.monitoreo import diagnostico_cruzado, evaluar_gatillo, peor_estado, semaforo
+
+rng = np.random.default_rng(42)
+
+
+def _psi(ref, act):
+    cortes = calcular_cortes(ref, 10)
+    return psi(distribucion_por_cortes(ref, cortes), distribucion_por_cortes(act, cortes))
+
+
+def test_psi_misma_distribucion_es_casi_cero():
+    assert _psi(rng.normal(0, 1, 20_000), rng.normal(0, 1, 20_000)) < 0.01
+
+
+def test_psi_detecta_un_corrimiento_fuerte():
+    assert _psi(rng.normal(0, 1, 20_000), rng.normal(1.5, 1, 20_000)) > 0.25
+
+
+def test_semaforo_y_peor_estado():
+    assert semaforo(0.05, 0.10, 0.25) == "verde"
+    assert semaforo(0.10, 0.10, 0.25) == "ambar"
+    assert semaforo(0.30, 0.10, 0.25) == "rojo"
+    assert semaforo(None, 0.10, 0.25) == "info"
+    assert peor_estado(["verde", "ambar", "info"]) == "ambar"
+    assert peor_estado(["verde", "rojo", "ambar"]) == "rojo"
+
+
+def _lvl(filas):
+    return pd.DataFrame([{"indicador": i, "variable": "", "estado": e} for i, e in filas])
+
+
+def test_diagnostico_cruzado_los_cuatro_casos(cfg):
+    sin_drift = _lvl([("psi_score", "verde"), ("psi_ponderado_importancia", "verde")])
+    con_drift = _lvl([("psi_score", "ambar"), ("psi_ponderado_importancia", "verde")])
+    estable = _lvl([("gini_caida_pts", "verde"), ("oe_global", "ambar")])
+    cae = _lvl([("gini_caida_pts", "verde"), ("oe_global", "rojo")])
+    assert diagnostico_cruzado(cfg, sin_drift, estable)["caso"] == "sin_drift__estable"
+    assert diagnostico_cruzado(cfg, con_drift, estable)["caso"] == "con_drift__estable"
+    assert diagnostico_cruzado(cfg, sin_drift, cae)["diagnostico"] == "Concept drift"
+    assert diagnostico_cruzado(cfg, con_drift, cae)["caso"] == "con_drift__cae"
+
+
+def _hist(casos, caida=0.0):
+    return {m: {"caso": c, "diagnostico": c, "gini_caida_pts": caida} for m, c in casos.items()}
+
+
+def test_gatillo_regla_1_confirmacion_en_dos_meses(cfg):
+    h = _hist({"p9": "sin_drift__cae", "p10": "sin_drift__cae"})
+    d = evaluar_gatillo(cfg, "p11", "m_v1", h, None)
+    assert d["disparado"] and d["regla"] == "regla_1_confirmacion"
+
+
+def test_gatillo_no_dispara_con_un_solo_mes(cfg):
+    h = _hist({"p9": "sin_drift__estable", "p10": "sin_drift__cae"})
+    assert not evaluar_gatillo(cfg, "p11", "m_v1", h, None)["disparado"]
+
+
+def test_gatillo_regla_2_caida_de_gini_inmediata(cfg):
+    caida = cfg["monitoreo"]["gatillo"]["gini_caida_inmediata_pts"]
+    h = _hist({"p9": "sin_drift__estable", "p10": "sin_drift__estable"}, caida=caida + 0.5)
+    d = evaluar_gatillo(cfg, "p11", "m_v1", h, None)
+    assert d["disparado"] and d["regla"] == "regla_2_caida_gini"
+
+
+def test_gatillo_regla_3_bloqueado_si_hay_challenger_pendiente(cfg):
+    h = _hist({"p9": "sin_drift__cae", "p10": "sin_drift__cae"})
+    d = evaluar_gatillo(cfg, "p11", "m_v1", h, {"mes": "p10"})
+    assert not d["disparado"] and d["bloqueado"]
+
+
+def test_gatillo_solo_cuenta_meses_del_mismo_champion(cfg):
+    # El mes medido no esta en el historial de este modelo: no hay nada que confirmar
+    d = evaluar_gatillo(cfg, "p12", "m_v7", {}, None)
+    assert not d["disparado"] and not d["bloqueado"]
