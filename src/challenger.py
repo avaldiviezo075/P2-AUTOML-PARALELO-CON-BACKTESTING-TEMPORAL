@@ -181,4 +181,110 @@ def comparar_y_decidir(cfg_run: Dict[str, Any], version_challenger: str, dag_run
                        "comparacion": ruta, "comparacion_run_id": decision["mlflow_run_id"]})
         with open(pendiente, "w", encoding="utf-8") as f:
             json.dump(estado, f, indent=2)
+        if cfg["monitoreo"]["challenger"].get("modo_aprobacion", "manual") == "automatico":
+            decision["aprobacion"] = aprobar(cfg, version_challenger, "automatico",
+                                             "modo_aprobacion: automatico (gano la politica)")
     return decision
+
+
+# =============================================================================
+# CD: aprobacion, rechazo y reversion (fase 6; enunciado 4.1 y seccion CD/CT)
+# =============================================================================
+
+def _registry(cfg: Dict[str, Any]):
+    from mlflow.tracking import MlflowClient
+    from src.inference import _configurar_tracking
+    _configurar_tracking(cfg)
+    m = cfg["mlflow"]
+    return (MlflowClient(), m["modelo_registrado"], m.get("alias_champion", "champion"),
+            m.get("alias_challenger", "challenger"), m.get("alias_champion_anterior", "champion_anterior"))
+
+
+def _version_alias(client, nombre: str, alias: str) -> str | None:
+    try:
+        return str(client.get_model_version_by_alias(nombre, alias).version)
+    except Exception:
+        return None
+
+
+def registrar_evento(cfg: Dict[str, Any], evento: Dict[str, Any]) -> Dict[str, Any]:
+    """Traza una accion del CD: run de MLflow (etapa=cd_aprobacion) e historial local."""
+    from src.inference import _iniciar_mlflow
+    evento = {"fecha": datetime.now().isoformat(timespec="seconds"), **evento}
+    mlflow = _iniciar_mlflow(cfg)
+    with mlflow.start_run(run_name=f"cd_{evento['accion']}_v{evento.get('version', '')}") as run:
+        mlflow.set_tags({"etapa": "cd_aprobacion", **{k: str(v)[:4900] for k, v in evento.items()}})
+        evento["mlflow_run_id"] = run.info.run_id
+    carpeta = os.path.join(directorio_monitoreo(cfg), "challenger")
+    os.makedirs(carpeta, exist_ok=True)
+    ruta = os.path.join(carpeta, "historial_champion.json")
+    hist = []
+    if os.path.exists(ruta):
+        with open(ruta, "r", encoding="utf-8") as f:
+            hist = json.load(f)
+    hist.append(evento)
+    with open(ruta, "w", encoding="utf-8") as f:
+        json.dump(hist, f, indent=2, ensure_ascii=False)
+    return evento
+
+
+def aprobar(cfg: Dict[str, Any], version: str, responsable: str, motivo: str = "") -> Dict[str, Any]:
+    """Mueve @champion a ``version``; la version saliente queda en @champion_anterior.
+
+    Solo se aprueba una version que paso por la comparacion (tag ``comparacion``).
+    Si la politica la rechazo, la aprobacion exige motivo y queda marcada como
+    decision humana contra la recomendacion de la politica.
+    """
+    client, nombre, a_champ, a_chall, a_prev = _registry(cfg)
+    version = str(version)
+    tags = client.get_model_version(nombre, version).tags or {}
+    if "comparacion" not in tags:
+        raise ValueError(f"v{version} no paso por la comparacion champion/challenger: no se puede aprobar.")
+    actual = _version_alias(client, nombre, a_champ)
+    if actual == version:
+        raise ValueError(f"v{version} ya es @{a_champ}.")
+    contra_politica = tags["comparacion"] != "gana"
+    if contra_politica and not motivo.strip():
+        raise ValueError(f"La politica rechazo v{version}: aprobarla exige un motivo escrito.")
+
+    if actual:
+        client.set_registered_model_alias(nombre, a_prev, actual)
+    client.set_registered_model_alias(nombre, a_champ, version)
+    if _version_alias(client, nombre, a_chall) == version:
+        client.delete_registered_model_alias(nombre, a_chall)
+    decision = "aprobado_contra_politica" if contra_politica else "aprobado"
+    client.set_model_version_tag(nombre, version, "decision", decision)
+    client.set_model_version_tag(nombre, version, "responsable", responsable)
+    if os.path.exists(ruta_pendiente(cfg)):
+        os.remove(ruta_pendiente(cfg))
+    return registrar_evento(cfg, {"accion": "aprobar", "version": version, "champion_saliente": actual,
+                                  "decision": decision, "resultado_politica": tags["comparacion"],
+                                  "responsable": responsable, "motivo": motivo})
+
+
+def rechazar(cfg: Dict[str, Any], version: str, responsable: str, motivo: str = "") -> Dict[str, Any]:
+    """La persona responsable rechaza el challenger: fuera @challenger y se libera el gatillo."""
+    client, nombre, _, a_chall, _ = _registry(cfg)
+    version = str(version)
+    if _version_alias(client, nombre, a_chall) == version:
+        client.delete_registered_model_alias(nombre, a_chall)
+    client.set_model_version_tag(nombre, version, "decision", "rechazado_por_responsable")
+    if os.path.exists(ruta_pendiente(cfg)):
+        os.remove(ruta_pendiente(cfg))
+    return registrar_evento(cfg, {"accion": "rechazar", "version": version,
+                                  "responsable": responsable, "motivo": motivo})
+
+
+def revertir(cfg: Dict[str, Any], responsable: str, motivo: str = "") -> Dict[str, Any]:
+    """Reversion: @champion vuelve a @champion_anterior en un solo paso, sin reentrenar."""
+    client, nombre, a_champ, _, a_prev = _registry(cfg)
+    anterior = _version_alias(client, nombre, a_prev)
+    if anterior is None:
+        raise ValueError(f"No hay @{a_prev}: no hay a que version revertir.")
+    actual = _version_alias(client, nombre, a_champ)
+    client.set_registered_model_alias(nombre, a_champ, anterior)
+    client.delete_registered_model_alias(nombre, a_prev)
+    if actual:
+        client.set_model_version_tag(nombre, actual, "decision", "revertido")
+    return registrar_evento(cfg, {"accion": "revertir", "version": anterior, "champion_saliente": actual,
+                                  "responsable": responsable, "motivo": motivo})

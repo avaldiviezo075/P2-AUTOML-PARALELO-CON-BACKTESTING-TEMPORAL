@@ -126,7 +126,8 @@ def construir_referencia_monitoreo(cfg: Dict[str, Any], campeon: Dict[str, Any],
     mcfg = cfg["monitoreo"]
     objetivo = cfg.get("columna_objetivo", "target")
     prep = campeon["preprocesador"]
-    raw = pd.read_csv(asegurar_mes(cfg, int(cfg.get("periodo_referencia", 6))))
+    # Mes de referencia de ESTA version (p6 para v1; un challenger promovido trae el suyo)
+    raw = pd.read_csv(asegurar_mes(cfg, numero_mes(resumen_ref["meses_referencia"][0])))
     y = raw[objetivo].astype(int).to_numpy()
     X = preprocesar_mes(cfg, raw.drop(columns=[objetivo]), prep)
     modelo = campeon["modelo"]
@@ -469,7 +470,9 @@ def historial_diagnosticos(cfg: Dict[str, Any], modelo: str) -> Dict[str, Dict[s
     for ruta in Path(directorio_monitoreo(cfg)).glob("p*/diagnostico_p*.json"):
         with open(ruta, "r", encoding="utf-8") as f:
             rep = json.load(f)
-        if rep.get("modelo") != modelo or not rep.get("nivel_2") or not rep.get("diagnostico"):
+        if not rep.get("nivel_2") or not rep.get("diagnostico"):
+            continue
+        if rep["nivel_2"].get("modelo_medido", rep.get("modelo")) != modelo:
             continue
         salida[rep["nivel_2"]["mes_medido"]] = {
             "caso": rep["diagnostico"]["caso"],
@@ -501,7 +504,8 @@ def evaluar_gatillo(cfg: Dict[str, Any], mes: str, modelo: str,
             "disparado": False, "regla": None, "bloqueado": False}
 
     if mes_medido not in historial:
-        return {**base, "motivo": f"Sin performance medida de {mes_medido}: no hay concept drift que evaluar."}
+        return {**base, "motivo": f"Sin performance de {mes_medido} medida para {modelo} (aun sin target, o lo "
+                                  f"puntuo otra version): el gatillo de este champion cuenta solo sus propios meses."}
 
     k = int(g["meses_confirmacion"])
     ventana = [f"p{n_medido - i}" for i in range(k - 1, -1, -1)]

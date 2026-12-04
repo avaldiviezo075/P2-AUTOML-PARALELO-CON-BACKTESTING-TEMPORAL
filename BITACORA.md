@@ -8,9 +8,9 @@ Las entradas más nuevas van **al final**.
 
 | Campo | Valor |
 |---|---|
-| Última actualización | 2026-12-03 20:06 (hora de Lima) |
-| Fase actual | Fase 3 programada y probada con p7 y p8, **SIN commit**. Fases 0–2 con commits locales (`7772c74`, `4ad5f70`, `2948b7d`), sin push |
-| Próximo paso | Decisión del usuario sobre la calibración (propuesta: isotónica) → correr p7 a p12 → commit local de la fase 3. Ver "CIERRE DE SESIÓN" al final de las entradas |
+| Última actualización | 2026-12-03 noche (hora de Lima) |
+| Fase actual | **Fases 0–6 programadas y probadas.** Commits locales hasta la fase 5 (`6aedfae`); fase 6 pendiente de commit. Sin push |
+| Próximo paso | Commit local de la fase 6 → avance del sábado 05/12 (preguntar al profesor por la demostración de aprobación del v3) → fases 7 (tablero), 8 (CI) y 9 (docs D20–D24, storytelling) para el 12/12 |
 | Entregas | Avance (Práctica 4): sáb 2026-12-05 10:00 · Final: sáb 2026-12-12 09:00 (último commit en main) |
 | Alcance | Grupo de 1 → solo modelo 1 (propensión, columna `target`) |
 
@@ -36,8 +36,9 @@ No se hace: modelos 2 y 3, supervivencia, runner autohospedado (el repo es públ
 - [x] Umbrales de PSI: **0.10 / 0.25** — decidido por el usuario el 2026-12-03 ("usamos la del profesor, y además lo justifica lo que pide el proyecto final", enunciado 4.3). Se aplica en la fase 3 y se registra en `decisiones_diseno.md` como actualización de D12. Antes el código usaba 0.05 / 0.15 (`config.yaml` `monitoreo_drift.umbrales_psi` y `umbrales_kl`), justificado en D12 de `docs/decisiones_diseno.md` porque el campeón era GaussianNB "sensible"; ese motivo ya no aplica (el campeón ahora es `lda`).
 - [x] Rezago del target: **1 mes** (propuesta propia aprobada el 2026-12-03; `config.yaml` `monitoreo.rezago_target_meses: 1`).
 - [x] Método de calibración: **isotónica** en p6 (aprobada tras la prueba del 2026-12-03 20:20; actualiza D10 de la P3).
-- [ ] Gatillo del challenger: qué indicadores y umbrales (D20).
-- [ ] Ventana de datos del challenger y margen de aceptación (D21).
+- [x] Gatillo del challenger (D20): concept drift (o data + concept) confirmado 2 meses medidos seguidos, caída de Gini ≥ 5 pts inmediata, uno a la vez. Aprobado 2026-12-03.
+- [x] Ventana del challenger y aceptación (D21): 5 meses + 1 de referencia corridos; Gini +1 pt, O/E en verde, ganancia top 20 % no peor. Aprobado 2026-12-03.
+- [x] Modo de aprobación: **manual**; reversión con `@champion_anterior`; demostración aprobando v3 como decisión humana documentada (aprobado 2026-12-03). **El usuario le consultará al profesor el sábado 05/12.**
 - [x] Postgres + LocalExecutor (como el repo del profesor): **aprobado** 2026-12-02.
 - [x] `CLAUDE.md` y `BITACORA.md` se suben al repo (aprobado 2026-12-03).
 - [x] Enlace de la carpeta de Drive del "Dataset final": `1ZaKpwjUIt754fDc947y2FTFPLOmksig-` (confirmado por el usuario, igual al del repo del profesor).
@@ -222,3 +223,21 @@ No se hace: modelos 2 y 3, supervivencia, runner autohospedado (el repo es públ
   | p12 | v4 naive_bayes_gaussiano | p5–p9 / p10 | p11 | 61.0 vs 65.7 ❌ | 1.00 ✅ | −66 950 vs −43 450 ❌ | **pierde** (Gini, negocio) |
   - Champion sigue siendo **v1 (lda)**. Sin `@challenger` vigente, sin marca de pendiente. Referencias v2, v3 y v4 creadas en `data/output/inference/referencia/`.
 - **PENDIENTE (decisión del usuario):** ningún challenger ganó, y la fase 6 debe demostrar aprobación y reversión. Opciones presentadas al usuario (sin cambiar nada todavía). Commit de la fase 5 pendiente de mostrar.
+- Commit local **`6aedfae`** (fase 5), sin push. Usuario pregunta si la opción A (simulacro de aprobación) está dentro del enunciado.
+
+### 2026-12-03 (noche) — FASE 6: aprobación humana y reversión (CD)
+- **Aprobación:** el usuario aprobó ("APROBADO" / "HAGAMOSLO IGUAL, EL SÁBADO LE PREGUNTARÉ AL PROFESOR"). Fuente: 4.1 (*"el modo de aprobación (manual o automático) se declara en config.yaml"*), sección CD/CT (*"quién aprueba el reemplazo y en qué punto, y cómo se revierte… un DAG de aprobación del challenger que la persona responsable dispara…"*), rúbrica (*"demostrado (automático, manual, aprobación y reversión)"*). **Propuesta propia:** alias `@champion_anterior` para revertir; aprobar una versión rechazada exige motivo.
+- **Interpretación a confirmar con el profesor:** el enunciado solo autoriza explícitamente *forzar el gatillo*. Como ningún challenger ganó, la aprobación se demuestra con una **decisión humana documentada contra la recomendación de la política** (v3). La política no se modificó.
+- Cambios:
+  1. `config/config.yaml`: `mlflow.alias_champion_anterior`, `monitoreo.challenger.modo_aprobacion: manual` (opción `automatico`).
+  2. `src/challenger.py`: `aprobar`, `rechazar`, `revertir`, `registrar_evento` (run MLflow `etapa=cd_aprobacion` + `data/monitoring/challenger/historial_champion.json`); en modo `automatico`, el challenger que gana se aprueba solo.
+  3. `dags/approval_dag.py` (nuevo): DAG `aprobacion_challenger` (`validar_solicitud → ejecutar_accion`; conf: accion, version, responsable, motivo; owner `mlops-mcd402`, sin reintentos).
+  4. Monitoreo con la referencia **de cada versión**: `construir_referencia_monitoreo` usa el mes de referencia de la versión; `preparar` arma la referencia del modelo que puntuó el mes medido (nivel 2); la migración se reinicia si el mes anterior lo puntuó otra versión; el diagnóstico y el gatillo cuentan solo los meses del mismo modelo (`modelo_medido`).
+- **Prueba de regresión:** monitoreo de p8 da los mismos valores (PSI pond. 0.01814, Gini 62.66, O/E 0.934).
+- **Demostración** (todo trazado en MLflow y en el historial):
+  1. `aprobar` v3 **sin motivo** → falla: *"La política rechazó v3: aprobarla exige un motivo escrito"* (protección).
+  2. `aprobar` v3 con motivo → `@champion` = v3, `@champion_anterior` = v1, decisión `aprobado_contra_politica`.
+  3. Inferencia p12 con **v3** → monitoreo: nivel 1 contra la referencia de v3 (p9; PSI pond. 0.264); nivel 2 de p11 medido con la referencia de v1 (Gini 65.7, O/E 0.76, igual que antes). El gatillo no usa meses de v1 para v3.
+  4. `revertir` → `@champion` = v1 (v3 queda con decisión `revertido`).
+  5. Inferencia p12 de nuevo con **v1** → el gatillo de v1 se disparó otra vez (concept drift p10 y p11, sin pendiente): **challenger v5** (naive_bayes_gaussiano, misma ventana que v4) → **pierde** (Gini 61.0 vs 65.7, negocio peor). Comportamiento correcto de la política.
+- **Estado final:** `@champion` = **v1 (lda)**; v2–v5 rechazados (v3: aprobado y revertido); sin `@challenger` ni pendiente.

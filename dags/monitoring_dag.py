@@ -55,10 +55,16 @@ def _trabajo(cfg: dict, mes: str) -> str:
     return d
 
 
-def _contexto(cfg: dict, mes: str) -> dict:
-    """Contexto comun de las etapas (lo escribe ``preparar``)."""
+def _contexto(cfg: dict, mes: str, medido: bool = False) -> dict:
+    """Contexto comun de las etapas (lo escribe ``preparar``).
+
+    Con ``medido=True`` usa la referencia y el nombre del modelo que puntuo el mes
+    medido (nivel 2): tras un cambio de champion puede ser otra version.
+    """
     with open(os.path.join(_trabajo(cfg, mes), "contexto.json"), "r", encoding="utf-8") as f:
         c = json.load(f)
+    if medido and c.get("ref_dir_medido"):
+        c = {**c, "ref_dir": c["ref_dir_medido"], "modelo": c["modelo_medido"]}
     with open(os.path.join(c["ref_dir"], "referencia_resumen.json"), "r", encoding="utf-8") as f:
         ref = json.load(f)
     with open(os.path.join(c["ref_dir"], "referencia_monitoreo.json"), "r", encoding="utf-8") as f:
@@ -115,19 +121,34 @@ def t_preparar(**ctx) -> None:
     rezago = int(cfg["monitoreo"]["rezago_target_meses"])
     n_medido = numero_mes(mes) - rezago
     mes_medido, carpeta_medido, nota = None, None, ""
-    if n_medido <= int(cfg.get("periodo_referencia", 6)):
-        nota = f"p{n_medido} es la referencia o anterior: no hay performance de produccion que medir."
+    ref_dir_medido, modelo_medido = ref_dir, f"{meta['modelo_registrado']}_v{version}"
+    carpeta_medido = carpeta_inferencia(cfg, f"p{n_medido}")
+    if carpeta_medido is None:
+        nota = f"No hay inferencia de p{n_medido} (referencia o sin puntuar): no hay performance que medir."
     else:
-        carpeta_medido = carpeta_inferencia(cfg, f"p{n_medido}")
-        if carpeta_medido is None:
-            nota = f"No hay inferencia de p{n_medido}: no se puede medir su performance."
+        # Nivel 2 con la referencia del modelo que puntuo ese mes (puede ser otro champion)
+        with open(os.path.join(carpeta_medido, "meta.json"), "r", encoding="utf-8") as f:
+            meta_med = json.load(f)
+        v_med = str(meta_med["model_version"])
+        if v_med != version:
+            camp_med = cargar_campeon(cfg, version=v_med)
+            res_med = construir_referencia(cfg, camp_med)
+            ref_dir_medido = directorio_referencia(cfg, v_med)
+            construir_referencia_monitoreo(cfg, camp_med, ref_dir_medido, res_med)
+        else:
+            res_med = resumen_ref
+        modelo_medido = f"{meta_med['modelo_registrado']}_v{v_med}"
+        if n_medido <= numero_mes(res_med["meses_referencia"][0]):
+            nota = f"p{n_medido} es la referencia de v{v_med} o anterior: no hay performance de produccion."
+            carpeta_medido = None
         else:
             mes_medido = f"p{n_medido}"
 
     contexto = {"mes": mes, "carpeta": carpeta, "meta": meta, "ref_dir": ref_dir,
                 "modelo": f"{meta['modelo_registrado']}_v{version}",
                 "algoritmo": meta.get("model_name"), "version": version,
-                "mes_medido": mes_medido, "carpeta_medido": carpeta_medido, "nota_nivel2": nota}
+                "mes_medido": mes_medido, "carpeta_medido": carpeta_medido, "nota_nivel2": nota,
+                "ref_dir_medido": ref_dir_medido, "modelo_medido": modelo_medido}
     with open(os.path.join(_trabajo(cfg, mes), "contexto.json"), "w", encoding="utf-8") as f:
         json.dump(contexto, f, indent=2)
     print(f"[Monitoreo] {mes} | modelo {contexto['modelo']} ({contexto['algoritmo']}) | "
@@ -157,11 +178,16 @@ def t_drift_score(**ctx) -> None:
 
     anterior = f"p{numero_mes(mes) - 1}"
     previo = None
-    if numero_mes(anterior) == int(cfg.get("periodo_referencia", 6)):
+    if anterior == c["ref"]["meses_referencia"][0]:
         ruta = os.path.join(c["ref_dir"], f"scores_{anterior}.csv")
         previo = {"scores": pd.read_csv(ruta), "dist": c["ref"]["score"]["dist"], "se_mantiene": None}
     else:
         carpeta_prev = carpeta_inferencia(cfg, anterior)
+        if carpeta_prev:
+            with open(os.path.join(carpeta_prev, "meta.json"), "r", encoding="utf-8") as f:
+                if str(json.load(f)["model_version"]) != c["version"]:
+                    carpeta_prev = None  # cambio de champion: la migracion se reinicia
+                    print(f"[drift_score] {anterior} lo puntuo otra version: sin matriz de migracion este mes.")
         if carpeta_prev:
             sc = pd.read_csv(os.path.join(carpeta_prev, "scores_clientes.csv"), usecols=[col_id, "prob"])
             hist = leer_historico(cfg, 1)
@@ -201,7 +227,7 @@ def t_performance(**ctx) -> None:
     from src.monitoreo import leer_historico, numero_mes, performance_y_negocio
     cfg = _cfg()
     mes = _mes(ctx, cfg)
-    c = _contexto(cfg, mes)
+    c = _contexto(cfg, mes, medido=True)
     if not c["mes_medido"]:
         _guardar(cfg, mes, "lvl2", [])
         print(f"[performance] {c['nota_nivel2']}")
@@ -254,7 +280,8 @@ def t_consolidar(**ctx) -> None:
     diag = None
     if len(lvl2):
         hist1 = leer_historico(cfg, 1)
-        lvl1_medido = hist1[hist1["fecha"] == c["mes_medido"]] if hist1 is not None else lvl1.iloc[0:0]
+        lvl1_medido = (hist1[(hist1["fecha"] == c["mes_medido"]) & (hist1["modelo"] == c["modelo_medido"])]
+                       if hist1 is not None else lvl1.iloc[0:0])
         diag = diagnostico_cruzado(cfg, lvl1_medido, lvl2)
     alerta_temprana = diagnostico_cruzado(cfg, lvl1, lvl1.iloc[0:0])  # drift del mes actual, sin target aun
 
@@ -267,7 +294,7 @@ def t_consolidar(**ctx) -> None:
                     "psi_ponderado": _valor(lvl1, "psi_ponderado_importancia"),
                     "con_drift": alerta_temprana["con_drift"]},
         "nivel_2": None if not len(lvl2) else {
-            "mes_medido": c["mes_medido"],
+            "mes_medido": c["mes_medido"], "modelo_medido": c["modelo_medido"],
             "performance": _estado_dim(lvl2, ["performance"]), "negocio": _estado_dim(lvl2, ["negocio"]),
             "gini_pct": _valor(lvl2, "gini_pct"), "gini_caida_pts": _valor(lvl2, "gini_caida_pts"),
             "oe_global": _valor(lvl2, "oe_global"), "orden_grupos_pct": _valor(lvl2, "orden_grupos_pct")},

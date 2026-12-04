@@ -106,6 +106,7 @@ mlflow:
   modelo_registrado: "propension_venta_financiera"
   alias_champion: "champion"
   alias_challenger: "challenger"    # enunciado 4.1: Model Registry con alias champion y challenger
+  alias_champion_anterior: "champion_anterior"  # reversion: version a la que se vuelve (propuesta propia)
 
 # --- Metrica de negocio -------------------------------------------------------
 # Se usa en GetBestModel como criterio de desempate cuando dos modelos
@@ -284,7 +285,14 @@ monitoreo:
       oe_en_verde: true               # O/E global del challenger en monitoreo.oe_verde (4.3)
       negocio_no_peor: true           # ganancia real del top 20 % >= la del champion (metrica_negocio)
     # Si pierde: se quita el alias @challenger, el champion sigue y se libera el gatillo.
-    # Si gana: queda @challenger esperando la aprobacion humana (fase 6).
+    # Si gana: depende de modo_aprobacion.
+    # Enunciado 4.1: "el modo de aprobacion (manual o automatico) se declara en config.yaml".
+    #   manual     -> @challenger espera; la persona responsable lo aprueba o rechaza con el
+    #                 DAG aprobacion_challenger (conf: accion, version, responsable, motivo).
+    #   automatico -> el challenger que gana pasa a @champion sin intervencion.
+    # Reversion: DAG aprobacion_challenger con accion "revertir" (@champion vuelve a
+    # @champion_anterior). Aprobar una version que la politica rechazo exige motivo.
+    modo_aprobacion: manual
 
   # --- Runbook: accion por indicador y estado ---
   acciones:
