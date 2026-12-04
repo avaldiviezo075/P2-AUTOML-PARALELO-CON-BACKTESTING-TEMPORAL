@@ -11,6 +11,8 @@ Tareas (D3: granularidad media, una tarea por etapa del pipeline):
   t6_seleccionar_campeon    → GetBestModel() con criterio decay→AUC→GEC
   t7_registrar_experimentos → MLflow: runs, artefactos, tags, compute_logs y alias @champion
   t8_generar_reporte        → imprime resumen y results_summary.json
+  t9_comparar_challenger    → Proyecto Final: solo en modo challenger (conf del gatillo),
+                              politica de aceptacion vs el champion (monitoreo.challenger)
 
 Decisiones de diseno:
   D3: Una tarea por etapa permite reintentar etapas individuales sin
@@ -42,13 +44,30 @@ if PROJECT_ROOT not in sys.path:
 # Helpers
 # ---------------------------------------------------------------------------
 
-def _cargar_config() -> dict:
+def _cargar_config(ctx: dict | None = None) -> dict:
+    """config.yaml; en modo challenger aplica la ventana de datos del challenger.
+
+    Proyecto Final (fase 5): si el DAG se lanza con
+    ``conf = {"modo": "challenger", "mes_comparacion": "pC"}`` (lo hace el
+    monitoreo cuando se dispara el gatillo), los meses salen de
+    ``monitoreo.challenger.ventana_meses``: entrena p(C-1-v)..p(C-2) y hace el
+    backtest en p(C-1). Sin conf, es el entrenamiento normal (p1..p5 / p6).
+    """
     ruta = os.path.join(PROJECT_ROOT, "config", "config.yaml")
     with open(ruta, "r", encoding="utf-8") as f:
         cfg = yaml.safe_load(f)
     cfg["input_dir"] = os.path.join(PROJECT_ROOT, cfg.get("input_dir", "data/input"))
     cfg["output_dir"] = os.path.join(PROJECT_ROOT, cfg.get("output_dir", "data/output"))
     cfg["hpo_spaces_path"] = os.path.join(PROJECT_ROOT, "config", "hpo_spaces.yaml")
+    conf = (getattr(ctx.get("dag_run"), "conf", None) or {}) if ctx else {}
+    if conf.get("modo") == "challenger":
+        from src.challenger import ventana_challenger
+        cfg.update(ventana_challenger(cfg, conf["mes_comparacion"]))
+        cfg["modo"] = "challenger"
+        cfg["mes_comparacion"] = conf["mes_comparacion"]
+        cfg["origen_gatillo"] = conf.get("origen_gatillo")
+    else:
+        cfg["modo"] = "champion"
     return cfg
 
 
@@ -100,7 +119,7 @@ def t1_validar_datos(**ctx) -> None:
     import pandas as pd
     from src.drive import asegurar_mes
 
-    cfg = _cargar_config()
+    cfg = _cargar_config(ctx)
     input_dir = cfg["input_dir"]
     columna_objetivo = cfg.get("columna_objetivo", "target")
     periodos = list(cfg.get("periodos_entrenamiento", [])) + [cfg.get("periodo_referencia", 6)]
@@ -136,7 +155,7 @@ def t2_preprocesar(**ctx) -> None:
 
     ti = ctx["ti"]
     dag_run_id = ti.xcom_pull(key="dag_run_id", task_ids="validar_datos")
-    cfg = _cargar_config()
+    cfg = _cargar_config(ctx)
 
     t_inicio = time.time()
     datos = ejecutar_preprocesamiento(cfg)
@@ -168,7 +187,7 @@ def t3_optimizar_hpo(**ctx) -> None:
     ti = ctx["ti"]
     dag_run_id = ti.xcom_pull(key="dag_run_id", task_ids="validar_datos")
     ruta_datos = ti.xcom_pull(key="ruta_datos", task_ids="preprocesar")
-    cfg = _cargar_config()
+    cfg = _cargar_config(ctx)
 
     os.environ["AIRFLOW_RUN_ID"] = dag_run_id
     configurar_mlflow(cfg)
@@ -204,7 +223,7 @@ def t4_entrenar_modelos(**ctx) -> None:
     dag_run_id = ti.xcom_pull(key="dag_run_id", task_ids="validar_datos")
     ruta_datos = ti.xcom_pull(key="ruta_datos", task_ids="preprocesar")
     ruta_catalogo = ti.xcom_pull(key="ruta_catalogo", task_ids="optimizar_hiperparametros")
-    cfg = _cargar_config()
+    cfg = _cargar_config(ctx)
 
     datos = _load(ruta_datos)
     catalogo = _load(ruta_catalogo)
@@ -255,7 +274,7 @@ def t5_backtesting(**ctx) -> None:
     dag_run_id = ti.xcom_pull(key="dag_run_id", task_ids="validar_datos")
     ruta_resultados = ti.xcom_pull(key="ruta_resultados", task_ids="entrenar_modelos")
     ruta_datos = ti.xcom_pull(key="ruta_datos", task_ids="preprocesar")
-    cfg = _cargar_config()
+    cfg = _cargar_config(ctx)
 
     resultados = _load(ruta_resultados)
     datos = _load(ruta_datos)
@@ -296,7 +315,7 @@ def t6_seleccionar_campeon(**ctx) -> None:
     dag_run_id = ti.xcom_pull(key="dag_run_id", task_ids="validar_datos")
     ruta_resultados_bt = ti.xcom_pull(key="ruta_resultados_bt", task_ids="backtesting")
     ruta_datos = ti.xcom_pull(key="ruta_datos", task_ids="preprocesar")
-    cfg = _cargar_config()
+    cfg = _cargar_config(ctx)
 
     resultados = _load(ruta_resultados_bt)
     datos = _load(ruta_datos)
@@ -356,7 +375,7 @@ def t7_registrar_experimentos(**ctx) -> None:
     ruta_campeon = ti.xcom_pull(key="ruta_campeon", task_ids="seleccionar_campeon")
     ruta_parallelism = ti.xcom_pull(key="ruta_parallelism", task_ids="entrenar_modelos")
     directorio = ti.xcom_pull(key="directorio", task_ids="seleccionar_campeon")
-    cfg = _cargar_config()
+    cfg = _cargar_config(ctx)
 
     os.environ["AIRFLOW_RUN_ID"] = dag_run_id
     configurar_mlflow(cfg)
@@ -417,9 +436,12 @@ def t7_registrar_experimentos(**ctx) -> None:
     # Registrar el campeon de esta corrida con alias @champion (enunciado: aliases)
     if campeon:
         ruta_datos = ti.xcom_pull(key="ruta_datos", task_ids="preprocesar")
-        registro = promover_campeon(campeon, _load(ruta_datos), cfg, directorio)
+        alias = (cfg["mlflow"].get("alias_challenger", "challenger") if cfg["modo"] == "challenger"
+                 else cfg["mlflow"].get("alias_champion", "champion"))
+        registro = promover_campeon(campeon, _load(ruta_datos), cfg, directorio, alias=alias)
         if registro:
             ti.xcom_push(key="champion_version", value=str(registro["version"]))
+            ti.xcom_push(key="alias", value=alias)
 
     ti.xcom_push(key="directorio", value=directorio)
     print(f"[Registro] Artefactos guardados en: {directorio}")
@@ -474,6 +496,34 @@ def t8_generar_reporte(**ctx) -> None:
 
 
 # ---------------------------------------------------------------------------
+# Tarea 9 — Comparacion champion vs challenger (Proyecto Final, fase 5)
+# ---------------------------------------------------------------------------
+
+def t9_comparar_challenger(**ctx) -> None:
+    """En modo challenger aplica la politica de aceptacion (monitoreo.challenger).
+
+    En el entrenamiento normal no hace nada.
+    """
+    from src.challenger import comparar_y_decidir
+    cfg = _cargar_config(ctx)
+    if cfg["modo"] != "challenger":
+        print("[Comparacion] Entrenamiento normal (no es challenger): no aplica.")
+        return
+    version = ctx["ti"].xcom_pull(key="champion_version", task_ids="registrar_experimentos")
+    if not version:
+        # El AutoML no dejo candidato valido: el challenger pierde y se libera el gatillo
+        from src.inference import cargar_config
+        from src.monitoreo import ruta_pendiente
+        ruta = ruta_pendiente(cargar_config())
+        if os.path.exists(ruta):
+            os.remove(ruta)
+        print("[Comparacion] pierde: el AutoML no produjo un candidato valido; el champion sigue.")
+        return
+    decision = comparar_y_decidir(cfg, str(version), ctx["dag_run"].run_id)
+    print(f"[Comparacion] {decision['resultado']}: {decision['motivo']}")
+
+
+# ---------------------------------------------------------------------------
 # Definicion del DAG
 # ---------------------------------------------------------------------------
 
@@ -494,5 +544,6 @@ with DAG(
     tarea6 = PythonOperator(task_id="seleccionar_campeon",        python_callable=t6_seleccionar_campeon,   provide_context=True)
     tarea7 = PythonOperator(task_id="registrar_experimentos",     python_callable=t7_registrar_experimentos, provide_context=True)
     tarea8 = PythonOperator(task_id="generar_reporte",            python_callable=t8_generar_reporte,       provide_context=True)
+    tarea9 = PythonOperator(task_id="comparar_challenger",        python_callable=t9_comparar_challenger,   provide_context=True)
 
-    tarea1 >> tarea2 >> tarea3 >> tarea4 >> tarea5 >> tarea6 >> tarea7 >> tarea8
+    tarea1 >> tarea2 >> tarea3 >> tarea4 >> tarea5 >> tarea6 >> tarea7 >> tarea8 >> tarea9

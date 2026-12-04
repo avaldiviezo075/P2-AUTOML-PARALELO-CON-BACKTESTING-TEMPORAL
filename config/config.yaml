@@ -268,6 +268,24 @@ monitoreo:
     gini_caida_inmediata_pts: 5       # regla 2: caida de Gini >= 5 pts en un mes dispara sin esperar (rojo de 4.3)
     bloquear_si_pendiente: true       # regla 3: un solo @challenger a la vez; no se dispara si hay uno pendiente
 
+  # --- Estrategia de reemplazo y aceptacion del challenger (enunciado 4.1; D21) ---
+  # Enunciado 4.1: "como compite el challenger con el champion (ventana de datos,
+  # backtest, comparacion en la metrica de negocio ...) y que pasa si pierde";
+  # "el margen de aceptacion ... se declara en config.yaml".
+  # Ventana, margen y regla de negocio: decision del grupo dentro de esa libertad.
+  challenger:
+    # Si el gatillo se dispara al medir pC (ultimo mes con target), el challenger
+    # repite el esquema del champion (5 meses + 1 de referencia) corrido en el tiempo:
+    # entrena p(C-6)..p(C-2), backtest y calibracion en p(C-1), y ambos se comparan en pC,
+    # que ninguno de los dos vio. Con el gatillo de p10 (mide p9): p3-p7 / p8 / p9.
+    ventana_meses: 5
+    aceptacion:                       # gana solo si cumple TODO en el mes de comparacion
+      gini_margen_pts: 1.0            # Gini challenger >= Gini champion + 1 pt
+      oe_en_verde: true               # O/E global del challenger en monitoreo.oe_verde (4.3)
+      negocio_no_peor: true           # ganancia real del top 20 % >= la del champion (metrica_negocio)
+    # Si pierde: se quita el alias @challenger, el champion sigue y se libera el gatillo.
+    # Si gana: queda @challenger esperando la aprobacion humana (fase 6).
+
   # --- Runbook: accion por indicador y estado ---
   acciones:
     psi_score:

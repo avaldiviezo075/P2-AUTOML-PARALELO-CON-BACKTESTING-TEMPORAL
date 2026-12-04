@@ -300,7 +300,10 @@ def construir_referencia(config: Dict[str, Any], campeon: Dict[str, Any], forzar
     categoricas: List[str] = prep.get("columnas_categoricas", [])
     n_cortes = int(mon.get("n_cortes", 10))
     otros = mon.get("categoria_otros", "Otros")
-    periodo = int(config.get("periodo_referencia", 6))
+    # Mes de referencia de ESTA version (p6 para el champion original; un challenger
+    # trae el suyo en backtesting_referencia.json). Respaldo: config.periodo_referencia.
+    periodo = int(campeon.get("referencia_bt", {}).get("periodo_referencia")
+                  or config.get("periodo_referencia", 6))
     mes_ref = f"p{periodo}"
     modelo = campeon["modelo"]
 

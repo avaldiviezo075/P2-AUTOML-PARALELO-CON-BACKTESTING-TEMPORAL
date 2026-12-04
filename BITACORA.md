@@ -203,3 +203,22 @@ No se hace: modelos 2 y 3, supervivencia, runner autohospedado (el repo es públ
   - La regla 2 no se activa con estos datos (peor caída 3.6 pts).
   - El gatillo salió **de forma natural**, sin forzarlo.
 - **Pendiente:** mostrar el commit local de la fase 4 al usuario; luego explicar la fase 5 (entrenamiento del challenger, D21).
+- Commit local **`4dded3b`** (fase 4), sin push. Siguiente: explicar la fase 5 (challenger, D21) y esperar aprobación.
+
+### 2026-12-03 — FASE 5: challenger, comparación y decisión (D21)
+- **Aprobación:** el usuario aprobó ("PROCEDE") con la condición de no salirse del enunciado. Fuente: 4.1 (*"Estrategia de reemplazo: cómo compite el challenger con el champion (ventana de datos, backtest, comparación en la métrica de negocio, convivencia o modo sombra) y qué pasa si pierde. Cada decisión queda trazada en el gestor de experimentos"*; margen de aceptación en config.yaml; alias champion y challenger). **Decisión del grupo** (libertad de 4.1): ventana de 5 meses + 1 de referencia corrida en el tiempo, margen de Gini +1 pt, ganancia del top 20 % no peor. El O/E en verde usa el umbral de 4.3. Sin modo sombra (el enunciado lo da como opción).
+- **21:25** Cambios:
+  1. `config/config.yaml`: bloque `monitoreo.challenger` (`ventana_meses: 5`, `aceptacion`: `gini_margen_pts: 1.0`, `oe_en_verde`, `negocio_no_peor`).
+  2. `src/challenger.py` (nuevo): `ventana_challenger`, `aplicar_politica`, `comparar_y_decidir` (champion y challenger puntúan el mes de comparación con su propio calibrador; JSON en `data/monitoring/challenger/comparacion_v<N>.json`; run de MLflow `etapa=comparacion_challenger`; tags en la versión del Registry; si pierde: borra `@challenger` y la marca de pendiente; si gana: marca `esperando_aprobacion`).
+  3. `src/registry.py`: `promover_campeon(..., alias=None)` (registra como @challenger sin tocar @champion; tag `rol` = alias).
+  4. `src/inference.py`: `construir_referencia` usa el `periodo_referencia` de la versión (p6 para v1; el challenger trae el suyo).
+  5. `dags/automl_dag.py`: `_cargar_config(ctx)` aplica la ventana del challenger si `conf.modo == "challenger"`; alias según el modo; tarea nueva `comparar_challenger` (no hace nada en el entrenamiento normal; si el AutoML no deja candidato, pierde y libera el gatillo).
+  6. `dags/monitoring_dag.py`: `evaluar_gatillo → hay_gatillo (ShortCircuit) → disparar_challenger` (TriggerDagRunOperator a `automl_venta_financiera`, `wait_for_completion=False`).
+- **Prueba: 3 ciclos completos y naturales** (gatillo → AutoML challenger → comparación → decisión), sin forzar nada:
+  | Gatillo | Challenger | Entrena / ref | Compara en | Gini ch vs champ | O/E ch | Ganancia top 20 % ch vs champ | Decisión |
+  |---|---|---|---|---|---|---|---|
+  | p10 | v2 svm_lineal | p3–p7 / p8 | p9 | 65.0 vs 60.8 ✅ | 0.61 ❌ | −135 050 vs −382 050 ✅ | **pierde** (calibración) |
+  | p11 | v3 svm_lineal | p4–p8 / p9 | p10 | 66.6 vs 65.9 ❌ (+0.7 < 1) | 1.01 ✅ | −691 800 vs −747 800 ✅ | **pierde** (Gini) |
+  | p12 | v4 naive_bayes_gaussiano | p5–p9 / p10 | p11 | 61.0 vs 65.7 ❌ | 1.00 ✅ | −66 950 vs −43 450 ❌ | **pierde** (Gini, negocio) |
+  - Champion sigue siendo **v1 (lda)**. Sin `@challenger` vigente, sin marca de pendiente. Referencias v2, v3 y v4 creadas en `data/output/inference/referencia/`.
+- **PENDIENTE (decisión del usuario):** ningún challenger ganó, y la fase 6 debe demostrar aprobación y reversión. Opciones presentadas al usuario (sin cambiar nada todavía). Commit de la fase 5 pendiente de mostrar.

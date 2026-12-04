@@ -781,8 +781,12 @@ def promover_campeon(
     datos: Dict[str, Any],
     config: Dict[str, Any],
     directorio: str,
+    alias: str | None = None,
 ) -> Dict[str, Any] | None:
     """Registra el campeon de ESTA corrida en el Model Registry con alias @champion.
+
+    Proyecto Final (fase 5): con ``alias="challenger"`` el ganador del AutoML se
+    registra como @challenger y el @champion no se toca.
 
     Misma logica que register_champion del repo del profesor:
     register_model + set_registered_model_alias (aliases en lugar del stage
@@ -812,7 +816,7 @@ def promover_campeon(
         nombre = campeon["nombre"]
         mcfg = config.get("mlflow", {})
         modelo_registrado = mcfg.get("modelo_registrado", "propension_venta_financiera")
-        alias = mcfg.get("alias_champion", "champion")
+        alias = alias or mcfg.get("alias_champion", "champion")
         client = MlflowClient()
 
         run_id = _mlflow_run_ids.get(nombre)
@@ -868,7 +872,7 @@ def promover_campeon(
             mlflow.log_artifact(ruta_ref, artifact_path="referencia")
             if referencia["gini_referencia"] is not None:
                 mlflow.log_metric("gini_referencia", referencia["gini_referencia"])
-            mlflow.set_tag("rol", "champion")
+            mlflow.set_tag("rol", alias)
 
         mv = mlflow.register_model(f"runs:/{run_id}/modelo", modelo_registrado)
         client.set_registered_model_alias(modelo_registrado, alias, mv.version)

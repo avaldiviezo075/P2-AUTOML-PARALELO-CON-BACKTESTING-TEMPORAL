@@ -12,6 +12,7 @@ DAG de monitoreo del repo del profesor: una preparacion, etapas en paralelo
             └─ performance      (nivel 2: Gini, O/E, variable-target, orden de grupos, valor de negocio)
   → consolidar (mon_lvl_1 / mon_lvl_2, historico, diagnostico cruzado, MLflow)
   → evaluar_gatillo (politica monitoreo.gatillo de config.yaml -> gatillo_<mes>.json; fase 4)
+  → hay_gatillo → disparar_challenger (automl_venta_financiera en modo challenger; fase 5)
 
 Nivel 2 usa el target con rezago (``monitoreo.rezago_target_meses``): al
 monitorear pM se mide la performance de p(M - rezago), cuyo target ya llego.
@@ -29,7 +30,8 @@ from pathlib import Path
 import pandas as pd
 import yaml
 from airflow import DAG
-from airflow.operators.python import PythonOperator
+from airflow.operators.python import PythonOperator, ShortCircuitOperator
+from airflow.operators.trigger_dagrun import TriggerDagRunOperator
 
 PROJECT_ROOT = str(Path(__file__).resolve().parent.parent)
 if PROJECT_ROOT not in sys.path:
@@ -354,6 +356,8 @@ def t_evaluar_gatillo(**ctx) -> None:
         cli.set_tag(run_mon, "gatillo_motivo", decision["motivo"][:4900])
         cli.log_artifact(run_mon, ruta, artifact_path="monitoreo")
     print(f"[Gatillo] {mes}: disparado={decision['disparado']} | {decision['motivo']}")
+    ctx["ti"].xcom_push(key="disparado", value=bool(decision["disparado"]))
+    ctx["ti"].xcom_push(key="mes_medido", value=decision["mes_medido"])
 
 
 # ---------------------------------------------------------------------------
@@ -379,5 +383,18 @@ with DAG(
     ]
     consolidar = PythonOperator(task_id="consolidar", python_callable=t_consolidar)
     gatillo = PythonOperator(task_id="evaluar_gatillo", python_callable=t_evaluar_gatillo)
+    hay_gatillo = ShortCircuitOperator(
+        task_id="hay_gatillo",
+        python_callable=lambda **c: bool(c["ti"].xcom_pull(task_ids="evaluar_gatillo", key="disparado")),
+    )
+    # Fase 5: entrenamiento continuo del challenger (no espera: el monitoreo termina aqui)
+    disparar_challenger = TriggerDagRunOperator(
+        task_id="disparar_challenger",
+        trigger_dag_id="automl_venta_financiera",
+        conf={"modo": "challenger",
+              "mes_comparacion": "{{ ti.xcom_pull(task_ids='evaluar_gatillo', key='mes_medido') }}",
+              "origen_gatillo": "{{ dag_run.conf.get('mes', '') }}"},
+        wait_for_completion=False,
+    )
 
-    preparar >> etapas >> consolidar >> gatillo
+    preparar >> etapas >> consolidar >> gatillo >> hay_gatillo >> disparar_challenger
