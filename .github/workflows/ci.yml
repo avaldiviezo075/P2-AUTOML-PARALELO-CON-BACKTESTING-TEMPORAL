@@ -41,7 +41,9 @@ jobs:
 
   publicar:
     needs: imagen
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    # El repo del curso es privado (Practica 3) y GitHub Pages no publica repos privados en cuenta
+    # gratuita (Manual de GitHub Actions y Pages, S13): con el repo privado este job se salta.
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event.repository.private == false
     runs-on: ubuntu-latest
     permissions:
       pages: write

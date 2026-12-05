@@ -15,7 +15,7 @@ Todo corre con `docker compose`. GitHub queda como repositorio, CI y publicació
 
 | | |
 |---|---|
-| Tablero (GitHub Pages) | https://avaldiviezo075.github.io/P2-AUTOML-PARALELO-CON-BACKTESTING-TEMPORAL/ (también en `reports/index.html`) |
+| Tablero | `reports/index.html` (se abre en el navegador, sin Docker). El repo es privado, como pide el curso, y GitHub Pages no publica repos privados en cuenta gratuita; el CI lo publica solo si el repo pasa a público |
 | Decisiones de diseño | [`docs/decisiones_diseno.md`](docs/decisiones_diseno.md) (D1–D14 y sus actualizaciones; D20–D24 del Proyecto Final) |
 | CD/CT | [`docs/cd_ct.md`](docs/cd_ct.md) |
 | Storytelling | [`docs/storytelling.pdf`](docs/storytelling.pdf) |
@@ -119,7 +119,7 @@ Cambiar una política no requiere cambiar código (enunciado 4.1).
 
 1. **pruebas:** pytest (32 pruebas en `tests/`) con `requirements-ci.txt`, sin Airflow ni MLflow.
 2. **imagen:** `docker build` y validación de que los 4 DAG cargan (`tests/validar_dags.py`).
-3. **publicar:** solo en `main`, publica `reports/` en GitHub Pages.
+3. **publicar:** solo en `main` y solo si el repo es público, publica `reports/` en GitHub Pages. Con el repo privado se salta.
 
 El CI no entrena ni usa datos reales: el runner no tiene los datos, ni GPU, ni acceso a Airflow o
 MLflow (D23). Para correr las pruebas en local:

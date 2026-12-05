@@ -593,3 +593,15 @@ No se hace: modelos 2 y 3, supervivencia, runner autohospedado (el repo es públ
 - **Usuario:** "REALIZALO ENTONCES Y LO RECOMENDADO" (opción 1: se sube `historial_champion.json` con el nombre del responsable; el nombre ya figura como autor de los commits).
 - Commit con las correcciones de D20/D3, la descripción del DAG y la evidencia agregada: `data/monitoring/` y los resúmenes de `data/output/inference/` (sin scores por cliente). No se suben `docs/storytelling_fuente/tablero_cdct.png` ni `tablero_control.png` (no se usan).
 - Push de los 14 commits a `main`. Siguiente: CI en verde y activar GitHub Pages (Settings → Pages → Source: GitHub Actions).
+
+### 2026-12-05 11:25 (Lima) — Push hecho; hallazgo: el repo responde 404 sin sesión
+
+- Push `0d48f07..b9c0c55` a `main` (14 commits). `main` igual a `origin/main`.
+- La API y la web de GitHub responden **404 sin sesión**: el repo parece **privado** (antes se asumía público). Hay que confirmarlo en Settings. Si es privado: el profesor necesita acceso para clonar, y GitHub Pages en un repo privado exige un plan de pago. No se puede ver el CI sin sesión: el usuario lo revisa en la pestaña Actions.
+
+### 2026-12-05 11:40 (Lima) — CI: `publicar` se salta con el repo privado
+
+- El usuario confirmó que el repo es **privado** y que el profesor tiene acceso. Lo piden la P2 y la P3: "privado y con acceso de colaborador para la cuenta docente". El Manual S13 dice que Pages es gratuito solo en repos públicos, pero era para el repo de ejercicio `demo-actions-…`.
+- Run #1 de `main` (`b9c0c55`): `pruebas` ✅, `imagen` ✅, `publicar` ❌ (Pages no está disponible en un repo privado).
+- **Usuario:** "CORRIGELO". En `ci.yml`, `publicar` corre solo si `github.event.repository.private == false`. README: el tablero se entrega en `reports/index.html`.
+- **Pendiente tras el avance:** preguntar al profesor si le basta `reports/index.html`. Luego ajustar las menciones a Pages en el storytelling, `cd_ct.md`, D23, `config.yaml` y el texto del tablero.
