@@ -1,0 +1,64 @@
+{
+    "sistema": {
+        "cpu_percent": 1.3,
+        "cpu_count": 12,
+        "ram_used_mb": 2647.2,
+        "ram_total_mb": 7856.8,
+        "ram_percent": 37.0
+    },
+    "gpu": {
+        "gpu_disponible": false,
+        "nota": "corrida solo en CPU"
+    },
+    "modelos": [],
+    "tareas_dag": {
+        "validar_entrada": {
+            "tiempo_s": 6.159,
+            "cpu_percent": 0.0,
+            "cpu_count": 12,
+            "ram_used_mb": 3036.4,
+            "ram_total_mb": 7856.8,
+            "ram_percent": 42.0
+        },
+        "cargar_champion": {
+            "tiempo_s": 2.239,
+            "cpu_percent": 1.5,
+            "cpu_count": 12,
+            "ram_used_mb": 2771.2,
+            "ram_total_mb": 7856.8,
+            "ram_percent": 38.6
+        },
+        "preparar_referencia": {
+            "tiempo_s": 2.058,
+            "cpu_percent": 1.0,
+            "cpu_count": 12,
+            "ram_used_mb": 2748.9,
+            "ram_total_mb": 7856.8,
+            "ram_percent": 38.3
+        },
+        "preprocesar": {
+            "tiempo_s": 1.661,
+            "cpu_percent": 0.5,
+            "cpu_count": 12,
+            "ram_used_mb": 2718.8,
+            "ram_total_mb": 7856.8,
+            "ram_percent": 37.9
+        },
+        "generar_scores": {
+            "tiempo_s": 2.504,
+            "cpu_percent": 0.7,
+            "cpu_count": 12,
+            "ram_used_mb": 2759.5,
+            "ram_total_mb": 7856.8,
+            "ram_percent": 38.4
+        },
+        "posprocesar": {
+            "tiempo_s": 2.865,
+            "cpu_percent": 0.7,
+            "cpu_count": 12,
+            "ram_used_mb": 2721.1,
+            "ram_total_mb": 7856.8,
+            "ram_percent": 37.9
+        }
+    }
+}

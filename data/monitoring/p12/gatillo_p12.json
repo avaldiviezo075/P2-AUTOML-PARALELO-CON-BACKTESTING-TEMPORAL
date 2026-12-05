@@ -1,0 +1,19 @@
+{
+  "mes": "p12",
+  "mes_medido": "p11",
+  "modelo": "propension_venta_financiera_v7",
+  "politica": {
+    "casos": [
+      "sin_drift__cae",
+      "con_drift__cae"
+    ],
+    "meses_confirmacion": 2,
+    "gini_caida_inmediata_pts": 5,
+    "bloquear_si_pendiente": true
+  },
+  "disparado": false,
+  "regla": null,
+  "bloqueado": false,
+  "motivo": "Sin performance de p11 medida para propension_venta_financiera_v7 (aun sin target, o lo puntuo otra version): el gatillo de este champion cuenta solo sus propios meses.",
+  "fecha_evaluacion": "2026-12-04T08:40:57"
+}

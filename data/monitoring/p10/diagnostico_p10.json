@@ -1,0 +1,33 @@
+{
+  "mes": "p10",
+  "modelo": "propension_venta_financiera_v1",
+  "algoritmo": "lda",
+  "nivel_1": {
+    "datos": "rojo",
+    "score": "verde",
+    "migracion": "rojo",
+    "grupos": "verde",
+    "operativo": "ambar",
+    "psi_score": 0.031681,
+    "psi_ponderado": 0.049551,
+    "con_drift": false
+  },
+  "nivel_2": {
+    "mes_medido": "p9",
+    "performance": "rojo",
+    "negocio": "ambar",
+    "gini_pct": 60.810654,
+    "gini_caida_pts": 3.568046,
+    "oe_global": 0.749054,
+    "orden_grupos_pct": 97.777778
+  },
+  "nota_nivel_2": "",
+  "diagnostico": {
+    "con_drift": false,
+    "performance_cae": true,
+    "caso": "sin_drift__cae",
+    "diagnostico": "Concept drift",
+    "accion": "Cambio la relacion entre las variables y el target. Gatillo de challenger."
+  },
+  "rezago_target_meses": 1
+}

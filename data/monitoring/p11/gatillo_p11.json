@@ -1,0 +1,28 @@
+{
+  "mes": "p11",
+  "mes_medido": "p10",
+  "modelo": "propension_venta_financiera_v1",
+  "politica": {
+    "casos": [
+      "sin_drift__cae",
+      "con_drift__cae"
+    ],
+    "meses_confirmacion": 2,
+    "gini_caida_inmediata_pts": 5,
+    "bloquear_si_pendiente": true
+  },
+  "disparado": true,
+  "regla": "regla_1_confirmacion",
+  "bloqueado": false,
+  "ventana": [
+    "p9",
+    "p10"
+  ],
+  "evidencia": {
+    "p9": "Concept drift",
+    "p10": "Concept drift"
+  },
+  "gini_caida_pts": -1.557809,
+  "motivo": "Concept drift confirmado en 2 meses medidos seguidos (p9, p10). Se dispara el challenger.",
+  "fecha_evaluacion": "2026-12-04T02:03:27"
+}

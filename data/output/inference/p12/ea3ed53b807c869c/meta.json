@@ -1,0 +1,16 @@
+{
+  "ruta": "/app/data/input/p12_extrac.csv",
+  "data_hash": "802709099992d8ad9bc50900c605c240",
+  "n_filas": 241600,
+  "fecha": 20230201,
+  "mes": "p12",
+  "corrida_inf": "ea3ed53b807c869c",
+  "carpeta": "/app/data/output/inference/p12/ea3ed53b807c869c",
+  "model_version": "1",
+  "model_registry_version": "1",
+  "model_name": "lda",
+  "modelo_registrado": "propension_venta_financiera",
+  "model_alias": "champion",
+  "model_run_id": "729c8c1bf4ff4cb5b5647406251d92d8",
+  "inference_run_id": "a62a52acb7bc4c3c8d50769990c66d07"
+}

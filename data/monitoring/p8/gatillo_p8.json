@@ -1,0 +1,28 @@
+{
+  "mes": "p8",
+  "mes_medido": "p7",
+  "modelo": "propension_venta_financiera_v1",
+  "politica": {
+    "casos": [
+      "sin_drift__cae",
+      "con_drift__cae"
+    ],
+    "meses_confirmacion": 2,
+    "gini_caida_inmediata_pts": 5,
+    "bloquear_si_pendiente": true
+  },
+  "disparado": false,
+  "regla": null,
+  "bloqueado": false,
+  "ventana": [
+    "p6",
+    "p7"
+  ],
+  "evidencia": {
+    "p6": "sin medicion",
+    "p7": "Todo en orden"
+  },
+  "gini_caida_pts": 1.718914,
+  "motivo": "No se cumple la politica: casos {'p6': None, 'p7': 'sin_drift__estable'}; caida de Gini 1.718914 pts < 5.",
+  "fecha_evaluacion": "2026-12-04T02:35:39"
+}

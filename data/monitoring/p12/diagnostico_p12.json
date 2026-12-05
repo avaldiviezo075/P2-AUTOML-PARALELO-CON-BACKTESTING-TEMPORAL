@@ -1,0 +1,34 @@
+{
+  "mes": "p12",
+  "modelo": "propension_venta_financiera_v7",
+  "algoritmo": "xgb",
+  "nivel_1": {
+    "datos": "rojo",
+    "score": "verde",
+    "migracion": "ambar",
+    "grupos": "verde",
+    "operativo": "rojo",
+    "psi_score": 0.082029,
+    "psi_ponderado": 0.170172,
+    "con_drift": true
+  },
+  "nivel_2": {
+    "mes_medido": "p11",
+    "modelo_medido": "propension_venta_financiera_v1",
+    "performance": "rojo",
+    "negocio": "rojo",
+    "gini_pct": 65.700392,
+    "gini_caida_pts": -1.321692,
+    "oe_global": 0.76118,
+    "orden_grupos_pct": 100.0
+  },
+  "nota_nivel_2": "",
+  "diagnostico": {
+    "con_drift": true,
+    "performance_cae": true,
+    "caso": "con_drift__cae",
+    "diagnostico": "Data drift y concept drift a la vez",
+    "accion": "Gatillo de challenger y revision de variables."
+  },
+  "rezago_target_meses": 1
+}

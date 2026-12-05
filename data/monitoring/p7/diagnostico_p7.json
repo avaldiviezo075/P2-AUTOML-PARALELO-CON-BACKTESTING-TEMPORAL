@@ -1,0 +1,19 @@
+{
+  "mes": "p7",
+  "modelo": "propension_venta_financiera_v1",
+  "algoritmo": "lda",
+  "nivel_1": {
+    "datos": "ambar",
+    "score": "verde",
+    "migracion": "verde",
+    "grupos": "verde",
+    "operativo": "verde",
+    "psi_score": 0.002766,
+    "psi_ponderado": 0.00335,
+    "con_drift": false
+  },
+  "nivel_2": null,
+  "nota_nivel_2": "p6 es la referencia o anterior: no hay performance de produccion que medir.",
+  "diagnostico": null,
+  "rezago_target_meses": 1
+}

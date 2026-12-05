@@ -1,0 +1,42 @@
+modelo,fecha,nivel,dimension,variable,indicador,valor,estado,accion,medido_en
+propension_venta_financiera_v1,p7,2,performance,,gini_pct,62.659786,verde,,p8
+propension_venta_financiera_v1,p7,2,performance,,gini_caida_pts,1.718914,verde,,p8
+propension_venta_financiera_v1,p7,2,performance,,gini_referencia_pct,64.3787,info,,p8
+propension_venta_financiera_v1,p7,2,performance,,oe_global,0.934008,verde,,p8
+propension_venta_financiera_v1,p7,2,performance,decil_1,oe_decil,0.972839,verde,,p8
+propension_venta_financiera_v1,p7,2,performance,decil_2,oe_decil,1.078847,verde,,p8
+propension_venta_financiera_v1,p7,2,performance,decil_3,oe_decil,0.888341,ambar,Revisar la calibracion del decil.,p8
+propension_venta_financiera_v1,p7,2,performance,decil_4,oe_decil,1.028144,verde,,p8
+propension_venta_financiera_v1,p7,2,performance,decil_5,oe_decil,1.039714,verde,,p8
+propension_venta_financiera_v1,p7,2,performance,decil_6,oe_decil,0.986187,verde,,p8
+propension_venta_financiera_v1,p7,2,performance,decil_7,oe_decil,1.001005,verde,,p8
+propension_venta_financiera_v1,p7,2,performance,decil_8,oe_decil,0.943384,verde,,p8
+propension_venta_financiera_v1,p7,2,performance,decil_9,oe_decil,0.93134,verde,,p8
+propension_venta_financiera_v1,p7,2,performance,decil_10,oe_decil,0.892054,ambar,Revisar la calibracion del decil.,p8
+propension_venta_financiera_v1,p7,2,performance,nro_producto_6m,var_target_max_dif_relativa_pct,21.221424,verde,,p8
+propension_venta_financiera_v1,p7,2,performance,nro_producto_6m,var_target_cambio_orden,0.0,verde,,p8
+propension_venta_financiera_v1,p7,2,performance,ctd_camptot06m,var_target_max_dif_relativa_pct,17.9126,verde,,p8
+propension_venta_financiera_v1,p7,2,performance,ctd_camptot06m,var_target_cambio_orden,0.0,verde,,p8
+propension_venta_financiera_v1,p7,2,performance,flg_saltotppe12m,var_target_max_dif_relativa_pct,14.523601,verde,,p8
+propension_venta_financiera_v1,p7,2,performance,flg_saltotppe12m,var_target_cambio_orden,0.0,verde,,p8
+propension_venta_financiera_v1,p7,2,performance,prom_uso_tc_rccsf3m,var_target_max_dif_relativa_pct,26.103658,verde,,p8
+propension_venta_financiera_v1,p7,2,performance,prom_uso_tc_rccsf3m,var_target_cambio_orden,0.0,verde,,p8
+propension_venta_financiera_v1,p7,2,performance,prm_svprmecs06m,var_target_max_dif_relativa_pct,13.20233,verde,,p8
+propension_venta_financiera_v1,p7,2,performance,prm_svprmecs06m,var_target_cambio_orden,0.0,verde,,p8
+propension_venta_financiera_v1,p7,2,performance,,orden_grupos_pct,97.777778,verde,,p8
+propension_venta_financiera_v1,p7,2,performance,grupo_1,tasa_venta_grupo_pct,14.909269,info,,p8
+propension_venta_financiera_v1,p7,2,performance,grupo_2,tasa_venta_grupo_pct,9.767766,info,,p8
+propension_venta_financiera_v1,p7,2,performance,grupo_3,tasa_venta_grupo_pct,5.689373,info,,p8
+propension_venta_financiera_v1,p7,2,performance,grupo_4,tasa_venta_grupo_pct,4.017412,info,,p8
+propension_venta_financiera_v1,p7,2,performance,grupo_5,tasa_venta_grupo_pct,2.673327,info,,p8
+propension_venta_financiera_v1,p7,2,performance,grupo_6,tasa_venta_grupo_pct,1.716055,info,,p8
+propension_venta_financiera_v1,p7,2,performance,grupo_7,tasa_venta_grupo_pct,0.964158,info,,p8
+propension_venta_financiera_v1,p7,2,performance,grupo_8,tasa_venta_grupo_pct,0.346049,info,,p8
+propension_venta_financiera_v1,p7,2,performance,grupo_9,tasa_venta_grupo_pct,0.117906,info,,p8
+propension_venta_financiera_v1,p7,2,performance,grupo_10,tasa_venta_grupo_pct,0.233536,info,,p8
+propension_venta_financiera_v1,p7,2,negocio,,ganancia_real_top20,-24650.0,info,,p8
+propension_venta_financiera_v1,p7,2,negocio,,ganancia_esperada_top20,151925.94,info,,p8
+propension_venta_financiera_v1,p7,2,negocio,,ratio_real_esperada_top20,-0.1623,info,,p8
+propension_venta_financiera_v1,p7,2,negocio,,valor_incremental_vs_azar,1605603.34,info,,p8
+propension_venta_financiera_v1,p7,2,negocio,,valor_incremental_por_cliente,6.5624,ambar,Valor de negocio por debajo de la referencia: vigilar el mes siguiente.,p8
+propension_venta_financiera_v1,p7,2,negocio,,negocio_cae_vs_referencia,1.0,ambar,Primer mes con caida del valor.,p8

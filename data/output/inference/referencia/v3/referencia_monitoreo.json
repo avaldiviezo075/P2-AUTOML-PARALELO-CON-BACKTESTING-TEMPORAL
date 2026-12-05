@@ -1,0 +1,157 @@
+{
+  "importancia": {
+    "max_nact_12m": 0.080325,
+    "flg_saltotppe12m": 0.060747,
+    "max_usotcribksf06m": 0.051823,
+    "ctd_sms_received": 0.051648,
+    "prop_atm_4m": 0.051048,
+    "monto": 0.04958,
+    "ctd_entrdm01": 0.049195,
+    "mnt_ptm": 0.04733,
+    "nro_producto_6m": 0.046614,
+    "prom_uso_tc_rccsf3m": 0.037341,
+    "prom_sow_lintcribksf3m": 0.031328,
+    "rat_disefepnm01": 0.030593,
+    "prm_svprmecs06m": 0.026029,
+    "openhtml_1m": 0.024516,
+    "ctd_app_productos_m1": 0.022118,
+    "ant_ultprdallsf": 0.021526,
+    "lin_tcrrstsf03m": 0.0206,
+    "nro_transfer_6m": 0.020128,
+    "avg_sald_pas_3m": 0.019535,
+    "pct_usotcrm01": 0.01916,
+    "beta_pctusotcr12m": 0.019141,
+    "max_usotcrrstsf03m": 0.018549,
+    "ctd_camptototrcnl06m": 0.017137,
+    "seg_un": 0.015925,
+    "pas_1m_avg3m": 0.013972,
+    "senthtml_1m": 0.013376,
+    "cnl_age_p4m_p12m": 0.013237,
+    "prm_svprmlibdis06m": 0.01209,
+    "pas_1m_avg6m": 0.010742,
+    "act_1m_avg3m": 0.010496,
+    "num_incrsaldispefe06m": 0.009952,
+    "pas_avg6m_max12m": 0.009235,
+    "avg_openhtml_6m": 0.008336,
+    "beta_saltotppe12m": 0.00827,
+    "prm_cnt_fee_amt_u7d": 0.007553,
+    "act_avg6m_max12m": 0.007144,
+    "prom_pct_saldopprcc6m": 0.006895,
+    "ent_1erlntcrallsfm01": 0.004646,
+    "tea": 0.004542,
+    "nprod_1m": 0.004528,
+    "dif_contacto_efectivo_10meses": 0.003152,
+    "dif_no_gestionado_4meses": 0.003044,
+    "prom_score_acepta_12meses": 0.002834,
+    "sldvig_tcrsrcf": 0.002358,
+    "telefonos_6meses": 0.001822,
+    "monto_consumos_ecommerce_tc": 0.001593,
+    "apppag_1m": 0.001548,
+    "bpitrx_1m": 0.001495,
+    "ingreso_neto": 0.001415,
+    "cre_lin_tc_rccibk_m07": 0.001366,
+    "cre_sldtotfinprm03": 0.000838,
+    "prm_lintcribksf03m": 0.000747,
+    "cnl_atm_p4m_p12m": 0.00043,
+    "prm_saltotrdpj03m": 0.000349,
+    "dsv_svppallsf06m": 5.7e-05,
+    "grp_campecs06m": 0.0,
+    "nro_configuracion_6m": 0.0,
+    "ctd_campecsm01": 0.0,
+    "max_campecs06m": 0.0,
+    "ctd_camptotm01": 0.0,
+    "ctd_camptot06m": 0.0
+  },
+  "tramos_var_target": {
+    "max_nact_12m": {
+      "cortes": [
+        0.05039502332417388
+      ],
+      "tasa": {
+        "1": 0.026917355371900827,
+        "2": 0.10623822001563003
+      },
+      "pct": {
+        "1": 0.9175251087191425,
+        "2": 0.08247489128085747
+      }
+    },
+    "flg_saltotppe12m": {
+      "cortes": [
+        -0.8148406043613143
+      ],
+      "tasa": {
+        "1": 0.017643909302586195,
+        "2": 0.05809116560491026
+      },
+      "pct": {
+        "1": 0.6089864380689509,
+        "2": 0.39101356193104914
+      }
+    },
+    "max_usotcribksf06m": {
+      "cortes": [
+        -0.8661259778181534,
+        -0.7766901746611248,
+        -0.3593230932616576,
+        0.6443453643894419
+      ],
+      "tasa": {
+        "1": 0.007847743773665072,
+        "2": 0.016970973782771535,
+        "3": 0.024961087278387306,
+        "4": 0.04586808188021228,
+        "5": 0.07647751443330295
+      },
+      "pct": {
+        "1": 0.30340128832657826,
+        "2": 0.09718183300284736,
+        "3": 0.1997399081716606,
+        "4": 0.20003563940504943,
+        "5": 0.19964133109386434
+      }
+    },
+    "ctd_sms_received": {
+      "cortes": [
+        -0.4454593584927258,
+        0.18390661156692362
+      ],
+      "tasa": {
+        "1": 0.0278708969370448,
+        "2": 0.06641018594852066,
+        "3": 0.04797999083549717
+      },
+      "pct": {
+        "1": 0.7600292698092533,
+        "2": 0.04139099839622677,
+        "3": 0.19857973179451988
+      }
+    },
+    "prop_atm_4m": {
+      "cortes": [
+        -1.3625438247788857,
+        -0.28616795207449636
+      ],
+      "tasa": {
+        "1": 0.014306731199761199,
+        "2": 0.0366822238598215,
+        "3": 0.044599272210881336
+      },
+      "pct": {
+        "1": 0.35564334813253307,
+        "2": 0.046304686581763996,
+        "3": 0.5980519652857029
+      }
+    }
+  },
+  "negocio": {
+    "n_top": 52751,
+    "tasa_top_pct": 9.3685,
+    "ganancia_real": -166550.0,
+    "ganancia_esperada": -14573.66,
+    "ratio_real_esperada": 11.4282,
+    "valor_incremental": 1588493.31,
+    "valor_incremental_por_cliente": 6.0227
+  },
+  "modelo_version": "3"
+}

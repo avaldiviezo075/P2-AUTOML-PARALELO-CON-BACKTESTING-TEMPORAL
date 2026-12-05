@@ -1,0 +1,53 @@
+[
+  {
+    "fecha": "2026-12-04T02:37:53",
+    "accion": "aprobar",
+    "version": "3",
+    "champion_saliente": "1",
+    "decision": "aprobado_contra_politica",
+    "resultado_politica": "pierde",
+    "responsable": "responsable_modelo",
+    "motivo": "DEMOSTRACION DOCUMENTADA del CD: en 3 ciclos naturales ningun challenger cumplio la politica. v3 perdio solo por Gini (+0.7 pts < margen 1.0) pero mejora calibracion (O/E 1.01 vs 0.77) y ganancia top 20%. Aprobacion humana contra la recomendacion de la politica; la politica no se modifica.",
+    "mlflow_run_id": "ddea60732bc44ecb8e340c7394788e29"
+  },
+  {
+    "fecha": "2026-12-04T02:39:36",
+    "accion": "revertir",
+    "version": "1",
+    "champion_saliente": "3",
+    "responsable": "responsable_modelo",
+    "motivo": "DEMOSTRACION DOCUMENTADA de la reversion: se devuelve @champion a v1, el champion que la politica mantuvo.",
+    "mlflow_run_id": "44fd43e20c554ec4a6b37ea58a7b61ab"
+  },
+  {
+    "fecha": "2026-12-04T08:19:02",
+    "accion": "aprobar",
+    "version": "7",
+    "champion_saliente": "1",
+    "decision": "aprobado",
+    "resultado_politica": "gana",
+    "responsable": "Gustavo Abarca Valdiviezo",
+    "motivo": "v7 supera la politica de aceptacion en p11: Gini +6.2, O/E 0.92, ganancia top 20% positiva",
+    "mlflow_run_id": "65585d76900c466786e716423b86909f"
+  },
+  {
+    "fecha": "2026-12-04T08:21:29",
+    "accion": "revertir",
+    "version": "1",
+    "champion_saliente": "7",
+    "responsable": "Gustavo Abarca Valdiviezo",
+    "motivo": "Simulacro de reversion (enunciado 4.4 y rubrica: CD/CT demostrado con aprobacion y reversion): @champion vuelve a v1 en un paso, sin reentrenar",
+    "mlflow_run_id": "54f8907b5dc94b5aa6bd49039c2fc153"
+  },
+  {
+    "fecha": "2026-12-04T08:21:52",
+    "accion": "aprobar",
+    "version": "7",
+    "champion_saliente": "1",
+    "decision": "aprobado",
+    "resultado_politica": "gana",
+    "responsable": "Gustavo Abarca Valdiviezo",
+    "motivo": "Fin del simulacro de reversion: se reaprueba v7, que sigue cumpliendo la politica de aceptacion en p11 (Gini +6.2, O/E 0.92, ganancia top 20% positiva)",
+    "mlflow_run_id": "128baad3ecd5423e8fe8e8aa2e8da7bc"
+  }
+]

@@ -1,0 +1,73 @@
+{
+  "fecha": "2026-12-04T02:13:13",
+  "origen_gatillo": "p11",
+  "mes_comparacion": "p10",
+  "airflow_dag_run_id": "manual__2026-12-04T02:03:30.647700+00:00",
+  "politica": {
+    "ventana_meses": 5,
+    "aceptacion": {
+      "gini_margen_pts": 1.0,
+      "oe_en_verde": true,
+      "negocio_no_peor": true
+    }
+  },
+  "champion": {
+    "version": "1",
+    "algoritmo": "lda",
+    "periodos_entrenamiento": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "periodo_referencia": 6,
+    "gini_pct": 65.9365,
+    "oe_global": 0.7685,
+    "ganancia_real_top": -747800.0,
+    "valor_incremental": 1622594.94,
+    "tasa_top_pct": 7.6438
+  },
+  "challenger": {
+    "version": "3",
+    "algoritmo": "svm_lineal",
+    "periodos_entrenamiento": [
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "periodo_referencia": 9,
+    "gini_pct": 66.6493,
+    "oe_global": 1.0144,
+    "ganancia_real_top": -691800.0,
+    "valor_incremental": 1678594.94,
+    "tasa_top_pct": 7.8203
+  },
+  "resultado": "pierde",
+  "criterios": {
+    "gini": {
+      "regla": "Gini challenger >= Gini champion + 1.0 pts",
+      "challenger": 66.6493,
+      "umbral": 66.9365,
+      "cumple": false
+    },
+    "calibracion": {
+      "regla": "O/E challenger en [0.9, 1.1]",
+      "challenger": 1.0144,
+      "umbral": [
+        0.9,
+        1.1
+      ],
+      "cumple": true
+    },
+    "negocio": {
+      "regla": "Ganancia real del top 20 % challenger >= champion",
+      "challenger": -691800.0,
+      "umbral": -747800.0,
+      "cumple": true
+    }
+  },
+  "motivo": "No cumple: gini. Se rechaza; el champion sigue."
+}

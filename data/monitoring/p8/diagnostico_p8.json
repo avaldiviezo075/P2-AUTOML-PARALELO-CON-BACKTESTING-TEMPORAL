@@ -1,0 +1,34 @@
+{
+  "mes": "p8",
+  "modelo": "propension_venta_financiera_v1",
+  "algoritmo": "lda",
+  "nivel_1": {
+    "datos": "rojo",
+    "score": "verde",
+    "migracion": "ambar",
+    "grupos": "verde",
+    "operativo": "verde",
+    "psi_score": 0.00554,
+    "psi_ponderado": 0.01814,
+    "con_drift": false
+  },
+  "nivel_2": {
+    "mes_medido": "p7",
+    "modelo_medido": "propension_venta_financiera_v1",
+    "performance": "ambar",
+    "negocio": "ambar",
+    "gini_pct": 62.659786,
+    "gini_caida_pts": 1.718914,
+    "oe_global": 0.934008,
+    "orden_grupos_pct": 97.777778
+  },
+  "nota_nivel_2": "",
+  "diagnostico": {
+    "con_drift": false,
+    "performance_cae": false,
+    "caso": "sin_drift__estable",
+    "diagnostico": "Todo en orden",
+    "accion": "El champion se mantiene."
+  },
+  "rezago_target_meses": 1
+}

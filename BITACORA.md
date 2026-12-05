@@ -8,7 +8,7 @@ Las entradas más nuevas van **al final**.
 
 | Campo | Valor |
 |---|---|
-| Última actualización | 2026-12-04 05:40 (hora de Lima) |
+| Última actualización | 2026-12-04 06:30 (hora de Lima) |
 | Fase actual | **Fases 0–8 cerradas**: ciclo completo demostrado con DAG (gatillo → challenger v7 gana → aprobación → inferencia/monitoreo p12 → reversión → reaprobación). `@champion` = v7. Último commit local `2c284e1` (9 commits por delante de origin). Fases 7 (tablero) y 8 (CI) en commits locales. Sin push |
 | Próximo paso | Fase 9 escrita (D20–D24, `docs/cd_ct.md`, README, `docs/storytelling.pdf`) → **mostrar y hacer el commit local de la fase 9** → extras B y A → prueba en clon limpio → **push al final de todo** |
 | Entregas | Avance (Práctica 4): sáb 2026-12-05 10:00 · Final: sáb 2026-12-12 09:00 (último commit en main) |
@@ -529,3 +529,67 @@ No se hace: modelos 2 y 3, supervivencia, runner autohospedado (el repo es públ
   - el diagnóstico cruzado usa `d.modelo` cuando falta `modelo_medido`. Los diagnósticos de p9–p11 son anteriores a ese campo, por eso aparecía "v".
 - Tablero regenerado. 32 pruebas en verde en `python:3.11-slim`.
 
+### 2026-12-04 06:00 (Lima) — Commit `2cbdb45` + guía de estudio interactiva
+
+- **Usuario:** "si". Commit local `2cbdb45` con los arreglos del clon limpio.
+- Guía de estudio **fuera del repo**: `MLOPS\FINAL\GUIA_ESTUDIO\guia_proyecto.html`. Es un HTML sin conexión, organizado según la rúbrica del §9 (13 temas). Cada tema trae:
+  - la cita del profesor;
+  - qué hicimos;
+  - "¿por qué?" desplegable;
+  - números;
+  - preguntas probables;
+  - un mini test.
+
+  Incluye un simulador con 32 preguntas y marca qué es propuesta propia.
+- No se publica ni se sube. Sin push.
+
+### 2026-12-04 06:30 (Lima) — Guía de estudio: fondo oscuro + versión Markdown con gráficos
+
+- La guía HTML tiene un botón de fondo oscuro, que se recuerda en el navegador.
+- Por pedido del usuario: `GUIA_ESTUDIO/guia_proyecto.md`, con todo el contenido de la guía HTML. Lleva 12 gráficos y diagramas PNG en `GUIA_ESTUDIO/img/`:
+  - rúbrica, esquema temporal, flujo de los DAG y niveles con rezago;
+  - Gini y O/E de v1;
+  - matriz del diagnóstico, challengers y D8;
+  - ciclo de CD, tasa de compra y CI.
+
+  Los gráficos usan las cifras verificadas y la paleta del tablero. Siguiente: convertir el Markdown a Word.
+- Todo **fuera del repo**. Sin commit ni push.
+
+
+### 2026-12-05 05:20 (Lima) — Frases 4 y 5 de estudio más precisas
+
+- **Usuario:** "si". En la guía (HTML y Markdown) y en `sesion_hoy.html`:
+  - frase 4: ahora nombra las dos reglas del gatillo (D20) y los tres criterios de aceptación más la aprobación manual (D21);
+  - frase 5: aclara que fueron seis challengers (v2–v7): cinco perdieron y v7 ganó.
+- Archivos fuera del repo. Sin commit ni push.
+
+### 2026-12-05 (Lima) — Frase 5 de estudio precisada
+
+- **Usuario:** "si". La frase 5 (guía HTML, Markdown y `sesion_hoy.html`) aclara que cambió la regla con que el AutoML **elige** el candidato (D8), no la política para ganar al champion (D21).
+- Archivos fuera del repo. Sin commit ni push.
+
+### 2026-12-05 05:50 (Lima) — Tema 13 en la guía: cómo abrir y mostrar el proyecto
+
+- **Usuario:** "listo". Stack original levantado (`docker compose up -d`). Capturas de Airflow, MLflow y las 9 pestañas del tablero, sin ejecutar DAGs ni cambiar el champion.
+- Tema 13 nuevo en `GUIA_ESTUDIO/guia_proyecto.html` y `.md`; imágenes en `GUIA_ESTUDIO/img/p_*.png` (fuera del repo).
+- En el navegador temporal de las capturas se activó "New model registry UI" de MLflow (solo preferencia de ese navegador).
+
+### 2026-12-05 10:50 (Lima) — Audio de repaso para el avance (14:00)
+
+- **Usuario:** pidió un audio tipo historia con preguntas para escuchar en el carro. Generado en local con la voz "Microsoft Sabina" (es-MX): `GUIA_ESTUDIO/audio/1_la_historia.wav`, `2_preguntas.wav`, `3_flujo_y_pantallas.wav` (17 min en total) y sus guiones `.txt`. Fuera del repo; sin commit ni push.
+- Ensayo hecho: tablero completo, preguntas, 4 DAG y MLflow. El avance es a las **14:00** (no a las 10:00).
+- **Por corregir antes del 12** (con aprobación): D20 dice que la regla 3 bloqueó en p11 y p12, pero el tablero actual muestra p11 disparado y p12 sin evaluar; la descripción de `automl_venta_financiera` dice "8 tareas" y son 9.
+
+### 2026-12-05 11:05 (Lima) — Correcciones de texto (sin commit)
+
+- **Usuario:** "HAZLA".
+- `docs/decisiones_diseno.md` D20: la evidencia de la regla 3 ya no dice "p11 y p12 bloqueados" (eso fue en una corrida anterior). Ahora remite a la bitácora y a `tests/test_monitoreo.py`, y describe el estado actual del tablero: p10 y p11 disparados (v2, v3), gatillo de p12 con v1 (v4–v7), p12 sin evaluar con v7.
+- D3: nota de actualización: novena tarea `comparar_challenger`.
+- `dags/automl_dag.py`: descripción "9 tareas" (antes "P3: 8 tareas"). Sintaxis verificada.
+- Sin commit ni push: van con el push posterior al avance.
+
+### 2026-12-05 11:20 (Lima) — Commit 14 y push a main (antes del avance)
+
+- **Usuario:** "REALIZALO ENTONCES Y LO RECOMENDADO" (opción 1: se sube `historial_champion.json` con el nombre del responsable; el nombre ya figura como autor de los commits).
+- Commit con las correcciones de D20/D3, la descripción del DAG y la evidencia agregada: `data/monitoring/` y los resúmenes de `data/output/inference/` (sin scores por cliente). No se suben `docs/storytelling_fuente/tablero_cdct.png` ni `tablero_control.png` (no se usan).
+- Push de los 14 commits a `main`. Siguiente: CI en verde y activar GitHub Pages (Settings → Pages → Source: GitHub Actions).

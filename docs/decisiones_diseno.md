@@ -61,6 +61,10 @@ Se eligió granularidad media deliberadamente:
   legible y mapea 1-a-1 con las etapas conceptuales del pipeline: validacion,
   preprocesamiento, HPO, entrenamiento, backtesting, seleccion, registro y reporte.
 
+**Actualización (Proyecto Final):** se agregó una novena tarea, `comparar_challenger`, al final de la
+cadena. En el entrenamiento normal no hace nada; en modo challenger aplica la política de aceptación
+(D21). La granularidad y la justificación anteriores se mantienen.
+
 `validar_datos` actúa como compuerta: si los datos no pasan la validación,
 el DAG se detiene antes de gastar cómputo en preprocesamiento y entrenamiento.
 
@@ -476,8 +480,12 @@ alguna de estas reglas.
 **Evidencia (datos reales, sin forzar):** al monitorear p10, que mide p9 por el rezago, el
 diagnóstico de p8 y p9 fue *concept drift* en los dos meses: el O/E salió del rango verde (1.37 y
 0.75) sin data drift en el score, aunque la caída de Gini no llegó al rojo. La regla 1 se disparó. La regla 2 no se activó con estos datos:
-la peor caída fue de 3.6 puntos, en p9. En p11 y p12 la regla 3 bloqueó nuevos gatillos mientras
-había un challenger pendiente. Todo queda en `data/monitoring/<mes>/gatillo_<mes>.json` y en los
+la peor caída fue de 3.6 puntos, en p9. La regla 3 bloqueó nuevos gatillos mientras había un
+challenger pendiente en las corridas del ciclo (registro en la bitácora) y está cubierta por pruebas
+automáticas (`tests/test_monitoreo.py`). En el estado actual del tablero, p10 y p11 figuran como
+disparados (sus gatillos produjeron v2 y v3). El gatillo de p12, evaluado con v1 como champion,
+produjo v4–v7. Después de aprobar v7, p12 se volvió a procesar con v7 y su gatillo todavía no se
+evalúa: v7 aún no tiene un mes medido propio. Todo queda en `data/monitoring/<mes>/gatillo_<mes>.json` y en los
 tags `gatillo_*` del run de monitoreo en MLflow.
 
 **Alternativas descartadas:** gatillo por tiempo fijo, que reentrena aunque el modelo esté sano;

@@ -533,7 +533,7 @@ def t9_comparar_challenger(**ctx) -> None:
 with DAG(
     dag_id="automl_venta_financiera",
     default_args=default_args,
-    description="Pipeline AutoML P3: 8 tareas — validar→preprocesar→hpo→entrenar→backtesting→campeon→mlflow→reporte",
+    description="Pipeline AutoML: 9 tareas — validar→preprocesar→hpo→entrenar→backtesting→campeon→mlflow→reporte→comparar_challenger",
     schedule=None,
     catchup=False,
     tags=["mlops", "mcd402", "automl", "parcial"],

@@ -1,0 +1,240 @@
+modelo,fecha,nivel,dimension,variable,indicador,valor,estado,accion,medido_en
+propension_venta_financiera_v1,p9,1,datos_crudo,monto,psi,0.014023,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,monto,psi,0.014023,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,monto,pct_nulos_variacion_pp,0.0,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,grp_campecs06m,psi,0.341249,rojo,Verificar la fuente de la variable (cambio de captura o de formato).,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,grp_campecs06m,psi,0.341249,rojo,Verificar la fuente de la variable (cambio de captura o de formato).,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,grp_campecs06m,pct_nulos_variacion_pp,0.0,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,tea,psi,0.006146,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,tea,psi,0.006146,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,tea,pct_nulos_variacion_pp,0.0,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,ingreso_neto,psi,0.03664,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,ingreso_neto,psi,0.03664,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,ingreso_neto,pct_nulos_variacion_pp,0.0,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,mnt_ptm,psi,0.019275,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,mnt_ptm,psi,0.019275,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,mnt_ptm,pct_nulos_variacion_pp,0.0,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,ent_1erlntcrallsfm01,psi,0.004362,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,ent_1erlntcrallsfm01,psi,0.016762,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,ent_1erlntcrallsfm01,pct_nulos_variacion_pp,0.338052,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,sldvig_tcrsrcf,psi,0.004943,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,sldvig_tcrsrcf,psi,0.007004,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,sldvig_tcrsrcf,pct_nulos_variacion_pp,3.477964,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,ant_ultprdallsf,psi,0.019505,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,ant_ultprdallsf,psi,0.019506,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,ant_ultprdallsf,pct_nulos_variacion_pp,-0.001446,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,nro_configuracion_6m,psi,0.001896,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,nro_configuracion_6m,psi,0.000554,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,nro_configuracion_6m,pct_nulos_variacion_pp,4.039614,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,nro_transfer_6m,psi,0.012733,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,nro_transfer_6m,psi,0.007271,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,nro_transfer_6m,pct_nulos_variacion_pp,4.039614,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,nro_producto_6m,psi,0.003648,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,nro_producto_6m,psi,0.007626,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,nro_producto_6m,pct_nulos_variacion_pp,4.039614,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,cre_sldtotfinprm03,psi,0.001501,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,cre_sldtotfinprm03,psi,0.001656,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,cre_sldtotfinprm03,pct_nulos_variacion_pp,0.423559,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,ctd_campecsm01,psi,0.274062,rojo,Verificar la fuente de la variable (cambio de captura o de formato).,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,ctd_campecsm01,psi,0.275835,rojo,Verificar la fuente de la variable (cambio de captura o de formato).,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,ctd_campecsm01,pct_nulos_variacion_pp,0.132599,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,max_campecs06m,psi,0.0,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,max_campecs06m,psi,0.0,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,max_campecs06m,pct_nulos_variacion_pp,0.009479,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,ctd_camptotm01,psi,0.044829,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,ctd_camptotm01,psi,0.045512,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,ctd_camptotm01,pct_nulos_variacion_pp,0.132599,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,ctd_camptot06m,psi,0.09412,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,ctd_camptot06m,psi,0.09412,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,ctd_camptot06m,pct_nulos_variacion_pp,0.0,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,ctd_camptototrcnl06m,psi,1.558933,rojo,Verificar la fuente de la variable (cambio de captura o de formato).,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,ctd_camptototrcnl06m,psi,1.558933,rojo,Verificar la fuente de la variable (cambio de captura o de formato).,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,ctd_camptototrcnl06m,pct_nulos_variacion_pp,0.0,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,ctd_sms_received,psi,0.197747,ambar,Revisar la variable y su origen; vigilar el mes siguiente.,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,ctd_sms_received,psi,0.197747,ambar,Revisar la variable y su origen; vigilar el mes siguiente.,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,ctd_sms_received,pct_nulos_variacion_pp,0.0,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,prm_cnt_fee_amt_u7d,psi,0.000305,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,prm_cnt_fee_amt_u7d,psi,0.002721,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,prm_cnt_fee_amt_u7d,pct_nulos_variacion_pp,14.360368,rojo,Posible falla de carga: validar con el dueno del dato antes de usar el score.,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,telefonos_6meses,psi,0.043719,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,telefonos_6meses,psi,0.022236,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,telefonos_6meses,pct_nulos_variacion_pp,-3.199981,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,prom_score_acepta_12meses,psi,0.02159,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,prom_score_acepta_12meses,psi,0.023359,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,prom_score_acepta_12meses,pct_nulos_variacion_pp,6.444139,ambar,Revisar la carga de la variable.,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,dif_no_gestionado_4meses,psi,0.06156,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,dif_no_gestionado_4meses,psi,0.061396,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,dif_no_gestionado_4meses,pct_nulos_variacion_pp,-0.017117,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,dif_contacto_efectivo_10meses,psi,0.058203,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,dif_contacto_efectivo_10meses,psi,0.071656,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,dif_contacto_efectivo_10meses,pct_nulos_variacion_pp,-0.017117,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,ctd_app_productos_m1,psi,0.002511,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,ctd_app_productos_m1,psi,0.002496,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,ctd_app_productos_m1,pct_nulos_variacion_pp,-0.017117,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,monto_consumos_ecommerce_tc,psi,0.012512,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,monto_consumos_ecommerce_tc,psi,0.012541,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,monto_consumos_ecommerce_tc,pct_nulos_variacion_pp,0.017269,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,avg_sald_pas_3m,psi,0.015374,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,avg_sald_pas_3m,psi,0.003462,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,avg_sald_pas_3m,pct_nulos_variacion_pp,5.021405,ambar,Revisar la carga de la variable.,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,act_avg6m_max12m,psi,0.004183,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,act_avg6m_max12m,psi,0.051477,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,act_avg6m_max12m,pct_nulos_variacion_pp,9.045239,ambar,Revisar la carga de la variable.,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,act_1m_avg3m,psi,0.003752,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,act_1m_avg3m,psi,0.044605,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,act_1m_avg3m,pct_nulos_variacion_pp,9.444695,ambar,Revisar la carga de la variable.,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,pas_avg6m_max12m,psi,0.010187,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,pas_avg6m_max12m,psi,0.005591,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,pas_avg6m_max12m,pct_nulos_variacion_pp,0.929956,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,pas_1m_avg6m,psi,0.00992,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,pas_1m_avg6m,psi,0.006874,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,pas_1m_avg6m,pct_nulos_variacion_pp,0.636107,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,pas_1m_avg3m,psi,0.029209,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,pas_1m_avg3m,psi,0.02231,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,pas_1m_avg3m,pct_nulos_variacion_pp,0.523074,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,prop_atm_4m,psi,0.002592,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,prop_atm_4m,psi,0.001482,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,prop_atm_4m,pct_nulos_variacion_pp,5.089175,ambar,Revisar la carga de la variable.,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,cnl_atm_p4m_p12m,psi,0.001988,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,cnl_atm_p4m_p12m,psi,0.002804,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,cnl_atm_p4m_p12m,pct_nulos_variacion_pp,2.259849,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,cnl_age_p4m_p12m,psi,0.001044,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,cnl_age_p4m_p12m,psi,0.003345,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,cnl_age_p4m_p12m,pct_nulos_variacion_pp,2.832821,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,max_nact_12m,psi,0.000212,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,max_nact_12m,psi,0.049102,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,max_nact_12m,pct_nulos_variacion_pp,5.021405,ambar,Revisar la carga de la variable.,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,nprod_1m,psi,0.000888,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,nprod_1m,psi,0.007296,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,nprod_1m,pct_nulos_variacion_pp,5.021405,ambar,Revisar la carga de la variable.,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,senthtml_1m,psi,0.532616,rojo,Verificar la fuente de la variable (cambio de captura o de formato).,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,senthtml_1m,psi,0.431057,rojo,Verificar la fuente de la variable (cambio de captura o de formato).,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,senthtml_1m,pct_nulos_variacion_pp,7.621184,ambar,Revisar la carga de la variable.,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,openhtml_1m,psi,0.020456,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,openhtml_1m,psi,0.024431,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,openhtml_1m,pct_nulos_variacion_pp,7.621184,ambar,Revisar la carga de la variable.,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,avg_openhtml_6m,psi,0.022155,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,avg_openhtml_6m,psi,0.036845,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,avg_openhtml_6m,pct_nulos_variacion_pp,5.719038,ambar,Revisar la carga de la variable.,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,bpitrx_1m,psi,9e-05,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,bpitrx_1m,psi,1e-06,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,bpitrx_1m,pct_nulos_variacion_pp,4.257482,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,apppag_1m,psi,0.001486,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,apppag_1m,psi,0.002182,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,apppag_1m,pct_nulos_variacion_pp,4.257482,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,cre_lin_tc_rccibk_m07,psi,0.032171,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,cre_lin_tc_rccibk_m07,psi,0.032171,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,cre_lin_tc_rccibk_m07,pct_nulos_variacion_pp,0.0,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,lin_tcrrstsf03m,psi,0.001482,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,lin_tcrrstsf03m,psi,0.001482,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,lin_tcrrstsf03m,pct_nulos_variacion_pp,0.0,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,max_usotcribksf06m,psi,0.058245,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,max_usotcribksf06m,psi,0.058245,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,max_usotcribksf06m,pct_nulos_variacion_pp,0.0,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,max_usotcrrstsf03m,psi,0.012485,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,max_usotcrrstsf03m,psi,0.012485,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,max_usotcrrstsf03m,pct_nulos_variacion_pp,0.0,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,prom_pct_saldopprcc6m,psi,0.003126,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,prom_pct_saldopprcc6m,psi,0.003126,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,prom_pct_saldopprcc6m,pct_nulos_variacion_pp,0.0,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,prm_lintcribksf03m,psi,0.014034,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,prm_lintcribksf03m,psi,0.014034,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,prm_lintcribksf03m,pct_nulos_variacion_pp,0.0,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,prom_sow_lintcribksf3m,psi,0.011665,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,prom_sow_lintcribksf3m,psi,0.011665,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,prom_sow_lintcribksf3m,pct_nulos_variacion_pp,0.0,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,prom_uso_tc_rccsf3m,psi,0.041773,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,prom_uso_tc_rccsf3m,psi,0.041773,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,prom_uso_tc_rccsf3m,pct_nulos_variacion_pp,0.0,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,dsv_svppallsf06m,psi,0.002752,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,dsv_svppallsf06m,psi,0.002752,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,dsv_svppallsf06m,pct_nulos_variacion_pp,0.0,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,prm_svprmlibdis06m,psi,0.000263,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,prm_svprmlibdis06m,psi,0.000263,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,prm_svprmlibdis06m,pct_nulos_variacion_pp,0.0,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,prm_svprmecs06m,psi,0.013976,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,prm_svprmecs06m,psi,0.013976,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,prm_svprmecs06m,pct_nulos_variacion_pp,0.0,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,flg_saltotppe12m,psi,0.002566,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,flg_saltotppe12m,psi,0.002674,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,flg_saltotppe12m,pct_nulos_variacion_pp,0.16416,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,num_incrsaldispefe06m,psi,0.006654,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,num_incrsaldispefe06m,psi,0.006723,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,num_incrsaldispefe06m,pct_nulos_variacion_pp,0.16416,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,seg_un,psi,0.015261,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,seg_un,psi,0.015534,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,seg_un,pct_nulos_variacion_pp,0.16416,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,beta_pctusotcr12m,psi,0.02889,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,beta_pctusotcr12m,psi,0.029303,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,beta_pctusotcr12m,pct_nulos_variacion_pp,0.254133,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,rat_disefepnm01,psi,0.002544,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,rat_disefepnm01,psi,0.005544,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,rat_disefepnm01,pct_nulos_variacion_pp,6.17615,ambar,Revisar la carga de la variable.,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,pct_usotcrm01,psi,0.042847,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,pct_usotcrm01,psi,0.044551,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,pct_usotcrm01,pct_nulos_variacion_pp,0.435161,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,beta_saltotppe12m,psi,0.001101,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,beta_saltotppe12m,psi,0.002253,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,beta_saltotppe12m,pct_nulos_variacion_pp,2.452581,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,ctd_entrdm01,psi,0.027198,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,ctd_entrdm01,psi,0.028093,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,ctd_entrdm01,pct_nulos_variacion_pp,0.338523,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,prm_saltotrdpj03m,psi,0.002284,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,prm_saltotrdpj03m,psi,0.002961,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_crudo,prm_saltotrdpj03m,pct_nulos_variacion_pp,1.391648,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,,psi_ponderado_importancia,0.049931,verde,,p9
+propension_venta_financiera_v1,p9,1,datos_preprocesado,,pct_variables_psi_ambar_o_rojo,8.196721,info,,p9
+propension_venta_financiera_v1,p9,1,score,,psi_score,0.042459,verde,,p9
+propension_venta_financiera_v1,p9,1,score,,kl_score,0.021273,info,,p9
+propension_venta_financiera_v1,p9,1,score,,media_score,0.044669,info,,p9
+propension_venta_financiera_v1,p9,1,migracion,,max_variacion_volumen_bucket_pp,3.694637,ambar,Revisar la composicion de la poblacion por bucket.,p9
+propension_venta_financiera_v1,p9,1,migracion,bucket_1,volumen_bucket_pct,8.392701,info,,p9
+propension_venta_financiera_v1,p9,1,migracion,bucket_2,volumen_bucket_pct,7.133189,info,,p9
+propension_venta_financiera_v1,p9,1,migracion,bucket_3,volumen_bucket_pct,8.739995,info,,p9
+propension_venta_financiera_v1,p9,1,migracion,bucket_4,volumen_bucket_pct,7.714035,info,,p9
+propension_venta_financiera_v1,p9,1,migracion,bucket_5,volumen_bucket_pct,9.416007,info,,p9
+propension_venta_financiera_v1,p9,1,migracion,bucket_6,volumen_bucket_pct,10.678172,info,,p9
+propension_venta_financiera_v1,p9,1,migracion,bucket_7,volumen_bucket_pct,10.660353,info,,p9
+propension_venta_financiera_v1,p9,1,migracion,bucket_8,volumen_bucket_pct,12.964023,info,,p9
+propension_venta_financiera_v1,p9,1,migracion,bucket_9,volumen_bucket_pct,12.724405,info,,p9
+propension_venta_financiera_v1,p9,1,migracion,bucket_10,volumen_bucket_pct,11.57712,info,,p9
+propension_venta_financiera_v1,p9,1,migracion,,pct_se_mantiene_bucket,46.761852,info,,p9
+propension_venta_financiera_v1,p9,1,migracion,,n_clientes_comunes,160013.0,info,,p9
+propension_venta_financiera_v1,p9,1,migracion,,variacion_diagonal_pp,-1.622324,verde,,p9
+propension_venta_financiera_v1,p9,1,migracion,bucket_1,pct_sube_bucket,17.65784,info,,p9
+propension_venta_financiera_v1,p9,1,migracion,bucket_1,pct_baja_bucket,0.0,info,,p9
+propension_venta_financiera_v1,p9,1,migracion,bucket_2,pct_sube_bucket,28.076593,info,,p9
+propension_venta_financiera_v1,p9,1,migracion,bucket_2,pct_baja_bucket,16.896256,info,,p9
+propension_venta_financiera_v1,p9,1,migracion,bucket_3,pct_sube_bucket,30.87854,info,,p9
+propension_venta_financiera_v1,p9,1,migracion,bucket_3,pct_baja_bucket,21.918628,info,,p9
+propension_venta_financiera_v1,p9,1,migracion,bucket_4,pct_sube_bucket,34.528764,info,,p9
+propension_venta_financiera_v1,p9,1,migracion,bucket_4,pct_baja_bucket,29.467564,info,,p9
+propension_venta_financiera_v1,p9,1,migracion,bucket_5,pct_sube_bucket,34.352343,info,,p9
+propension_venta_financiera_v1,p9,1,migracion,bucket_5,pct_baja_bucket,29.9697,info,,p9
+propension_venta_financiera_v1,p9,1,migracion,bucket_6,pct_sube_bucket,34.314059,info,,p9
+propension_venta_financiera_v1,p9,1,migracion,bucket_6,pct_baja_bucket,30.674603,info,,p9
+propension_venta_financiera_v1,p9,1,migracion,bucket_7,pct_sube_bucket,36.32695,info,,p9
+propension_venta_financiera_v1,p9,1,migracion,bucket_7,pct_baja_bucket,33.333333,info,,p9
+propension_venta_financiera_v1,p9,1,migracion,bucket_8,pct_sube_bucket,31.046361,info,,p9
+propension_venta_financiera_v1,p9,1,migracion,bucket_8,pct_baja_bucket,32.933831,info,,p9
+propension_venta_financiera_v1,p9,1,migracion,bucket_9,pct_sube_bucket,21.604938,info,,p9
+propension_venta_financiera_v1,p9,1,migracion,bucket_9,pct_baja_bucket,33.1249,info,,p9
+propension_venta_financiera_v1,p9,1,migracion,bucket_10,pct_sube_bucket,0.0,info,,p9
+propension_venta_financiera_v1,p9,1,migracion,bucket_10,pct_baja_bucket,35.276273,info,,p9
+propension_venta_financiera_v1,p9,1,grupos,,psi_grupos_ejecucion,0.07763,verde,,p9
+propension_venta_financiera_v1,p9,1,grupos,grupo_1,pct_clientes_grupo,8.362369,info,,p9
+propension_venta_financiera_v1,p9,1,grupos,grupo_2,pct_clientes_grupo,12.339954,info,,p9
+propension_venta_financiera_v1,p9,1,grupos,grupo_3,pct_clientes_grupo,10.269078,info,,p9
+propension_venta_financiera_v1,p9,1,grupos,grupo_4,pct_clientes_grupo,14.668269,info,,p9
+propension_venta_financiera_v1,p9,1,grupos,grupo_5,pct_clientes_grupo,13.871691,info,,p9
+propension_venta_financiera_v1,p9,1,grupos,grupo_6,pct_clientes_grupo,11.596077,info,,p9
+propension_venta_financiera_v1,p9,1,grupos,grupo_7,pct_clientes_grupo,11.699962,info,,p9
+propension_venta_financiera_v1,p9,1,grupos,grupo_8,pct_clientes_grupo,10.707366,info,,p9
+propension_venta_financiera_v1,p9,1,grupos,grupo_9,pct_clientes_grupo,3.848677,info,,p9
+propension_venta_financiera_v1,p9,1,grupos,grupo_10,pct_clientes_grupo,2.636558,info,,p9
+propension_venta_financiera_v1,p9,1,operativo,,n_filas,263753.0,info,,p9
+propension_venta_financiera_v1,p9,1,operativo,,variacion_volumen_pct,9.565647,verde,,p9
+propension_venta_financiera_v1,p9,1,operativo,,fecha_datos_coincide,1.0,verde,,p9
+propension_venta_financiera_v1,p9,1,operativo,,duracion_inferencia_s,16.053,verde,,p9
+propension_venta_financiera_v1,p9,1,operativo,,cpu_pct_max,25.4,verde,,p9
+propension_venta_financiera_v1,p9,1,operativo,,ram_pct_max,41.0,verde,,p9
