@@ -78,3 +78,7 @@ docs/\[PARCIAL\]*.docx
 # Lo ya versionado sigue en el repo; solo se deja de agregar mas peso.
 mlflow/artifacts/
 *.pkl
+
+# Notas de trabajo locales (no se suben)
+CLAUDE.md
+BITACORA.md

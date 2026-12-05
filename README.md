@@ -140,7 +140,6 @@ tests/                     pruebas del CI y validación de los DAG
 reports/                   tablero generado por el pipeline (index.html) y su plantilla
 docs/                      decisiones de diseño, CD/CT, storytelling e historial (README de la P2/P3)
 data/                      datos y salidas locales (no se versionan los datos ni los scores por cliente)
-BITACORA.md                registro del avance del proyecto
 ```
 
 ## Datos y seguridad
