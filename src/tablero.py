@@ -60,7 +60,8 @@ NIVEL_1 = {
     "control": ["psi_score", "kl_score", "psi_ponderado_importancia", "pct_variables_psi_ambar_o_rojo",
                 "psi_grupos_ejecucion", "variacion_diagonal_pp", "pct_se_mantiene_bucket",
                 "max_variacion_volumen_bucket_pp", "media_score"],
-    "operativo": ["n_filas", "variacion_volumen_pct", "fecha_datos_coincide", "duracion_inferencia_s",
+    "operativo": ["n_filas", "n_filas_mes_anterior", "variacion_volumen_pct", "fecha_datos_coincide",
+                  "duracion_inferencia_s", "duracion_mediana_previa_s", "duracion_vs_mediana",
                   "cpu_pct_max", "ram_pct_max"],
 }
 NIVEL_2 = {
@@ -121,6 +122,25 @@ def _modelo_vigente_por_mes(cfg: Dict[str, Any], meses: List[str], hist: pd.Data
         if modelo:
             salida[mes] = modelo
     return salida
+
+
+def _referencia_monitoreo(cfg: Dict[str, Any], modelo: str, cache: Dict[str, Any]) -> Dict[str, Any]:
+    """referencia_monitoreo.json de la version (importancia por permutacion y negocio de referencia).
+
+    Tablero S13 del profesor: "importancia de variables" y "aporte al PSI ponderado". Si la
+    referencia no existe (por ejemplo, en las pruebas), devuelve un diccionario vacio.
+    """
+    v = _version(modelo)
+    if v not in cache:
+        cache[v] = {}
+        try:
+            from src.inference import directorio_referencia
+            ruta = os.path.join(directorio_referencia(cfg, v), "referencia_monitoreo.json")
+            if os.path.exists(ruta):
+                cache[v] = _leer_json(ruta)
+        except (KeyError, ValueError, OSError):
+            pass
+    return cache[v]
 
 
 def _filas_mes(hist: pd.DataFrame, mes: str, modelo: str) -> pd.DataFrame:
@@ -302,10 +322,21 @@ def construir_datos(cfg: Dict[str, Any]) -> Dict[str, Any]:
     vigente = _modelo_vigente_por_mes(cfg, meses, h1)
 
     series_1, drift_vars, volumen, grupos = {}, {}, {}, {}
+    refs: Dict[str, Any] = {}
     for mes in meses:
         f = _filas_mes(h1, mes, vigente[mes])
         series_1[mes] = _indicadores(f, NIVEL_1["control"] + NIVEL_1["operativo"])
         vars_ = sorted(_por_variable(f, "psi", "datos_preprocesado"), key=lambda r: -(r["valor"] or 0))
+        # Importancia por permutacion del modelo que puntuo el mes y aporte al PSI ponderado
+        # (PSI ponderado = suma de importancia x PSI; las importancias suman 1)
+        refm = _referencia_monitoreo(cfg, vigente[mes], refs)
+        imp = refm.get("importancia", {})
+        shap = refm.get("importancia_shap") or {}
+        for r in vars_:
+            w = imp.get(r["variable"])
+            r["importancia"] = _limpio(w)
+            r["shap"] = _limpio(shap.get(r["variable"]))
+            r["aporte"] = _limpio(w * r["valor"]) if w is not None and r["valor"] is not None else None
         drift_vars[mes] = vars_
         volumen[mes] = _por_variable(f, "volumen_bucket_pct")
         grupos[mes] = _por_variable(f, "pct_clientes_grupo")
@@ -325,7 +356,8 @@ def construir_datos(cfg: Dict[str, Any]) -> Dict[str, Any]:
                             "indicadores": _indicadores(f, NIVEL_2["performance"] + NIVEL_2["negocio"]),
                             "oe_decil": _por_variable(f, "oe_decil"),
                             "tasa_grupo": _por_variable(f, "tasa_venta_grupo_pct"),
-                            "var_target": _por_variable(f, "var_target_max_dif_relativa_pct")}
+                            "var_target": _por_variable(f, "var_target_max_dif_relativa_pct"),
+                            "ref_negocio": _referencia_monitoreo(cfg, vig2[mes], refs).get("negocio", {})}
 
     base = directorio_monitoreo(cfg)
     diagnosticos = {m: _leer_json(p) for m in meses

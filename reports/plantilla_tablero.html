@@ -4,465 +4,551 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tablero de la cartera · Propensión a venta financiera</title>
-<!-- Plantilla del tablero (fase 7). src/tablero.py reemplaza __DATOS__ con los agregados del
-     monitoreo y escribe reports/index.html. Chart.js 4.4.1 (MIT) va en reports/assets. -->
+<!-- Plantilla del tablero. src/tablero.py reemplaza __DATOS__ con los agregados del monitoreo y
+     escribe reports/index.html. Estructura y estilo del tablero S13 del curso (MCD-402):
+     pestañas por nivel, bandas I / II / III, KPIs y semáforos; tema claro único.
+     Las explicaciones largas están en README.md y docs/decisiones_diseno.md. Chart.js 4.4.1 (MIT). -->
 <script src="assets/chart.umd.js"></script>
 <style>
-.viz-root{color-scheme:light;
-  --plano:#f9f9f9;--superficie:#ffffff;--texto:#191919;--texto2:#666666;--grilla:#e7e7e7;--eje:#c2c2c2;
-  --borde:rgba(11,11,11,.10);--acento:#257de0;
-  --s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--s6:#008a17;
-  --bueno:#0aac23;--alerta:#fbb315;--critico:#dc3c3d;--info:#9c9c9c}
-@media (prefers-color-scheme:dark){.viz-root{color-scheme:dark;
-  --plano:#0b0b0b;--superficie:#191919;--texto:#efefef;--texto2:#9c9c9c;--grilla:#303030;--eje:#474747;
-  --borde:rgba(255,255,255,.10);--acento:#338ced;
-  --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23}}
+:root{color-scheme:light;
+  --bg:#f3f5ef;--surface:#fff;--surface-2:#f6f8fa;--line:#e1e6ea;--line-2:#cfd7de;
+  --fg:#1a2530;--fg-2:#465563;--fg-3:#738291;
+  --banner:#3d5a1f;--brand:#8ea458;--main:#2f7a94;--dark:#1f4f60;--ref:#b6c0c9;
+  --b1:#2a78d6;--b2:#eb6834;--b3:#1baf7a;--b4:#eda100;--b5:#e87ba4;--b6:#7b5ea7;
+  --ok:#1a9a4b;--warn:#eaa214;--bad:#d64532;--na:#98a4b0;
+  --ok-t:#e2f3e8;--warn-t:#fcefd2;--bad-t:#fae0db;--na-t:#edf0f3;
+  --mono:ui-monospace,"Cascadia Mono",Consolas,monospace}
 *{box-sizing:border-box}
-body{margin:0;background:var(--plano);color:var(--texto);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-header{max-width:1240px;margin:auto;padding:22px 18px 8px}
-h1{margin:0;font-size:24px}h2{font-size:19px;margin:6px 0 4px}h3{font-size:14px;margin:0 0 6px;color:var(--texto2);font-weight:600}
-.sub{color:var(--texto2);margin:2px 0 0}
-main{max-width:1240px;margin:auto;padding:0 18px 40px}
-.barra{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 16px;position:sticky;top:0;background:var(--plano);padding:8px 0;z-index:5;border-bottom:1px solid var(--borde)}
-.barra button,select{font:inherit;padding:6px 11px;border-radius:7px;border:1px solid var(--borde);background:var(--superficie);color:var(--texto);cursor:pointer}
-.barra button.activo{background:var(--acento);color:#fff;border-color:var(--acento)}
-.filtro{margin-left:auto;display:flex;gap:6px;align-items:center;color:var(--texto2)}
-.panel{display:none}.panel.visible{display:block}
-.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
-.g2{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(440px,1fr))}
-.card{background:var(--superficie);border:1px solid var(--borde);border-radius:10px;padding:14px 16px;overflow-x:auto}
-.objetivo{border-left:4px solid var(--acento);padding:8px 12px;margin:4px 0 14px;background:var(--superficie);border-radius:0 8px 8px 0}
-.kpi{font-size:28px;font-weight:700;line-height:1.2}.nota{color:var(--texto2);font-size:13px}
-.chip{display:inline-flex;align-items:center;gap:5px;padding:1px 9px;border-radius:999px;font-size:12.5px;font-weight:600;color:#fff;white-space:nowrap}
-.chip.verde{background:var(--bueno)}.chip.ambar{background:var(--alerta);color:#0b0b0b}.chip.rojo{background:var(--critico)}.chip.info{background:var(--info)}
-table{width:100%;border-collapse:collapse;font-size:13.5px}
-th,td{padding:7px 8px;border-bottom:1px solid var(--grilla);text-align:left;vertical-align:top}
-th{color:var(--texto2);font-weight:600}td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.lienzo{position:relative;height:260px}.lienzo.alto{height:340px}
-.historia{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
-.historia .card h2{display:flex;gap:8px;align-items:center}
-.paso{display:inline-flex;width:26px;height:26px;border-radius:50%;background:var(--acento);color:#fff;align-items:center;justify-content:center;font-size:14px}
-ul.limpia{margin:6px 0 0;padding-left:18px}ul.limpia li{margin:4px 0}
-.btn{display:inline-block;padding:8px 14px;border-radius:7px;background:var(--acento);color:#fff;text-decoration:none;font-weight:600;border:0;cursor:pointer;font:inherit}
-.btn.sec{background:transparent;color:var(--acento);border:1px solid var(--acento)}
-pre{background:var(--plano);border:1px solid var(--borde);border-radius:6px;padding:8px;white-space:pre-wrap;font-size:12.5px;margin:6px 0}
-.tachado{opacity:.6}.etq{font-size:12px;color:var(--texto2);border:1px solid var(--borde);border-radius:5px;padding:0 6px;margin-left:4px}
-details summary{cursor:pointer;color:var(--texto2);font-size:13px;margin-top:8px}
-.sem{display:flex;justify-content:space-between;align-items:center;gap:8px}
+body{background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0}
+h1,h2,h3{margin:0}p{margin:0}
+.inner{max-width:1360px;margin:0 auto;padding:0 16px}
+.appbar{background:var(--surface);border-bottom:3px solid var(--brand)}
+.appbar .inner{display:flex;flex-direction:column;gap:10px;padding-top:14px}
+.uni{font-size:12px;font-weight:600;color:var(--banner);letter-spacing:.06em;text-transform:uppercase}
+.brand{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.brand h1{font-size:20px;font-weight:600}
+.sim{font-size:12px;color:var(--fg-3)}
+.sim b{font-family:var(--mono);background:#eef3e3;color:var(--banner);padding:1px 6px;border-radius:4px;font-weight:500}
+.tabs{display:flex;gap:2px;overflow-x:auto}
+.tabs button{font-size:13.5px;font-family:inherit;padding:9px 14px;color:var(--fg-2);background:none;border:1px solid transparent;border-bottom:0;border-radius:6px 6px 0 0;cursor:pointer;white-space:nowrap}
+.tabs button:hover{background:var(--surface-2)}
+.tabs button.activo{color:var(--fg);font-weight:600;background:var(--bg);border-color:var(--line)}
+.tabs .n{font-family:var(--mono);color:var(--fg-3);margin-right:6px}
+.controls{background:var(--surface);border-bottom:1px solid var(--line)}
+.controls .inner{display:flex;gap:18px;align-items:flex-end;padding-top:10px;padding-bottom:12px}
+.ctl{display:flex;flex-direction:column;gap:3px}
+.ctl label{font-size:11.5px;color:var(--fg-3);font-weight:600}
+.ctl select{font-size:13px;font-family:inherit;border:1px solid var(--line-2);border-radius:6px;padding:5px 8px;min-width:170px;background:var(--surface)}
+.ctl .info{font-size:12.5px;color:var(--fg-2);padding:5px 0}
+main{padding:18px 0 48px}
+.panel{display:none;flex-direction:column;gap:16px}.panel.visible{display:flex}
+.band{background:var(--banner);color:#fff;border-radius:6px;padding:10px 16px;display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.band h2{font-size:18px;font-weight:600}.band span{font-size:12.5px;opacity:.85}
+.grid{display:grid;gap:16px}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g21{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}.g12{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+@media(max-width:900px){.g2,.g3,.g21,.g12{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0;overflow-x:auto}
+.card h3{font-size:14px;font-weight:600;text-align:center}
+.card .sub{font-size:12px;color:var(--fg-3);text-align:center;margin-top:-6px}
+.card.left h3,.card.left .sub{text-align:left}
+.chart{position:relative;height:240px;width:100%}.chart.tall{height:310px}
+.note{font-size:12px;color:var(--fg-3)}
+.story{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--st,var(--banner));border-radius:8px;padding:14px 18px;display:flex;flex-direction:column;gap:6px}
+.story .e{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-3);font-weight:600}
+.story .h{font-size:17px;font-weight:600;line-height:1.35;max-width:95ch}
+.story .b{color:var(--fg-2);max-width:110ch}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.kpi .k{font-size:12px;color:var(--fg-3);font-weight:500}
+.kpi .v{font:500 24px var(--mono);letter-spacing:-.01em}
+.kpi .r{font-size:12px;color:var(--fg-3)}
+.kpi.hero .v{color:var(--banner)}.kpi.bad .v{color:var(--bad)}.kpi.warn .v{color:#b87900}.kpi.good .v{color:var(--ok)}
+.c{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:4px;font-family:var(--mono);font-size:12.5px;white-space:nowrap}
+.c::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.c.verde{background:var(--ok-t);color:#13753a}.c.ambar{background:var(--warn-t);color:#9a6700}.c.rojo{background:var(--bad-t);color:#b3321f}.c.info{background:var(--na-t);color:#5f6c78}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{color:var(--fg-2);font-weight:600;font-size:12.5px}
+td.n,th.n{text-align:right;font-family:var(--mono);white-space:nowrap}
+tr.sel td{background:#f1f5e9}
+.niv{display:flex;flex-direction:column;gap:8px;cursor:pointer}
+.niv .top{display:flex;justify-content:space-between;align-items:center}
+.niv h4{margin:0;font-size:14px}
+.tachado{opacity:.55}
+.etq{font-size:11.5px;color:var(--fg-3);border:1px solid var(--line-2);border-radius:4px;padding:0 5px;margin-left:4px}
+.btn{display:inline-block;padding:8px 14px;border-radius:6px;background:var(--banner);color:#fff;text-decoration:none;font-weight:600;border:0;cursor:pointer;font:inherit;width:max-content}
+.btn.sec{background:transparent;color:var(--banner);border:1px solid var(--banner)}
+pre{background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:6px 8px;white-space:pre-wrap;font-size:12px;margin:0}
+details summary{cursor:pointer;color:var(--fg-2);font-size:12.5px}
+footer{color:var(--fg-3);font-size:12px;padding:0 0 30px}
 </style>
 </head>
-<body class="viz-root">
-<header>
-  <h1>Tablero de la cartera · Propensión a venta financiera</h1>
-  <p class="sub" id="encabezado"></p>
-</header>
-<main>
-  <nav class="barra" aria-label="Secciones del tablero">
-    <button data-panel="inicio" class="activo">Inicio</button>
-    <button data-panel="resumen">Resumen</button>
-    <button data-panel="control">1. Control de ejecución</button>
-    <button data-panel="performance">2. Performance</button>
-    <button data-panel="negocio">3. Negocio</button>
-    <button data-panel="operativo">4. Operativo</button>
-    <button data-panel="cdct">5. Champion / Challenger</button>
+<body>
+<div class="appbar"><div class="inner">
+  <div class="brand">
+    <div><div class="uni">MCD-402 · Machine Learning Operations · Proyecto final</div><h1>Monitoreo del modelo de propensión a venta financiera</h1></div>
+    <div class="sim" id="encabezado"></div>
+  </div>
+  <nav class="tabs" aria-label="Secciones">
+    <button data-panel="resumen" class="activo">Resumen</button>
+    <button data-panel="control"><span class="n">1</span>Control de ejecución</button>
+    <button data-panel="performance"><span class="n">2</span>Performance</button>
+    <button data-panel="negocio"><span class="n">3</span>Negocio</button>
+    <button data-panel="operativo"><span class="n">4</span>Operativo</button>
+    <button data-panel="cdct"><span class="n">5</span>Champion / Challenger</button>
     <button data-panel="analitica">Analítica</button>
-    <button data-panel="datos">Datos</button>
-    <span class="filtro"><label for="mes">Partición</label><select id="mes"></select></span>
+    <button data-panel="datos">Datos históricos</button>
   </nav>
+</div></div>
+<div class="controls"><div class="inner">
+  <div class="ctl"><label for="mes">Partición</label><select id="mes"></select></div>
+  <div class="ctl"><label>Medición con target</label><div class="info" id="ctl_medido"></div></div>
+  <div class="ctl"><label>Champion en producción</label><div class="info" id="ctl_champ"></div></div>
+</div></div>
 
-  <!-- INICIO: storytelling (clase 13: inicio = indicadores, nudo = problemas, desenlace = acciones) -->
-  <section id="inicio" class="panel visible">
-    <div class="objetivo"><b>Objetivo del tablero:</b> decidir cada mes si el modelo de propensión que elige a quién ofrecer
-      el préstamo sigue siendo confiable o si hay que actuar (vigilar, revisar datos, recalibrar o reemplazarlo por un challenger).
-      <br><b>Pregunta que responde:</b> <i>¿podemos seguir usando el score de este mes para la campaña, y qué hacemos si no?</i></div>
-    <div class="historia">
-      <div class="card"><h2><span class="paso">1</span>Inicio · los indicadores</h2><div id="h_inicio"></div></div>
-      <div class="card"><h2><span class="paso">2</span>Nudo · los problemas</h2><div id="h_nudo"></div></div>
-      <div class="card"><h2><span class="paso">3</span>Desenlace · las acciones</h2><div id="h_desenlace"></div></div>
-    </div>
-    <div class="card" style="margin-top:12px"><h3>Cómo leer el tablero: cada nivel responde una pregunta</h3>
-      <table><thead><tr><th>Nivel</th><th>Pregunta</th><th>Cuándo se mide</th></tr></thead><tbody>
-        <tr><td>1. Control de ejecución</td><td>¿Cambiaron los datos o el score antes de que llegue el target? (alerta temprana)</td><td>Al puntuar el mes</td></tr>
-        <tr><td>2. Performance</td><td>¿El modelo sigue ordenando y está calibrado con el resultado real? (confirma concept drift)</td><td id="t_rezago"></td></tr>
-        <tr><td>3. Negocio</td><td>¿Cuánto valor genera el modelo frente a contactar al azar?</td><td>Con el target</td></tr>
-        <tr><td>4. Operativo</td><td>¿El proceso corrió a tiempo, completo y con recursos suficientes?</td><td>Al puntuar el mes</td></tr>
-        <tr><td>5. Champion / Challenger</td><td>¿Hay que reemplazar el modelo? ¿Quién lo aprueba y cómo se revierte?</td><td>Cuando se dispara el gatillo</td></tr>
-      </tbody></table>
-      <p class="nota">Estados: <span class="chip verde">● Verde</span> sin acción · <span class="chip ambar">▲ Ámbar</span> vigilar o revisar ·
-        <span class="chip rojo">■ Rojo</span> actuar · <span class="chip info">○ Info</span> sin umbral. Cada alerta trae su acción (runbook de config.yaml).</p>
-    </div>
-  </section>
+<main><div class="inner">
 
-  <!-- RESUMEN -->
-  <section id="resumen" class="panel">
-    <div class="objetivo"><b>Objetivo:</b> saber en segundos si el modelo requiere atención y en qué nivel.</div>
-    <div class="grid" id="r_semaforo"></div>
-    <div class="g2" style="margin-top:12px">
-      <div class="card"><h3>Modelo en producción (MLflow Model Registry)</h3><div id="r_registry"></div></div>
-      <div class="card"><h3>Diagnóstico cruzado por mes medido (drift × performance)</h3><div id="r_diag"></div></div>
-    </div>
-    <div class="card" style="margin-top:12px"><h3>Alertas del último mes con su acción</h3><div id="r_alertas"></div></div>
-  </section>
+<!-- RESUMEN -->
+<section id="resumen" class="panel visible">
+  <div class="story" id="r_story"></div>
+  <div class="kpis" id="r_kpis"></div>
+  <div class="card left" id="r_cambio"></div>
+  <div class="band"><h2>Estado por nivel de monitoreo</h2><span>Clic para abrir la pestaña</span></div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr))" id="r_niveles"></div>
+  <div class="band"><h2>Semáforo por partición</h2><span>Una fila por mes · performance y negocio con el mes medido (target con rezago)</span></div>
+  <div class="card"><div id="r_tabla"></div></div>
+</section>
 
-  <!-- 1. CONTROL DE EJECUCION -->
-  <section id="control" class="panel">
-    <div class="objetivo"><b>Objetivo:</b> alerta temprana. Detectar cambios en los datos y en el score antes de que llegue el target.
-      Umbrales PSI: <span id="c_umb"></span>.</div>
-    <div class="card"><h3>Indicadores del mes seleccionado</h3><div id="c_tabla"></div></div>
-    <div class="g2" style="margin-top:12px">
-      <div class="card"><h3>Evolución del PSI del score y del PSI ponderado por importancia</h3><div class="lienzo"><canvas id="ch_psi"></canvas></div>
-        <p class="nota" id="c_nota_modelo"></p></div>
-      <div class="card"><h3>Clientes que se mantienen en su bucket de score (%)</h3><div class="lienzo"><canvas id="ch_mantiene"></canvas></div>
-        <p class="nota">Sin dato cuando el mes anterior lo puntuó otra versión (la matriz de migración se reinicia).</p></div>
-      <div class="card"><h3>Variables con más drift en el mes (PSI, top 15)</h3><div class="lienzo alto"><canvas id="ch_vars"></canvas></div>
-        <details><summary>Ver tabla</summary><div id="c_vars_tabla"></div></details></div>
-      <div class="card"><h3>Evolución del PSI de las 6 variables con más drift en el último mes</h3><div class="lienzo alto"><canvas id="ch_evol"></canvas></div>
-        <p class="nota">Cada mes se compara con la referencia de su propio modelo (v1: p6; un challenger: su mes de referencia).</p></div>
-      <div class="card"><h3>Volumen por bucket de score en el mes (%)</h3><div class="lienzo"><canvas id="ch_bucket"></canvas></div>
-        <p class="nota">Buckets con los cortes de la referencia; lo esperado es ~10 % por bucket.</p></div>
-      <div class="card"><h3>Clientes por grupo de ejecución en el mes (%)</h3><div class="lienzo"><canvas id="ch_grupos"></canvas></div></div>
-    </div>
-  </section>
+<!-- 1. CONTROL -->
+<section id="control" class="panel">
+  <div class="band"><h2>I. Indicadores de alerta principales</h2><span>Data drift y score drift frente a la referencia del modelo · ámbar <span class="u_psi0"></span>, rojo <span class="u_psi1"></span></span></div>
+  <div class="grid g12">
+    <div class="kpis" id="c_kpis" style="align-content:start"></div>
+    <div class="card"><h3>Evolutivo del PSI</h3><div class="sub">Salida (score) y entrada (variables ponderadas por importancia)</div><div class="chart"><canvas id="ch_psi"></canvas></div></div>
+  </div>
+  <div class="band"><h2>II. Indicadores de alerta secundarios</h2><span>Migraciones entre buckets de score frente al mes anterior · ámbar ±<span class="u_mig0"></span> pp, rojo ±<span class="u_mig1"></span> pp</span></div>
+  <div class="grid g12">
+    <div class="kpis" id="c_kpis2" style="align-content:start"></div>
+    <div class="card"><h3>Mantienen bucket (%)</h3><div class="sub">Clientes que siguen en el mismo bucket que el mes anterior</div><div class="chart"><canvas id="ch_mantiene"></canvas></div></div>
+  </div>
+  <div class="band"><h2>III. Indicadores de tendencia</h2><span id="c_band3"></span></div>
+  <div class="grid g2">
+    <div class="card"><h3>Evolutivo de media de puntuación</h3><div class="sub">Un salto suele venir de un cambio de población o de fuente</div><div class="chart"><canvas id="ch_media"></canvas></div></div>
+    <div class="card"><h3>Volumen por bucket (%)</h3><div class="sub">Cortes de la referencia · lo esperado es ~10 % por bucket</div><div class="chart"><canvas id="ch_bucket"></canvas></div></div>
+  </div>
+  <div class="grid g12">
+    <div class="card"><h3>Importancia de variables</h3><div class="sub">Permutación (caída del AUC) en el mes de referencia; si el modelo es XGBoost, LightGBM o CatBoost también SHAP</div><div class="chart tall"><canvas id="ch_imp"></canvas></div></div>
+    <div class="card"><h3>Data drift por variable</h3><div class="sub">Ordenado por importancia · PSI ponderado = Σ importancia × PSI</div><div id="c_vars"></div></div>
+  </div>
+</section>
 
-  <!-- 2. PERFORMANCE -->
-  <section id="performance" class="panel">
-    <div class="objetivo"><b>Objetivo:</b> confirmar si el modelo sigue ordenando bien cuando llega el resultado real.
-      Gini: satisfactorio ≥ <span class="u_gb1"></span> %, aceptable <span class="u_gb0"></span>–<span class="u_gb1"></span> %, bajo &lt; <span class="u_gb0"></span> %.
-      Caída vs. backtest: ámbar desde <span class="u_gc0"></span> pts, rojo desde <span class="u_gc1"></span>. O/E verde en <span class="u_oe"></span>.</div>
-    <div class="card"><h3>Indicadores del mes medido <span id="p_mes"></span></h3><div id="p_tabla"></div></div>
-    <div class="g2" style="margin-top:12px">
-      <div class="card"><h3>Gini mensual frente al Gini de referencia (backtest)</h3><div class="lienzo"><canvas id="ch_gini"></canvas></div></div>
-      <div class="card"><h3>Calibración O/E global por mes</h3><div class="lienzo"><canvas id="ch_oe"></canvas></div><p class="nota">Banda verde O/E entre los umbrales de config.yaml.</p></div>
-      <div class="card"><h3>O/E por decil de probabilidad (mes medido)</h3><div class="lienzo"><canvas id="ch_oedecil"></canvas></div></div>
-      <div class="card"><h3>Tasa de venta por grupo de ejecución (escalera, mes medido)</h3><div class="lienzo"><canvas id="ch_escalera"></canvas></div>
-        <p class="nota">Lo sano es una escalera: el grupo 1 vende más que el 2, y así sucesivamente.</p></div>
-    </div>
-    <div class="card" style="margin-top:12px"><h3>Relación variable-target en las 5 variables más importantes (concept drift directo)</h3><div id="p_vt"></div></div>
-  </section>
+<!-- 2. PERFORMANCE -->
+<section id="performance" class="panel">
+  <div class="band"><h2>I. Estado de salud del modelo</h2><span id="p_band1"></span></div>
+  <div class="kpis" id="p_kpis"></div>
+  <div class="band"><h2>II. Detalle del modelo</h2><span>Gini y calibración por mes medido</span></div>
+  <div class="grid g21">
+    <div class="card"><h3>Evolución del Gini</h3><div class="sub">Gini mensual frente al del backtest · umbrales <span class="u_gb1"></span> % y <span class="u_gb0"></span> %</div><div class="chart"><canvas id="ch_gini"></canvas></div></div>
+    <div class="card left"><h3>Lectura</h3><div id="p_lectura"></div></div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><h3>Calibración O/E global</h3><div class="sub">Verde entre <span class="u_oe"></span></div><div class="chart"><canvas id="ch_oe"></canvas></div></div>
+    <div class="card"><h3>O/E por decil</h3><div class="sub" id="p_sub_decil"></div><div class="chart"><canvas id="ch_oedecil"></canvas></div></div>
+  </div>
+  <div class="band"><h2>III. Performance por grupo de ejecución</h2><span>Lo esperable: grupo 1 &gt; grupo 2 &gt; … en cada partición</span></div>
+  <div class="grid g2">
+    <div class="card"><h3>Tasa de venta por grupo de ejecución</h3><div class="sub">Ventas / clientes de cada grupo, mes a mes</div><div class="chart tall"><canvas id="ch_grupos_mes"></canvas></div></div>
+    <div class="card"><h3>Relación variable-target</h3><div class="sub">5 variables más importantes · rojo si un tramo cambia más de 30 %</div><div id="p_vt"></div></div>
+  </div>
+</section>
 
-  <!-- 3. NEGOCIO -->
-  <section id="negocio" class="panel">
-    <div class="objetivo"><b>Objetivo:</b> traducir el modelo a valor y justificar su existencia.
-      Valor en unidades de config.yaml (metrica_negocio: valor por venta <span id="n_v"></span>, costo por contacto <span id="n_c"></span>).</div>
-    <div class="card"><h3>Indicadores del mes medido <span id="n_mes"></span></h3><div id="n_tabla"></div></div>
-    <div class="g2" style="margin-top:12px">
-      <div class="card"><h3>Valor incremental frente a contactar al azar, por mes</h3><div class="lienzo"><canvas id="ch_valor"></canvas></div></div>
-      <div class="card"><h3>Ganancia del 20 % superior: real frente a esperada</h3><div class="lienzo"><canvas id="ch_ganancia"></canvas></div>
-        <p class="nota">Si la real queda muy por debajo de la esperada, las probabilidades sobrestiman la venta (ver O/E).</p></div>
-    </div>
-  </section>
+<!-- 3. NEGOCIO -->
+<section id="negocio" class="panel">
+  <div class="band"><h2>I. Valor que genera el modelo</h2><span>Valor incremental frente a contactar al azar</span></div>
+  <div class="story" id="n_story"></div>
+  <div class="kpis" id="n_kpis"></div>
+  <div class="grid g2">
+    <div class="card"><h3>Valor incremental por cliente</h3><div class="sub">Mes medido frente a la referencia del modelo</div><div class="chart"><canvas id="ch_valor"></canvas></div></div>
+    <div class="card"><h3>Ganancia del 20 % superior</h3><div class="sub">Real frente a esperada · valor por venta <span id="n_v"></span>, costo por contacto <span id="n_c"></span></div><div class="chart"><canvas id="ch_ganancia"></canvas></div></div>
+  </div>
+  <div class="band"><h2>II. Eficiencia por grupo de ejecución</h2><span id="n_band2"></span></div>
+  <div class="grid g12">
+    <div class="kpis" id="n_kpis2" style="align-content:start"></div>
+    <div class="card"><h3>Tasa de éxito por grupo de ejecución</h3><div class="sub">Lo sano es una escalera descendente</div><div class="chart"><canvas id="ch_escalera"></canvas></div></div>
+  </div>
+</section>
 
-  <!-- 4. OPERATIVO -->
-  <section id="operativo" class="panel">
-    <div class="objetivo"><b>Objetivo:</b> asegurar que el proceso corre a tiempo, completo y con recursos suficientes.</div>
-    <div class="card"><h3>Ejecución del mes seleccionado</h3><div id="o_tabla"></div></div>
-    <div class="g2" style="margin-top:12px">
-      <div class="card"><h3>Duración del DAG de inferencia por mes (s)</h3><div class="lienzo"><canvas id="ch_dur"></canvas></div></div>
-      <div class="card"><h3>Clientes puntuados por mes</h3><div class="lienzo"><canvas id="ch_filas"></canvas></div></div>
-    </div>
-  </section>
+<!-- 4. OPERATIVO -->
+<section id="operativo" class="panel">
+  <div class="band"><h2>I. Ejecución del mes</h2><span>Datos, volumen, duración del DAG de inferencia y recursos</span></div>
+  <div class="kpis" id="o_kpis"></div>
+  <div class="card left"><h3>Alertas del mes</h3><div class="sub">Umbrales: volumen frente al mes anterior; duración ≤ 1.5 × mediana (ámbar hasta 2 ×, rojo encima)</div><div id="o_alertas"></div></div>
+  <div class="card"><div id="o_tabla"></div></div>
+  <div class="band"><h2>II. Tendencia operativa</h2><span>Mes a mes</span></div>
+  <div class="grid g2">
+    <div class="card"><h3>Duración del DAG frente a su mediana (s)</h3><div class="chart"><canvas id="ch_dur"></canvas></div></div>
+    <div class="card"><h3>Clientes puntuados</h3><div class="chart"><canvas id="ch_filas"></canvas></div></div>
+  </div>
+</section>
 
-  <!-- 5. CHAMPION / CHALLENGER (CD/CT) -->
-  <section id="cdct" class="panel">
-    <div class="objetivo"><b>Objetivo:</b> decidir si se reemplaza el modelo. El challenger solo reemplaza al champion si supera la
-      política de aceptación; la persona responsable da la aprobación final y puede revertir en un paso.</div>
-    <div class="grid" id="x_registry"></div>
-    <div class="g2" style="margin-top:12px">
-      <div class="card"><h3>Políticas (config.yaml)</h3><div id="x_politicas"></div></div>
-      <div class="card"><h3>Acción de la persona responsable</h3><div id="x_boton"></div></div>
-    </div>
-    <div class="card" style="margin-top:12px"><h3>Gatillo del challenger por mes</h3><div id="x_gatillos"></div></div>
-    <div class="card" style="margin-top:12px"><h3>Comparaciones champion vs. challenger (mes que ninguno vio)</h3><div id="x_comp"></div></div>
-    <div class="card" style="margin-top:12px"><h3>Historial del CD: aprobaciones y reversiones</h3><div id="x_hist"></div></div>
-  </section>
+<!-- 5. CHAMPION / CHALLENGER -->
+<section id="cdct" class="panel">
+  <div class="band"><h2>I. Modelo en producción</h2><span>MLflow Model Registry · aliases</span></div>
+  <div class="kpis" id="x_kpis"></div>
+  <div class="grid g2">
+    <div class="card left"><h3>Políticas (config.yaml)</h3><div id="x_politicas"></div></div>
+    <div class="card left"><h3>Acción de la persona responsable</h3><div id="x_boton"></div></div>
+  </div>
+  <div class="band"><h2>II. Gatillo y comparaciones</h2><span>Champion y challenger se comparan en un mes que ninguno vio</span></div>
+  <div class="grid g12">
+    <div class="card"><h3>Gatillo por mes</h3><div id="x_gatillos"></div></div>
+    <div class="card"><h3>Comparación champion vs. challenger</h3><div id="x_comp"></div></div>
+  </div>
+  <div class="band"><h2>III. Historial del CD</h2><span>Aprobaciones y reversiones</span></div>
+  <div class="card"><div id="x_hist"></div></div>
+</section>
 
-  <!-- ANALITICA -->
-  <section id="analitica" class="panel">
-    <div class="objetivo"><b>Analítica del tablero: del síntoma a la acción.</b> Cruza indicadores para encontrar el problema de fondo,
-      usa las tendencias para alertar antes del rojo y propone acciones preventivas y prescriptivas.</div>
-    <div class="card"><h3>Problemas de fondo (cruce de indicadores)</h3><div id="a_prob"></div></div>
-    <div class="card" style="margin-top:12px"><h3>Alertamiento preventivo (tendencias)</h3><div id="a_prev"></div></div>
-    <div class="card" style="margin-top:12px"><h3>Acciones preventivas y prescriptivas</h3><div id="a_acc"></div></div>
-  </section>
+<!-- ANALITICA -->
+<section id="analitica" class="panel">
+  <div class="band"><h2>I. Problemas de fondo</h2><span>Cruce de indicadores: drift × performance</span></div>
+  <div class="card"><div id="a_prob"></div></div>
+  <div class="band"><h2>II. Alertamiento preventivo</h2><span>Tendencias antes de cruzar el rojo</span></div>
+  <div class="card"><div id="a_prev"></div></div>
+  <div class="band"><h2>III. Acciones</h2><span>Preventivas, prescriptivas y runbook</span></div>
+  <div class="card"><div id="a_acc"></div></div>
+</section>
 
-  <!-- DATOS -->
-  <section id="datos" class="panel">
-    <div class="objetivo"><b>Objetivo:</b> explicar cómo se alimenta y actualiza el tablero.</div>
-    <div class="card"><h3>Flujo mensual</h3>
-      <p>Inferencia de la partición nueva (DAG <code>inferencia_venta_financiera</code>) → monitoreo nivel 1 y nivel 2
-        (<code>monitoreo_venta_financiera</code>) → se agrega al histórico con llave <b>partición + modelo</b> → evaluación del gatillo →
-        se regenera este tablero (<code>src/tablero.py</code>) → el CI lo publica en GitHub Pages. El histórico solo crece; reprocesar una
-        partición reemplaza sus filas sin duplicar. Todo es agregado: no hay datos por cliente.</p></div>
-    <div class="card" style="margin-top:12px"><h3>Contrato de datos (historico_mon_lvl_1.csv / historico_mon_lvl_2.csv)</h3>
+<!-- DATOS -->
+<section id="datos" class="panel">
+  <div class="story"><div class="e">Cómo se actualiza</div><div class="b">Inferencia de la partición nueva → monitoreo → se agrega al histórico con llave partición + modelo →
+    cuando llega el target se completan performance y negocio → se regenera este tablero. El histórico solo crece; reprocesar una partición reemplaza sus filas. Solo agregados.</div></div>
+  <div class="grid g2">
+    <div class="card"><h3>Contrato de datos</h3><div class="sub">historico_mon_lvl_1.csv y historico_mon_lvl_2.csv</div>
       <table><thead><tr><th>Campo</th><th>Tipo</th><th>Descripción</th></tr></thead><tbody>
-        <tr><td>modelo</td><td>texto</td><td>Modelo registrado y versión que puntuó el mes (p. ej. propension_venta_financiera_v7)</td></tr>
-        <tr><td>fecha</td><td>texto</td><td>Partición a la que corresponde el indicador (pN)</td></tr>
-        <tr><td>nivel</td><td>entero</td><td>1 = alerta temprana (sin target), 2 = directo (con target)</td></tr>
-        <tr><td>dimension</td><td>texto</td><td>datos_crudo, datos_preprocesado, score, migracion, grupos, operativo, performance, negocio</td></tr>
-        <tr><td>variable</td><td>texto</td><td>Variable, bucket, decil o grupo; vacío en los indicadores globales</td></tr>
-        <tr><td>indicador</td><td>texto</td><td>psi, psi_score, gini_pct, oe_global, ...</td></tr>
+        <tr><td>modelo</td><td>texto</td><td>Modelo y versión que puntuó el mes</td></tr>
+        <tr><td>fecha</td><td>texto</td><td>Partición (pN)</td></tr>
+        <tr><td>nivel</td><td>entero</td><td>1 = sin target · 2 = con target</td></tr>
+        <tr><td>dimension</td><td>texto</td><td>datos, score, migración, grupos, operativo, performance, negocio</td></tr>
+        <tr><td>variable</td><td>texto</td><td>Variable, bucket, decil o grupo (vacío si es global)</td></tr>
+        <tr><td>indicador</td><td>texto</td><td>psi, psi_score, gini_pct, oe_global, …</td></tr>
         <tr><td>valor</td><td>número</td><td>Valor del indicador</td></tr>
-        <tr><td>estado</td><td>texto</td><td>verde, ambar, rojo o info, según los umbrales de config.yaml</td></tr>
-        <tr><td>accion</td><td>texto</td><td>Acción del runbook para ese estado</td></tr>
-        <tr><td>medido_en</td><td>texto</td><td>Mes en que se calculó (nivel 2 se mide un mes después por el rezago del target)</td></tr>
+        <tr><td>estado</td><td>texto</td><td>verde, ámbar o rojo según config.yaml</td></tr>
+        <tr><td>accion</td><td>texto</td><td>Acción del runbook</td></tr>
+        <tr><td>medido_en</td><td>texto</td><td>Mes en que se calculó</td></tr>
       </tbody></table></div>
-    <div class="card" style="margin-top:12px"><h3>Registros por modelo y partición</h3><div id="d_reg"></div>
-      <button class="btn sec" id="d_copiar" style="margin-top:8px">Copiar como CSV</button> <span class="nota" id="d_ok"></span></div>
-  </section>
-  <p class="nota" style="margin-top:18px" id="pie"></p>
-</main>
+    <div class="card"><h3>Registros por modelo y partición</h3><div id="d_reg"></div>
+      <button class="btn sec" id="d_copiar">Copiar como CSV</button><span class="note" id="d_ok"></span></div>
+  </div>
+</section>
+
+<footer id="pie"></footer>
+</div></main>
 
 <script>
 const D = __DATOS__;
 const $ = id => document.getElementById(id);
-const css = n => getComputedStyle(document.body).getPropertyValue(n).trim();
-const SERIES = ["--s1","--s2","--s3","--s4","--s5","--s6"].map(css);
-const ESTADO = {verde:"● Verde", ambar:"▲ Ámbar", rojo:"■ Rojo", info:"○ Info"};
-const COLOR_ESTADO = {verde:css("--bueno"), ambar:css("--alerta"), rojo:css("--critico"), info:css("--info")};
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const SERIES = ["--b1","--b2","--b3","--b4","--b5","--b6"].map(css);
+const COL = {verde:css("--ok"), ambar:css("--warn"), rojo:css("--bad"), info:css("--na"), main:css("--main"), ref:css("--ref"), dark:css("--dark")};
 const esc = t => String(t ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-const chip = e => `<span class="chip ${e||"info"}">${ESTADO[e]||ESTADO.info}</span>`;
 const ver = m => "v" + String(m||"").split("_v").pop();
-const fmt = (v, d=3) => v==null ? "–" : (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString("es-PE") : Number(v).toLocaleString("es-PE",{maximumFractionDigits:d}));
-const NOMBRES = {psi_score:"PSI del score", kl_score:"KL del score", media_score:"Media del score", psi_ponderado_importancia:"PSI ponderado por importancia",
-  pct_variables_psi_ambar_o_rojo:"% de variables con drift", psi_grupos_ejecucion:"PSI de grupos de ejecución", variacion_diagonal_pp:"Variación de la diagonal de migración (pp)",
-  pct_se_mantiene_bucket:"% que se mantiene en su bucket", max_variacion_volumen_bucket_pp:"Máx. variación de volumen por bucket (pp)", n_filas:"Clientes puntuados",
-  variacion_volumen_pct:"Variación de volumen vs. mes anterior (%)", fecha_datos_coincide:"Fecha de los datos coincide (1 = sí)", duracion_inferencia_s:"Duración de la inferencia (s)",
-  cpu_pct_max:"CPU máxima (%)", ram_pct_max:"RAM máxima (%)", gini_pct:"Gini (%)", gini_referencia_pct:"Gini de referencia (backtest, %)", gini_caida_pts:"Caída de Gini vs. backtest (pts)",
-  oe_global:"Calibración O/E global", orden_grupos_pct:"Orden de grupos (%)", valor_incremental_vs_azar:"Valor incremental vs. azar", valor_incremental_por_cliente:"Valor incremental por cliente",
-  ganancia_real_top20:"Ganancia real del 20 % superior", ganancia_esperada_top20:"Ganancia esperada del 20 % superior", ratio_real_esperada_top20:"Ratio real / esperada (top 20 %)",
-  negocio_cae_vs_referencia:"Valor cae vs. referencia (1 = sí)", psi:"PSI de la variable", oe_decil:"O/E del decil", var_target_max_dif_relativa_pct:"Dif. relativa variable-target (%)",
-  var_target_cambio_orden:"Cambio de orden variable-target", pct_nulos_variacion_pp:"Variación de nulos (pp)", volumen_bucket_pct:"Volumen del bucket (%)",
-  pct_clientes_grupo:"Clientes del grupo (%)", pct_sube_bucket:"% que sube de bucket", pct_baja_bucket:"% que baja de bucket", tasa_venta_grupo_pct:"Tasa de venta del grupo (%)"};
-const nombre = i => NOMBRES[i] || i;
-const U = D.umbrales;
+const fmt = (v, d=2) => v==null ? "–" : Number(v).toLocaleString("es-PE",{maximumFractionDigits:d, minimumFractionDigits:Math.abs(v)>=1000?0:Math.min(d,2)});
+const ent = v => v==null ? "–" : Math.round(v).toLocaleString("es-PE");
+const pill = (estado, texto) => `<span class="c ${estado||"info"}">${texto}</span>`;
+const U = D.umbrales, M = D.meses, meses2 = Object.keys(D.nivel_2), reg = D.registry || {};
+const ind1 = (m, k) => (D.series_nivel_1[m]||{})[k] || {};
+const ind2 = (m, k) => ((D.nivel_2[m]||{}).indicadores||{})[k] || {};
+const medidoDe = m => { const n = parseInt(m.slice(1)) - D.rezago; const prev = meses2.filter(x => parseInt(x.slice(1)) <= n); return prev.length ? prev[prev.length-1] : null; };
+const kpi = (k, v, r="", cls="") => `<div class="kpi ${cls}"><div class="k">${k}</div><div class="v">${v}</div><div class="r">${r}</div></div>`;
+const clsDe = e => ({rojo:"bad", ambar:"warn", verde:"good"})[e] || "";
+const algo = v => { const c = D.comparaciones.find(x => String(x.version) === String(v)); if (c) return c.algoritmo;
+  const r = [reg.champion, reg.champion_anterior].find(x => x && String(x.version) === String(v)); return r ? r.algoritmo : null; };
+const verAlgo = m => { const v = ver(m).slice(1), a = algo(v); return `v${v}${a ? " " + a : ""}`; };
+const champ = reg.champion ? `v${reg.champion.version}${reg.champion.algoritmo ? " " + reg.champion.algoritmo : ""}` : "–";
 
-// ---------- Chart.js: estilo común (marcas finas, grilla recesiva, una sola escala) ----------
+// ---------- Chart.js: estilo común ----------
 Chart.defaults.font.family = 'system-ui,-apple-system,"Segoe UI",sans-serif';
-Chart.defaults.color = css("--texto2");
-Chart.defaults.borderColor = css("--grilla");
+Chart.defaults.font.size = 11.5;
+Chart.defaults.color = css("--fg-3");
+Chart.defaults.borderColor = css("--line");
 Chart.defaults.plugins.legend.labels.boxWidth = 12;
 Chart.defaults.plugins.tooltip.mode = "index";
 Chart.defaults.plugins.tooltip.intersect = false;
 Chart.defaults.maintainAspectRatio = false;
 const graficos = {};
 function grafico(id, cfg) { if (graficos[id]) graficos[id].destroy(); graficos[id] = new Chart($(id), cfg); }
-const linea = (label, data, color, extra={}) => ({type:"line", label, data, borderColor:color, backgroundColor:color, borderWidth:2,
-  pointRadius:4, pointHoverRadius:6, spanGaps:false, tension:0, ...extra});
-const umbral = (label, valor, n, color) => ({type:"line", label, data:Array(n).fill(valor), borderColor:color, borderWidth:1.5,
-  pointRadius:0, pointHoverRadius:0, borderDash:[], fill:false});
-const barra = (label, data, color, extra={}) => ({type:"bar", label, data, backgroundColor:color, borderRadius:4, borderSkipped:"start",
-  maxBarThickness:34, ...extra});
-const etiquetasMes = ms => ms.map(m => `${m} (${ver(D.vigente[m])})`);
+const linea = (label, data, color, extra={}) => ({type:"line", label, data, borderColor:color, backgroundColor:color, borderWidth:2, pointRadius:3.5, pointHoverRadius:6, tension:0, ...extra});
+const umbral = (label, valor, n, color) => ({type:"line", label, data:Array(n).fill(valor), borderColor:color, borderWidth:1.2, borderDash:[5,4], pointRadius:0, pointHoverRadius:0, fill:false});
+const barra = (label, data, color, extra={}) => ({type:"bar", label, data, backgroundColor:color, borderRadius:3, maxBarThickness:34, ...extra});
+const etq = ms => ms.map(m => `${m} (${ver(D.vigente[m] || (D.nivel_2[m]||{}).modelo)})`);
 
-// ---------- Selector de partición ----------
+// ---------- Controles ----------
 const sel = $("mes");
-D.meses.forEach(m => { const o = document.createElement("option"); o.value = m; o.textContent = `${m} · ${ver(D.vigente[m])}`; sel.appendChild(o); });
-sel.value = D.meses[D.meses.length - 1];
-const meses2 = Object.keys(D.nivel_2);
-const medidoDe = m => { const n = parseInt(m.slice(1)) - D.rezago; const c = "p" + n;
-  if (D.nivel_2[c]) return c; const prev = meses2.filter(x => parseInt(x.slice(1)) <= n); return prev.length ? prev[prev.length-1] : null; };
-
-function tablaIndicadores(ind, nombres) {
-  const filas = nombres.filter(k => ind[k]).map(k => { const r = ind[k];
-    return `<tr><td><b>${nombre(k)}</b><div class="nota">${r.pregunta||""}</div></td><td class="n">${fmt(r.valor)}</td><td>${chip(r.estado)}</td><td>${r.accion||'<span class="nota">Sin acción</span>'}</td></tr>`; });
-  return `<table><thead><tr><th>Indicador y pregunta</th><th>Valor</th><th>Estado</th><th>Acción</th></tr></thead><tbody>${filas.join("")}</tbody></table>`;
-}
-
-// ---------- Encabezado ----------
-const reg = D.registry || {};
-const champ = reg.champion ? `v${reg.champion.version}` : "–";
-$("encabezado").innerHTML = `Modelo registrado <b>${D.modelo_registrado}</b> · champion en producción <b>${champ}</b> · particiones ${D.meses[0]}–${D.meses[D.meses.length-1]} · generado por el pipeline el ${D.generado}`;
-$("pie").textContent = `Generado por src/tablero.py a partir de los resultados del monitoreo (solo agregados). Estado del Registry: ${reg.fuente||"–"}.`;
-$("t_rezago").textContent = `Con el target (llega ${D.rezago} mes después)`;
-
-// ---------- INICIO (storytelling) ----------
-function pintarInicio() {
-  const ult = D.meses[D.meses.length-1], s = D.semaforo, A = D.analitica;
-  const n = D.alertas.filter(a => a.estado === "rojo").length, am = D.alertas.filter(a => a.estado === "ambar").length;
-  $("h_inicio").innerHTML = `<p>Último mes puntuado: <b>${ult}</b> con el champion <b>${champ}</b>.</p>
-    <table><tbody>${[["Control de ejecución","control"],["Performance","performance"],["Negocio","negocio"],["Operativo","operativo"]].map(([t,k]) =>
-      `<tr><td>${t}</td><td>${chip(s[k].estado)}</td><td class="nota">${s[k].mes ? "mes " + s[k].mes : "sin target aún"}</td></tr>`).join("")}</tbody></table>
-    <p class="nota">${n} alertas en rojo y ${am} en ámbar entre el último mes y el último mes medido.</p>`;
-  $("h_nudo").innerHTML = `<ul class="limpia">${A.problemas.slice(-3).map(p => `<li><b>${p.mes}: ${p.titulo}.</b> <span class="nota">${p.evidencia}</span></li>`).join("")
-    || "<li>Sin problemas de fondo detectados.</li>"}${A.preventivas.slice(0,2).map(p => `<li><b>Preventivo:</b> <span class="nota">${p.detalle}</span></li>`).join("")}</ul>`;
-  $("h_desenlace").innerHTML = `<ul class="limpia">${A.acciones.slice(0,5).map(a => `<li><span class="etq">${a.tipo}</span> ${a.texto}</li>`).join("")}</ul>
-    <p class="nota">Detalle en las pestañas <b>Analítica</b> y <b>Champion / Challenger</b>.</p>`;
-}
+M.forEach(m => { const o = document.createElement("option"); o.value = m; o.textContent = `${m} · ${ver(D.vigente[m])}`; sel.appendChild(o); });
+sel.value = M[M.length-1];
+$("ctl_champ").innerHTML = `<b>${champ}</b>`;
+$("encabezado").innerHTML = `Partición <b>${M[M.length-1]}</b> · ${D.modelo_registrado} · particiones ${M[0]}–${M[M.length-1]} · generado ${D.generado}`;
+$("pie").textContent = `Generado por src/tablero.py con los resultados del monitoreo (solo agregados) · Registry: ${reg.fuente||"–"}.`;
+document.querySelectorAll(".u_psi0").forEach(e => e.textContent = U.psi[0]);
+document.querySelectorAll(".u_psi1").forEach(e => e.textContent = U.psi[1]);
+document.querySelectorAll(".u_mig0").forEach(e => e.textContent = U.migracion_pp[0]);
+document.querySelectorAll(".u_mig1").forEach(e => e.textContent = U.migracion_pp[1]);
+document.querySelectorAll(".u_gb0").forEach(e => e.textContent = U.gini_banda[0]);
+document.querySelectorAll(".u_gb1").forEach(e => e.textContent = U.gini_banda[1]);
+document.querySelectorAll(".u_oe").forEach(e => e.textContent = `${U.oe_verde[0]} y ${U.oe_verde[1]}`);
 
 // ---------- RESUMEN ----------
-function pintarResumen() {
-  const s = D.semaforo, preguntas = {control:"¿Cambiaron los datos o el score?", performance:"¿El modelo sigue ordenando y calibrado?",
-    negocio:"¿Genera valor frente al azar?", operativo:"¿El proceso corrió bien?"};
-  $("r_semaforo").innerHTML = [["1. Control de ejecución","control"],["2. Performance","performance"],["3. Negocio","negocio"],["4. Operativo","operativo"]].map(([t,k]) =>
-    `<div class="card"><div class="sem"><h3>${t}</h3>${chip(s[k].estado)}</div><div class="nota">${preguntas[k]}</div>
-     <div class="nota">${s[k].mes ? "Mes " + s[k].mes : "Sin mes medido"}</div></div>`).join("");
-  const r = x => x ? `v${x.version}${x.algoritmo ? " (" + x.algoritmo + ")" : ""}` : "—";
-  $("r_registry").innerHTML = `<table><tbody><tr><th>@champion</th><td><b>${r(reg.champion)}</b></td></tr><tr><th>@champion_anterior</th><td>${r(reg.champion_anterior)}</td><td class="nota">versión a la que se revierte</td></tr>
-    <tr><th>@challenger</th><td>${r(reg.challenger)}</td><td class="nota">${D.challenger_pendiente ? "esperando aprobación" : "ninguno pendiente"}</td></tr></tbody></table>
-    <p class="nota">Modo de aprobación: <b>${D.politicas.modo_aprobacion}</b>.</p>`;
-  const filas = D.meses.filter(m => D.diagnosticos[m] && D.diagnosticos[m].diagnostico).map(m => { const d = D.diagnosticos[m], g = D.diagnosticos[m].diagnostico;
-    const est = g.caso === "sin_drift__estable" ? "verde" : (g.caso === "con_drift__estable" ? "ambar" : "rojo");
-    return `<tr><td>${d.nivel_2.mes_medido}</td><td>${ver(d.nivel_2.modelo_medido || d.modelo)}</td><td>${chip(est)} ${g.diagnostico}</td><td>${g.accion}</td></tr>`; });
-  $("r_diag").innerHTML = `<table><thead><tr><th>Mes medido</th><th>Modelo</th><th>Diagnóstico</th><th>Acción</th></tr></thead><tbody>${filas.join("")}</tbody></table>`;
-  $("r_alertas").innerHTML = D.alertas.length ? `<table><thead><tr><th>Nivel</th><th>Mes</th><th>Indicador</th><th>Valor</th><th>Estado</th><th>Acción</th></tr></thead><tbody>${
-    D.alertas.map(a => `<tr><td>${a.nivel}</td><td>${a.mes}</td><td>${nombre(a.indicador)}${a.indicador === "psi" ? (a.dimension === "datos_crudo" ? " (crudo)" : a.dimension === "datos_preprocesado" ? " (preprocesado)" : "") : ""}${a.variable ? " · <b>" + a.variable + "</b>" : ""}</td><td class="n">${fmt(a.valor)}</td><td>${chip(a.estado)}</td><td>${a.accion||"–"}</td></tr>`).join("")}</tbody></table>`
-    : "<p>Sin alertas.</p>";
+function pintarResumen(mes) {
+  const s = D.semaforo, med = medidoDe(mes);
+  const niveles = [["control","1. Control de ejecución","¿Cambiaron los datos o el score?", mes], ["performance","2. Performance","¿El modelo sigue ordenando bien?", med],
+    ["negocio","3. Negocio","¿Sigue generando valor?", med], ["operativo","4. Operativo","¿Corrió a tiempo y completo?", mes]];
+  const estadoNivel = (k, m) => { if (!m) return "info";
+    if (k === "control") return peor([ind1(m,"psi_score").estado, ind1(m,"psi_ponderado_importancia").estado, ind1(m,"max_variacion_volumen_bucket_pp").estado, ind1(m,"variacion_diagonal_pp").estado]);
+    if (k === "operativo") return peor(["variacion_volumen_pct","fecha_datos_coincide","duracion_inferencia_s","duracion_vs_mediana","cpu_pct_max","ram_pct_max"].map(x => ind1(m,x).estado));
+    if (k === "performance") return peor(["gini_pct","gini_caida_pts","oe_global","orden_grupos_pct"].map(x => ind2(m,x).estado));
+    return peor(["valor_incremental_por_cliente","negocio_cae_vs_referencia"].map(x => ind2(m,x).estado)); };
+  const est = Object.fromEntries(niveles.map(([k,,,m]) => [k, estadoNivel(k, m)]));
+  const rojos = niveles.filter(([k]) => est[k] === "rojo").map(([,t]) => t.slice(3));
+  const g = med ? ind2(med,"gini_pct").valor : null, oe = med ? ind2(med,"oe_global").valor : null;
+  const ganador = D.comparaciones.filter(c => c.resultado === "gana" && !c.demostracion).pop();
+  $("r_story").style.setProperty("--st", rojos.length ? COL.rojo : COL.verde);
+  $("r_story").innerHTML = `<div class="e">Lectura del mes · ${mes}</div>
+    <div class="h">${rojos.length ? `${rojos.length} de 4 niveles requieren atención: ${rojos.join(", ").toLowerCase()}.` : "Los 4 niveles están estables."}
+      ${ganador ? `El challenger v${ganador.version} (${ganador.algoritmo}) ganó la política y es el champion actual.` : ""}</div>
+    <div class="b">${med ? `Último mes medido: ${med} con ${verAlgo(D.nivel_2[med].modelo)} · Gini ${fmt(g,1)} % (ordena bien) y O/E ${fmt(oe,2)} (${oe!=null && (oe<U.oe_verde[0]||oe>U.oe_verde[1]) ? "descalibrado" : "calibrado"}).` : "Sin mes medido todavía."}
+      ${ganador ? ` En ${ganador.mes_comparacion}, v${ganador.version} subió el Gini de ${fmt(ganador.champion.gini_pct,1)} a ${fmt(ganador.challenger.gini_pct,1)} con O/E ${fmt(ganador.challenger.oe_global,2)}.` : ""}</div>`;
+  const al = D.alertas, nR = al.filter(a => a.estado === "rojo").length, nA = al.filter(a => a.estado === "ambar").length;
+  const vi = med ? ind2(med,"valor_incremental_vs_azar").valor : null;
+  $("r_kpis").innerHTML = kpi("Champion en producción", champ, reg.champion_anterior ? `se revierte a v${reg.champion_anterior.version}` : "", "hero")
+    + kpi("Clientes puntuados", ent(ind1(mes,"n_filas").valor), `partición ${mes}`)
+    + kpi("Alertas rojas", nR, `último mes y último medido`, nR ? "bad" : "")
+    + kpi("Alertas ámbar", nA, "vigilar", nA ? "warn" : "")
+    + kpi("Valor incremental", vi==null ? "–" : ent(vi), med ? `frente al azar · ${med}` : "sin target", "hero");
+  // Champion actual frente al anterior (feedback del avance): la comparacion que justifico el cambio
+  const ca = reg.champion, cp = reg.champion_anterior;
+  const cmp = ca ? D.comparaciones.filter(c => String(c.version) === String(ca.version) && c.resultado === "gana").pop() : null;
+  $("r_cambio").style.display = cp ? "" : "none";
+  if (cp) $("r_cambio").innerHTML = `<h3>Champion actual frente al anterior</h3>
+    <div class="sub">${cmp ? `Comparados en ${cmp.mes_comparacion}, un mes que ninguno de los dos vio al entrenar` : "Sin comparación registrada"}</div>
+    <table><thead><tr><th></th><th>Versión</th><th>Algoritmo</th><th class="n">Gini %</th><th class="n">O/E</th><th class="n">Ganancia real top 20 %</th></tr></thead><tbody>
+    <tr class="sel"><td><b>Champion actual</b></td><td>v${ca.version}</td><td>${esc(ca.algoritmo||"")}</td><td class="n">${cmp ? fmt(cmp.challenger.gini_pct,1) : "–"}</td><td class="n">${cmp ? fmt(cmp.challenger.oe_global,2) : "–"}</td><td class="n">${cmp ? ent(cmp.challenger.ganancia_real_top) : "–"}</td></tr>
+    <tr><td>Champion anterior (rollback)</td><td>v${cp.version}</td><td>${esc(cp.algoritmo||"")}</td><td class="n">${cmp ? fmt(cmp.champion.gini_pct,1) : "–"}</td><td class="n">${cmp ? fmt(cmp.champion.oe_global,2) : "–"}</td><td class="n">${cmp ? ent(cmp.champion.ganancia_real_top) : "–"}</td></tr>
+    </tbody></table>`;
+  $("r_niveles").innerHTML = niveles.map(([k,t,q,m]) => `<div class="card niv" data-go="${k}"><div class="top"><h4>${t}</h4>${pill(est[k], {verde:"estable",ambar:"vigilar",rojo:"atender",info:"sin dato"}[est[k]])}</div>
+    <div class="note">${q}</div><div class="note">${m ? "Mes " + m : "Sin target aún"}</div></div>`).join("");
+  document.querySelectorAll(".niv").forEach(c => c.onclick = () => abrir(c.dataset.go));
+  const fila = m => { const md = medidoDe(m), n2 = md ? D.nivel_2[md] : null;
+    const d = (D.diagnosticos[m]||{}).diagnostico; const de = d ? (d.caso === "sin_drift__estable" ? "verde" : d.caso === "con_drift__estable" ? "ambar" : "rojo") : "info";
+    const c1 = k => { const x = ind1(m,k); return x.valor==null ? "–" : pill(x.estado, fmt(x.valor, k.includes("volumen") ? 1 : 3)); };
+    const c2 = (k, d=1) => { const x = n2 ? ind2(md,k) : {}; return x.valor==null ? "–" : pill(x.estado, fmt(x.valor, d)); };
+    return `<tr${m === mes ? ' class="sel"' : ""}><td><b>${m}</b></td><td>${ver(D.vigente[m])}</td><td>${c1("psi_score")}</td><td>${c1("psi_ponderado_importancia")}</td><td>${c1("variacion_volumen_pct")}</td>
+      <td>${md ? md + " · " + ver(n2.modelo) : "–"}</td><td>${c2("gini_pct")}</td><td>${c2("gini_caida_pts")}</td><td>${c2("oe_global",2)}</td><td>${c2("orden_grupos_pct",0)}</td><td>${c2("valor_incremental_por_cliente",2)}</td>
+      <td>${d ? pill(de, esc(d.diagnostico)) : "–"}</td></tr>`; };
+  $("r_tabla").innerHTML = `<table><thead><tr><th>Partición</th><th>Modelo</th><th>PSI score</th><th>PSI variables</th><th>Var. volumen %</th><th>Medición</th><th>Gini %</th><th>Caída Gini</th><th>O/E</th><th>Orden grupos %</th><th>Valor / cliente</th><th>Diagnóstico</th></tr></thead>
+    <tbody>${M.slice().reverse().map(fila).join("")}</tbody></table>`;
 }
+const SEV = {info:-1, verde:0, ambar:1, rojo:2};
+const peor = es => { const v = es.filter(e => e in SEV && e !== "info"); return v.length ? v.reduce((a,b) => SEV[b] > SEV[a] ? b : a) : "info"; };
 
 // ---------- 1. CONTROL ----------
 function pintarControl(mes) {
-  $("c_umb").textContent = `ámbar desde ${U.psi[0]}, rojo desde ${U.psi[1]}`;
-  const ind = D.series_nivel_1[mes];
-  $("c_tabla").innerHTML = tablaIndicadores(ind, ["psi_score","psi_ponderado_importancia","pct_variables_psi_ambar_o_rojo","kl_score","media_score",
-    "psi_grupos_ejecucion","variacion_diagonal_pp","pct_se_mantiene_bucket","max_variacion_volumen_bucket_pp"]);
-  const M = D.meses, L = etiquetasMes(M), v = k => M.map(m => (D.series_nivel_1[m][k]||{}).valor ?? null);
-  grafico("ch_psi", {data:{labels:L, datasets:[linea("PSI del score", v("psi_score"), SERIES[0]), linea("PSI ponderado por importancia", v("psi_ponderado_importancia"), SERIES[1]),
-    umbral(`Umbral ámbar (${U.psi[0]})`, U.psi[0], M.length, COLOR_ESTADO.ambar), umbral(`Umbral rojo (${U.psi[1]})`, U.psi[1], M.length, COLOR_ESTADO.rojo)]},
-    options:{scales:{y:{beginAtZero:true, title:{display:true, text:"PSI"}}}}});
-  const cambios = M.filter((m,i) => i && D.vigente[m] !== D.vigente[M[i-1]]);
-  $("c_nota_modelo").textContent = cambios.length ? `Cambio de champion en ${cambios.map(m => `${m} (${ver(D.vigente[M[M.indexOf(m)-1]])} → ${ver(D.vigente[m])})`).join(", ")}: la serie compara cada mes con la referencia de su propio modelo.` : "";
-  grafico("ch_mantiene", {data:{labels:L, datasets:[barra("% que se mantiene en su bucket", v("pct_se_mantiene_bucket"), SERIES[0])]},
-    options:{plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true, max:100, title:{display:true, text:"%"}}}}});
-  const vars = (D.drift_variables[mes]||[]).slice(0,15);
-  grafico("ch_vars", {type:"bar", data:{labels:vars.map(x => x.variable), datasets:[{label:"PSI", data:vars.map(x => x.valor),
-    backgroundColor:vars.map(x => COLOR_ESTADO[x.estado]||COLOR_ESTADO.info), borderRadius:4, borderSkipped:"start", maxBarThickness:16}]},
-    options:{indexAxis:"y", plugins:{legend:{display:false}, tooltip:{callbacks:{afterLabel:c => ESTADO[vars[c.dataIndex].estado]}}},
-      scales:{x:{beginAtZero:true, title:{display:true, text:"PSI (color = estado según umbral)"}}}}});
-  $("c_vars_tabla").innerHTML = `<table><thead><tr><th>Variable</th><th>PSI</th><th>Estado</th><th>Acción</th></tr></thead><tbody>${
-    vars.map(x => `<tr><td>${x.variable}</td><td class="n">${fmt(x.valor,4)}</td><td>${chip(x.estado)}</td><td>${x.accion||"–"}</td></tr>`).join("")}</tbody></table>`;
-  grafico("ch_evol", {data:{labels:L, datasets:Object.entries(D.evol_variables).map(([k, s], i) => linea(k, s, SERIES[i % 6]))
-    .concat([umbral(`Umbral rojo (${U.psi[1]})`, U.psi[1], M.length, COLOR_ESTADO.rojo)])},
-    options:{scales:{y:{beginAtZero:true, title:{display:true, text:"PSI"}}}}});
+  const k = (n, t, d=3, r="") => { const x = ind1(mes,n); return kpi(t, x.valor==null ? "–" : fmt(x.valor,d), r, clsDe(x.estado)); };
+  $("c_kpis").innerHTML = k("psi_score","PSI del score (salida)",3,"distribución del score vs. referencia")
+    + k("psi_ponderado_importancia","PSI de variables ponderado (entrada)",3,"Σ importancia × PSI")
+    + k("pct_variables_psi_ambar_o_rojo","% de variables con drift",1,"PSI en ámbar o rojo");
+  const i = M.indexOf(mes), otro = i > 0 && D.vigente[M[i-1]] !== D.vigente[mes];
+  $("c_kpis2").innerHTML = k("pct_se_mantiene_bucket","Mantienen bucket (%)",1, otro ? "sin dato: el mes anterior lo puntuó otra versión" : "vs. mes anterior")
+    + k("variacion_diagonal_pp","Variación mantienen (pp)",2,"frente al mes anterior")
+    + k("max_variacion_volumen_bucket_pp","Máx. variación de un bucket (pp)",2,"composición por bucket");
+  const L = etq(M), v = n => M.map(m => ind1(m,n).valor ?? null);
+  grafico("ch_psi", {data:{labels:L, datasets:[linea("PSI del score", v("psi_score"), COL.main), linea("PSI ponderado de variables", v("psi_ponderado_importancia"), SERIES[1]),
+    umbral(`${U.psi[0]}`, U.psi[0], M.length, COL.ambar), umbral(`${U.psi[1]}`, U.psi[1], M.length, COL.rojo)]},
+    options:{plugins:{legend:{labels:{filter:i => i.datasetIndex < 2}}}, scales:{y:{beginAtZero:true, suggestedMax:0.3}}}});
+  grafico("ch_mantiene", {data:{labels:L, datasets:[linea("Mantienen bucket (%)", v("pct_se_mantiene_bucket"), COL.main, {spanGaps:false})]},
+    options:{plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true, max:100}}}});
+  grafico("ch_media", {data:{labels:L, datasets:[linea("Media del score", v("media_score"), COL.main)]},
+    options:{plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true}}}});
   const b = D.volumen_bucket[mes]||[];
-  grafico("ch_bucket", {data:{labels:b.map(x => x.variable), datasets:[barra("Volumen del bucket (%)", b.map(x => x.valor), SERIES[0])]},
-    options:{plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true, title:{display:true, text:"% de clientes"}}}}});
-  const g = D.grupos[mes]||[];
-  grafico("ch_grupos", {data:{labels:g.map(x => x.variable), datasets:[barra("Clientes del grupo (%)", g.map(x => x.valor), SERIES[0])]},
-    options:{plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true, title:{display:true, text:"% de clientes"}}}}});
+  grafico("ch_bucket", {data:{labels:b.map(x => x.variable.replace("bucket_","B")), datasets:[barra("Volumen (%)", b.map(x => x.valor), COL.main), umbral("10 %", 10, b.length, COL.ref)]},
+    options:{plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true}}}});
+  $("c_band3").textContent = `${mes} · ${verAlgo(D.vigente[mes])}`;
+  const vars = (D.drift_variables[mes]||[]).filter(x => x.importancia != null).sort((a,b) => b.importancia - a.importancia);
+  const top = vars.slice(0,10);
+  const conShap = vars.some(x => x.shap != null);
+  const dsImp = [{label:"Permutación (%)", data:top.map(x => x.importancia*100), backgroundColor:COL.main, borderRadius:3, maxBarThickness:14}];
+  if (conShap) dsImp.push({label:"SHAP (%)", data:top.map(x => (x.shap||0)*100), backgroundColor:SERIES[1], borderRadius:3, maxBarThickness:14});
+  grafico("ch_imp", {type:"bar", data:{labels:top.map(x => x.variable), datasets:dsImp},
+    options:{indexAxis:"y", plugins:{legend:{display:conShap}}, scales:{x:{beginAtZero:true, title:{display:true, text:"% del peso del modelo"}}}}});
+  const rojasPocoImp = (D.drift_variables[mes]||[]).filter(x => x.estado === "rojo" && !top.includes(x));
+  const total = vars.reduce((s,x) => s + (x.aporte||0), 0);
+  $("c_vars").innerHTML = vars.length ? `<table><thead><tr><th>Variable</th><th class="n">Importancia</th>${conShap ? '<th class="n">SHAP</th>' : ""}<th class="n">PSI</th><th class="n">Aporte al PSI ponderado</th></tr></thead><tbody>${
+    vars.slice(0,12).map(x => `<tr><td>${x.variable}</td><td class="n">${fmt(x.importancia*100,1)} %</td>${conShap ? `<td class="n">${x.shap == null ? "–" : fmt(x.shap*100,1) + " %"}</td>` : ""}<td class="n">${pill(x.estado, fmt(x.valor,3))}</td><td class="n">${fmt(x.aporte,4)}</td></tr>`).join("")}
+    <tr><td><b>PSI ponderado (todas las variables)</b></td><td class="n">100 %</td>${conShap ? "<td></td>" : ""}<td></td><td class="n"><b>${fmt(total,3)}</b></td></tr></tbody></table>
+    ${rojasPocoImp.length ? `<p class="note">PSI en rojo con poca importancia: ${rojasPocoImp.map(x => `${x.variable} (${fmt(x.valor,2)}; ${fmt((x.importancia||0)*100,1)} %)`).join(", ")}.</p>` : ""}`
+    : `<p class="note">Sin importancia de variables para este modelo.</p>`;
 }
 
 // ---------- 2. PERFORMANCE ----------
 function pintarPerformance(mes) {
-  document.querySelectorAll(".u_gb0").forEach(e => e.textContent = U.gini_banda[0]);
-  document.querySelectorAll(".u_gb1").forEach(e => e.textContent = U.gini_banda[1]);
-  document.querySelectorAll(".u_gc0").forEach(e => e.textContent = U.gini_caida_pts[0]);
-  document.querySelectorAll(".u_gc1").forEach(e => e.textContent = U.gini_caida_pts[1]);
-  document.querySelectorAll(".u_oe").forEach(e => e.textContent = `[${U.oe_verde[0]}, ${U.oe_verde[1]}]`);
   const med = medidoDe(mes);
-  if (!med) { $("p_mes").textContent = "(sin target aún)"; $("p_tabla").innerHTML = "<p>Este mes todavía no tiene target maduro.</p>"; return; }
+  if (!med) { $("p_band1").textContent = "sin target todavía"; $("p_kpis").innerHTML = ""; return; }
   const n2 = D.nivel_2[med];
-  $("p_mes").textContent = `${med} (${ver(n2.modelo)}) · el target de ${mes} llega el mes siguiente`;
-  $("p_tabla").innerHTML = tablaIndicadores(n2.indicadores, ["gini_pct","gini_referencia_pct","gini_caida_pts","oe_global","orden_grupos_pct"]);
-  const L = meses2.map(m => `${m} (${ver(D.nivel_2[m].modelo)})`), v = k => meses2.map(m => (D.nivel_2[m].indicadores[k]||{}).valor ?? null);
-  grafico("ch_gini", {data:{labels:L, datasets:[linea("Gini del mes (%)", v("gini_pct"), SERIES[0]), linea("Gini de referencia (backtest, %)", v("gini_referencia_pct"), SERIES[1]),
-    umbral(`Satisfactorio desde ${U.gini_banda[1]} %`, U.gini_banda[1], meses2.length, COLOR_ESTADO.verde)]},
-    options:{scales:{y:{suggestedMin:40, title:{display:true, text:"Gini (%)"}}}}});
-  grafico("ch_oe", {data:{labels:L, datasets:[linea("O/E global", v("oe_global"), SERIES[0]),
-    umbral(`Verde desde ${U.oe_verde[0]}`, U.oe_verde[0], meses2.length, COLOR_ESTADO.verde), umbral(`Verde hasta ${U.oe_verde[1]}`, U.oe_verde[1], meses2.length, COLOR_ESTADO.verde)]},
-    options:{scales:{y:{suggestedMin:0.6, suggestedMax:1.2, title:{display:true, text:"Observado / esperado"}}}}});
+  $("p_band1").textContent = `Medición ${med} · ${verAlgo(n2.modelo)}`;
+  const k = (n, t, d=1, r="") => { const x = ind2(med,n); return kpi(t, x.valor==null ? "–" : fmt(x.valor,d), r, clsDe(x.estado)); };
+  $("p_kpis").innerHTML = k("gini_pct","Gini (%)",1,`satisfactorio desde ${U.gini_banda[1]} %`) + kpi("Gini del backtest (%)", fmt(ind2(med,"gini_referencia_pct").valor,1), "referencia")
+    + k("gini_caida_pts","Caída vs. backtest (pts)",1,`ámbar ${U.gini_caida_pts[0]} · rojo ${U.gini_caida_pts[1]}`) + k("oe_global","Calibración O/E",2,`verde ${U.oe_verde[0]}–${U.oe_verde[1]}`)
+    + k("orden_grupos_pct","Orden de grupos (%)",0,"escalera de grupos");
+  const L = etq(meses2), v = n => meses2.map(m => ind2(m,n).valor ?? null);
+  grafico("ch_gini", {data:{labels:L, datasets:[linea("Gini mensual", v("gini_pct"), COL.main), linea("Gini del backtest", v("gini_referencia_pct"), COL.dark, {borderDash:[6,3], pointRadius:0}),
+    umbral(`${U.gini_banda[1]} %`, U.gini_banda[1], meses2.length, COL.ref), umbral(`${U.gini_banda[0]} %`, U.gini_banda[0], meses2.length, COL.ref)]},
+    options:{plugins:{legend:{labels:{filter:i => i.datasetIndex < 2}}}, scales:{y:{suggestedMin:35, suggestedMax:75}}}});
+  const g = ind2(med,"gini_pct"), c = ind2(med,"gini_caida_pts"), oe = ind2(med,"oe_global"), d = ((D.diagnosticos[mes]||{}).diagnostico)||{};
+  $("p_lectura").innerHTML = `<div class="kpis"><div class="kpi"><div class="k">Gini (${med})</div><div class="v">${fmt(g.valor,1)} %</div><div class="r">backtest ${fmt(ind2(med,"gini_referencia_pct").valor,1)} %</div></div>
+      <div class="kpi"><div class="k">Rezago del target</div><div class="v">${D.rezago} mes</div><div class="r">medición = partición − rezago</div></div></div>
+    <p>${c.valor > 0 ? `El Gini cayó ${fmt(c.valor,1)} pts frente al backtest.` : `El Gini no cayó frente al backtest (${fmt(-c.valor,1)} pts mejor).`}
+      El O/E es ${fmt(oe.valor,2)}: ${oe.estado === "verde" ? "probabilidades calibradas." : (oe.valor < 1 ? "el modelo promete más ventas de las que ocurren." : "el modelo promete menos ventas de las que ocurren.")}</p>
+    ${d.diagnostico ? `<p><b>Diagnóstico:</b> ${pill(d.caso === "sin_drift__estable" ? "verde" : "rojo", esc(d.diagnostico))}</p>` : ""}`;
+  grafico("ch_oe", {data:{labels:L, datasets:[linea("O/E global", v("oe_global"), COL.main), umbral(`${U.oe_verde[0]}`, U.oe_verde[0], meses2.length, COL.verde), umbral(`${U.oe_verde[1]}`, U.oe_verde[1], meses2.length, COL.verde)]},
+    options:{plugins:{legend:{display:false}}, scales:{y:{suggestedMin:0.6, suggestedMax:1.4}}}});
+  $("p_sub_decil").textContent = `${med} · color según umbral`;
   const dec = n2.oe_decil;
-  grafico("ch_oedecil", {type:"bar", data:{labels:dec.map(x => x.variable.replace("decil_","D")), datasets:[{label:"O/E del decil", data:dec.map(x => x.valor),
-    backgroundColor:dec.map(x => COLOR_ESTADO[x.estado]||COLOR_ESTADO.info), borderRadius:4, borderSkipped:"start", maxBarThickness:30}]},
-    options:{plugins:{legend:{display:false}, tooltip:{callbacks:{afterLabel:c => ESTADO[dec[c.dataIndex].estado]}}}, scales:{y:{beginAtZero:true, title:{display:true, text:"O/E (color = estado)"}}}}});
-  const esc = n2.tasa_grupo;
-  grafico("ch_escalera", {data:{labels:esc.map(x => x.variable.replace("grupo_","G")), datasets:[barra("Tasa de venta (%)", esc.map(x => x.valor), SERIES[0])]},
-    options:{plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true, title:{display:true, text:"% de venta"}}}}});
-  $("p_vt").innerHTML = `<table><thead><tr><th>Variable</th><th>Máx. diferencia relativa en un tramo (%)</th><th>Estado</th><th>Acción</th></tr></thead><tbody>${
-    n2.var_target.map(x => `<tr><td>${x.variable}</td><td class="n">${fmt(x.valor,1)}</td><td>${chip(x.estado)}</td><td>${x.accion||"–"}</td></tr>`).join("")}</tbody></table>
-    <p class="nota">Compara la tasa de venta por tramo de cada variable frente a la referencia: si cambia la relación entre la variable y el target, es concept drift.</p>`;
+  grafico("ch_oedecil", {type:"bar", data:{labels:dec.map(x => x.variable.replace("decil_","D")), datasets:[{label:"O/E", data:dec.map(x => x.valor),
+    backgroundColor:dec.map(x => COL[x.estado]||COL.info), borderRadius:3, maxBarThickness:28}, umbral("1", 1, dec.length, COL.ref)]},
+    options:{plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true}}}});
+  const grupos = [...new Set(meses2.flatMap(m => D.nivel_2[m].tasa_grupo.map(x => x.variable)))];
+  grafico("ch_grupos_mes", {data:{labels:L, datasets:grupos.map((gname, i) => linea(gname.replace("grupo_","Grupo "),
+    meses2.map(m => (D.nivel_2[m].tasa_grupo.find(x => x.variable === gname)||{}).valor ?? null), `hsl(200 ${60 - i*3}% ${22 + i*6}%)`, {pointRadius:2}))},
+    options:{plugins:{legend:{position:"bottom"}}, scales:{y:{beginAtZero:true, title:{display:true, text:"% de venta"}}}}});
+  $("p_vt").innerHTML = `<table><thead><tr><th>Variable</th><th class="n">Máx. diferencia en un tramo</th></tr></thead><tbody>${
+    n2.var_target.map(x => `<tr><td>${x.variable}</td><td class="n">${pill(x.estado, fmt(x.valor,1) + " %")}</td></tr>`).join("")}</tbody></table>
+    <p class="note">Si cambia la tasa de venta por tramo de una variable, cambió la relación variable-target (concept drift).</p>`;
 }
 
 // ---------- 3. NEGOCIO ----------
 function pintarNegocio(mes) {
-  $("n_v").textContent = fmt(D.negocio_params.valor_cliente); $("n_c").textContent = fmt(D.negocio_params.costo_contacto);
+  $("n_v").textContent = ent(D.negocio_params.valor_cliente); $("n_c").textContent = ent(D.negocio_params.costo_contacto);
   const med = medidoDe(mes);
-  if (!med) { $("n_mes").textContent = "(sin target aún)"; $("n_tabla").innerHTML = "<p>Este mes todavía no tiene target maduro.</p>"; return; }
-  const n2 = D.nivel_2[med];
-  $("n_mes").textContent = `${med} (${ver(n2.modelo)})`;
-  $("n_tabla").innerHTML = tablaIndicadores(n2.indicadores, ["valor_incremental_vs_azar","valor_incremental_por_cliente","ganancia_real_top20","ganancia_esperada_top20","ratio_real_esperada_top20","negocio_cae_vs_referencia"]);
-  const L = meses2.map(m => `${m} (${ver(D.nivel_2[m].modelo)})`), v = k => meses2.map(m => (D.nivel_2[m].indicadores[k]||{}).valor ?? null);
-  grafico("ch_valor", {data:{labels:L, datasets:[barra("Valor incremental vs. azar", v("valor_incremental_vs_azar"), SERIES[0])]},
-    options:{plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true, title:{display:true, text:"Valor"}}}}});
-  grafico("ch_ganancia", {data:{labels:L, datasets:[barra("Ganancia real top 20 %", v("ganancia_real_top20"), SERIES[0]), barra("Ganancia esperada top 20 %", v("ganancia_esperada_top20"), SERIES[1])]},
-    options:{scales:{y:{title:{display:true, text:"Valor"}}}}});
+  if (!med) { $("n_story").innerHTML = "<div class='h'>Sin target todavía.</div>"; return; }
+  const n2 = D.nivel_2[med], ref = n2.ref_negocio || {};
+  const vc = ind2(med,"valor_incremental_por_cliente"), vi = ind2(med,"valor_incremental_vs_azar"), gr = ind2(med,"ganancia_real_top20"), ge = ind2(med,"ganancia_esperada_top20");
+  const dif = ref.valor_incremental_por_cliente ? (vc.valor / ref.valor_incremental_por_cliente - 1) * 100 : null;
+  $("n_story").style.setProperty("--st", COL[vc.estado] || COL.verde);
+  $("n_story").innerHTML = `<div class="e">Lectura del mes · ${med} · ${verAlgo(n2.modelo)}</div>
+    <div class="h">El modelo generó ${ent(vi.valor)} de valor frente a contactar al azar${dif!=null ? `, ${fmt(Math.abs(dif),0)} % ${dif < 0 ? "menos" : "más"} por cliente que su referencia` : ""}.</div>
+    <div class="b">En el 20 % superior se esperaba ganar ${ent(ge.valor)} y se ganó ${ent(gr.valor)}${gr.valor < ge.valor ? ": las probabilidades sobrestiman la venta (ver O/E)." : "."}</div>`;
+  const k = (n, t, d=0, r="") => { const x = ind2(med,n); return kpi(t, x.valor==null ? "–" : (d ? fmt(x.valor,d) : ent(x.valor)), r, clsDe(x.estado)); };
+  $("n_kpis").innerHTML = kpi("Valor incremental del mes", ent(vi.valor), "frente al azar", "hero")
+    + k("valor_incremental_por_cliente","Valor por cliente",2, ref.valor_incremental_por_cliente ? `referencia ${fmt(ref.valor_incremental_por_cliente,2)}` : "")
+    + k("ganancia_real_top20","Ganancia real top 20 %",0,`esperada ${ent(ge.valor)}`)
+    + k("ratio_real_esperada_top20","Real / esperada",2,"1 = cumplió lo prometido");
+  const L = etq(meses2), v = n => meses2.map(m => ind2(m,n).valor ?? null);
+  const refs = meses2.map(m => (D.nivel_2[m].ref_negocio||{}).valor_incremental_por_cliente ?? null);
+  grafico("ch_valor", {data:{labels:L, datasets:[barra("Mes medido", v("valor_incremental_por_cliente"), meses2.map(m => COL[ind2(m,"valor_incremental_por_cliente").estado]||COL.main)),
+    linea("Referencia", refs, COL.ref, {pointRadius:0, borderDash:[5,4]})]}, options:{scales:{y:{beginAtZero:true}}}});
+  grafico("ch_ganancia", {data:{labels:L, datasets:[barra("Real", v("ganancia_real_top20"), COL.main), barra("Esperada", v("ganancia_esperada_top20"), COL.ref)]}});
+  const t = n2.tasa_grupo;
+  $("n_band2").textContent = `Medición ${med}`;
+  const tasas = t.map(x => x.valor), g1 = tasas[0], ult = tasas[tasas.length-1];
+  $("n_kpis2").innerHTML = kpi("Grupo 1", g1==null ? "–" : fmt(g1,1) + " %", "tasa de venta del mejor grupo", "hero")
+    + kpi(`Grupo ${tasas.length}`, ult==null ? "–" : fmt(ult,1) + " %", "tasa del último grupo")
+    + (() => { const x = ind2(med,"orden_grupos_pct"); return kpi("Orden de grupos", fmt(x.valor,0) + " %", "pares en orden", clsDe(x.estado)); })();
+  grafico("ch_escalera", {data:{labels:t.map(x => x.variable.replace("grupo_","")), datasets:[barra("Tasa de venta (%)", tasas, COL.main)]},
+    options:{plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true, title:{display:true, text:"% de venta"}}}}});
 }
 
 // ---------- 4. OPERATIVO ----------
 function pintarOperativo(mes) {
-  $("o_tabla").innerHTML = tablaIndicadores(D.series_nivel_1[mes], ["n_filas","variacion_volumen_pct","fecha_datos_coincide","duracion_inferencia_s","cpu_pct_max","ram_pct_max"]);
-  const M = D.meses, L = etiquetasMes(M), v = k => M.map(m => (D.series_nivel_1[m][k]||{}).valor ?? null), t = U.tecnologicos || {};
-  const ds = [barra("Duración de la inferencia (s)", v("duracion_inferencia_s"), SERIES[0])];
-  if (t.tiempo_total_s) ds.push(umbral(`Ámbar desde ${t.tiempo_total_s[0]} s`, t.tiempo_total_s[0], M.length, COLOR_ESTADO.ambar));
-  grafico("ch_dur", {data:{labels:L, datasets:ds}, options:{scales:{y:{beginAtZero:true, title:{display:true, text:"segundos"}}}}});
-  grafico("ch_filas", {data:{labels:L, datasets:[barra("Clientes puntuados", v("n_filas"), SERIES[0])]},
-    options:{plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true, title:{display:true, text:"clientes"}}}}});
+  const k = (n, t, d=0, r="") => { const x = ind1(mes,n); return kpi(t, x.valor==null ? "–" : fmt(x.valor,d), r, clsDe(x.estado)); };
+  const t = U.tecnologicos || {};
+  $("o_kpis").innerHTML = k("n_filas","Clientes puntuados",0,`partición ${mes}`) + k("variacion_volumen_pct","Variación de volumen (%)",1,`vs. mes anterior · rojo > ${(t.variacion_filas_pct||[])[1]||"–"} %`)
+    + k("duracion_inferencia_s","Duración (s)",0,`ámbar desde ${(t.tiempo_total_s||[])[0]||"–"} s`)
+    + k("duracion_vs_mediana","Duración / mediana",2,ind1(mes,"duracion_mediana_previa_s").valor==null ? "sin meses previos" : `mediana ${fmt(ind1(mes,"duracion_mediana_previa_s").valor,0)} s · ámbar > ${(t.duracion_vs_mediana||[])[0]||"–"} ×, rojo > ${(t.duracion_vs_mediana||[])[1]||"–"} ×`) + k("cpu_pct_max","CPU pico (%)",1,`ámbar desde ${(t.cpu_pct||[])[0]||"–"} %`)
+    + k("ram_pct_max","RAM pico (%)",1,`ámbar desde ${(t.ram_pct||[])[0]||"–"} %`);
+  const c = (m, n, d=0) => { const x = ind1(m,n); return x.valor==null ? "–" : pill(x.estado, fmt(x.valor,d)); };
+  // Alertas en lenguaje del tablero del profesor: volumen con conteos y duracion frente a su mediana
+  const av = [], vol = ind1(mes,"variacion_volumen_pct"), prev = ind1(mes,"n_filas_mes_anterior").valor ?? (M.indexOf(mes) > 0 ? ind1(M[M.indexOf(mes)-1],"n_filas").valor : null), dm = ind1(mes,"duracion_vs_mediana");
+  if (["ambar","rojo"].includes(vol.estado)) av.push(`${pill(vol.estado, vol.estado === "rojo" ? "Rojo" : "Ámbar")} Volumen: llegaron ${ent(ind1(mes,"n_filas").valor)} clientes frente a ${ent(prev)} del mes anterior (${fmt(vol.valor,1)} %). ${vol.accion||""}`);
+  if (["ambar","rojo"].includes(dm.estado)) av.push(`${pill(dm.estado, dm.estado === "rojo" ? "Rojo" : "Ámbar")} Duración: ${fmt(ind1(mes,"duracion_inferencia_s").valor,0)} s, ${fmt(dm.valor,2)} × la mediana (${fmt(ind1(mes,"duracion_mediana_previa_s").valor,0)} s). ${dm.accion||""}`);
+  if (ind1(mes,"fecha_datos_coincide").estado === "rojo") av.push(`${pill("rojo","Rojo")} La fecha de los datos no es la esperada.`);
+  $("o_alertas").innerHTML = av.length ? av.map(x => `<p>${x}</p>`).join("") : `<p>${pill("verde","Verde")} Ejecución normal: volumen, fecha y duración dentro de los umbrales.</p>`;
+  $("o_tabla").innerHTML = `<table><thead><tr><th>Partición</th><th>Modelo</th><th>Fecha de datos</th><th class="n">Clientes</th><th>Variación %</th><th>Duración (s)</th><th>Duración / mediana</th><th>CPU %</th><th>RAM %</th><th>Estado</th></tr></thead><tbody>${
+    M.slice().reverse().map(m => { const e = peor(["variacion_volumen_pct","fecha_datos_coincide","duracion_inferencia_s","duracion_vs_mediana","cpu_pct_max","ram_pct_max"].map(x => ind1(m,x).estado));
+      return `<tr${m === mes ? ' class="sel"' : ""}><td><b>${m}</b></td><td>${ver(D.vigente[m])}</td><td>${ind1(m,"fecha_datos_coincide").valor === 1 ? pill("verde","coincide") : c(m,"fecha_datos_coincide")}</td>
+      <td class="n">${ent(ind1(m,"n_filas").valor)}</td><td>${c(m,"variacion_volumen_pct",1)}</td><td>${c(m,"duracion_inferencia_s")}</td><td>${c(m,"duracion_vs_mediana",2)}</td><td>${c(m,"cpu_pct_max",1)}</td><td>${c(m,"ram_pct_max",1)}</td>
+      <td>${pill(e, {verde:"estable",ambar:"vigilar",rojo:"atender",info:"–"}[e])}</td></tr>`; }).join("")}</tbody></table>`;
+  const L = etq(M), v = n => M.map(m => ind1(m,n).valor ?? null);
+  grafico("ch_dur", {data:{labels:L, datasets:[barra("Duración (s)", v("duracion_inferencia_s"), M.map(m => COL[ind1(m,"duracion_vs_mediana").estado]||COL.main)),
+    linea("Mediana de meses previos (s)", v("duracion_mediana_previa_s"), COL.ref)]}, options:{plugins:{legend:{display:true}}, scales:{y:{beginAtZero:true}}}});
+  grafico("ch_filas", {data:{labels:L, datasets:[barra("Clientes", v("n_filas"), M.map(m => COL[ind1(m,"variacion_volumen_pct").estado]||COL.main))]},
+    options:{plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true}}}});
 }
 
-// ---------- 5. CD/CT ----------
+// ---------- 5. CHAMPION / CHALLENGER ----------
 function pintarCDCT() {
-  const r = x => x ? `v${x.version}${x.algoritmo ? " · " + x.algoritmo : ""}` : "—";
-  $("x_registry").innerHTML = [["@champion", reg.champion, "Modelo que puntúa cada mes"], ["@champion_anterior", reg.champion_anterior, "A esta versión se revierte en un paso"],
-    ["@challenger", reg.challenger, D.challenger_pendiente ? "Esperando aprobación humana" : "Ninguno pendiente"]].map(([t, x, n]) =>
-    `<div class="card"><h3>${t}</h3><div class="kpi">${r(x)}</div><div class="nota">${n}</div></div>`).join("");
+  const r = x => x ? `v${x.version}${x.algoritmo ? " " + x.algoritmo : ""}` : "—";
+  $("x_kpis").innerHTML = kpi("@champion", r(reg.champion), "puntúa cada mes", "hero") + kpi("@champion_anterior", r(reg.champion_anterior), "reversión en un paso")
+    + kpi("@challenger", r(reg.challenger), D.challenger_pendiente ? "esperando aprobación" : "ninguno pendiente", D.challenger_pendiente ? "warn" : "")
+    + kpi("Challengers evaluados", D.comparaciones.length, `${D.comparaciones.filter(c => c.resultado === "gana").length} ganó · ${D.comparaciones.filter(c => c.demostracion).length} de demostración`);
   const P = D.politicas, g = P.gatillo, a = P.aceptacion;
   $("x_politicas").innerHTML = `<table><tbody>
-    <tr><th>Gatillo (D20)</th><td>Diagnóstico ${g.casos.map(c => "<code>" + c + "</code>").join(" o ")} confirmado en <b>${g.meses_confirmacion}</b> meses medidos seguidos,
-      o caída de Gini ≥ <b>${g.gini_caida_inmediata_pts}</b> pts en un mes. ${g.bloquear_si_pendiente ? "Un solo challenger a la vez." : ""}</td></tr>
-    <tr><th>Ventana del challenger</th><td>${P.ventana_meses} meses de entrenamiento + 1 de referencia, corridos en el tiempo; ambos se comparan en el mes que ninguno vio.</td></tr>
-    <tr><th>Aceptación (D21)</th><td>Gini ≥ champion + <b>${a.gini_margen_pts}</b> pt${a.oe_en_verde ? `, O/E en [${U.oe_verde[0]}, ${U.oe_verde[1]}]` : ""}${a.negocio_no_peor ? ", ganancia real del top 20 % no peor" : ""}.</td></tr>
-    <tr><th>Aprobación</th><td><b>${P.modo_aprobacion}</b>: la persona responsable aprueba solo un challenger que ganó la política; la reversión devuelve @champion a @champion_anterior.</td></tr></tbody></table>`;
-  const url = `${D.airflow_url}/dags/${D.dag_aprobacion}/grid`;
+    <tr><th>Gatillo</th><td>Concept drift ${g.meses_confirmacion} meses medidos seguidos, o caída de Gini ≥ ${g.gini_caida_inmediata_pts} pts.${g.bloquear_si_pendiente ? " Un challenger a la vez." : ""}</td></tr>
+    <tr><th>Aceptación</th><td>Gini ≥ champion + ${a.gini_margen_pts} pt${a.oe_en_verde ? ` · O/E en ${U.oe_verde[0]}–${U.oe_verde[1]}` : ""}${a.negocio_no_peor ? " · ganancia top 20 % no peor" : ""}.</td></tr>
+    <tr><th>Aprobación</th><td>${P.modo_aprobacion}: una persona aprueba; revertir devuelve el champion anterior.</td></tr></tbody></table>`;
   const conf = acc => JSON.stringify(acc === "revertir" ? {accion:"revertir", responsable:"<nombre>", motivo:"<motivo>"}
     : {accion:acc, version: reg.challenger ? reg.challenger.version : "<version>", responsable:"<nombre>", motivo:"<motivo>"});
-  $("x_boton").innerHTML = `<p>${D.challenger_pendiente ? "<b>Hay un challenger esperando tu decisión.</b>" : "No hay challenger pendiente; se puede revertir el champion si hace falta."}</p>
-    <a class="btn" href="${url}" target="_blank" rel="noopener">Abrir el DAG de aprobación en Airflow</a>
-    <p class="nota">En Airflow: <i>Trigger DAG w/ config</i> con uno de estos JSON (funciona en la máquina donde corre Airflow; la página publicada en GitHub no llega a él):</p>
-    ${["aprobar","rechazar","revertir"].map(acc => `<pre>${esc(conf(acc))}</pre>`).join("")}`;
-  const gm = D.meses.filter(m => D.gatillos[m]);
-  $("x_gatillos").innerHTML = `<table><thead><tr><th>Mes</th><th>Mes medido</th><th>Modelo</th><th>Disparado</th><th>Motivo</th></tr></thead><tbody>${
-    gm.map(m => { const x = D.gatillos[m]; return `<tr><td>${m}</td><td>${x.mes_medido||"–"}</td><td>${ver(x.modelo)}</td><td>${x.disparado ? chip("rojo").replace("■ Rojo","■ Sí") : (x.bloqueado ? chip("ambar").replace("▲ Ámbar","▲ Bloqueado") : chip("verde").replace("● Verde","● No"))}</td><td>${esc(x.motivo)}</td></tr>`; }).join("")}</tbody></table>`;
-  const ok = c => c && c.cumple ? "✓" : "✗";
-  $("x_comp").innerHTML = `<table><thead><tr><th>Challenger</th><th>Gatillo de</th><th>Mes comparación</th><th>Gini champion → challenger</th><th>O/E challenger</th><th>Ganancia top 20 % champion → challenger</th><th>Gini · O/E · Negocio</th><th>Resultado</th></tr></thead><tbody>${
-    D.comparaciones.map(c => `<tr${c.demostracion ? ' class="tachado"' : ""}><td>v${c.version} · ${c.algoritmo}<div class="nota">entrena p${c.challenger.periodos_entrenamiento[0]}–p${c.challenger.periodos_entrenamiento.slice(-1)[0]}, ref. p${c.challenger.periodo_referencia}</div>${c.demostracion ? `<span class="etq">demostración: ${esc(c.demostracion)}</span>` : ""}</td>
-      <td>${esc(c.origen_gatillo)}</td><td>${c.mes_comparacion}</td><td class="n">${fmt(c.champion.gini_pct,1)} → <b>${fmt(c.challenger.gini_pct,1)}</b></td><td class="n">${fmt(c.challenger.oe_global,2)}</td>
-      <td class="n">${fmt(c.champion.ganancia_real_top)} → <b>${fmt(c.challenger.ganancia_real_top)}</b></td>
-      <td>${ok(c.criterios.gini)} · ${ok(c.criterios.calibracion)} · ${ok(c.criterios.negocio)}</td><td>${c.resultado === "gana" ? chip("verde").replace("● Verde","● Gana") : chip("rojo").replace("■ Rojo","■ Pierde")}</td></tr>`).join("")}</tbody></table>`;
+  $("x_boton").innerHTML = `<p>${D.challenger_pendiente ? "<b>Hay un challenger esperando decisión.</b>" : "No hay challenger pendiente."}</p>
+    <a class="btn" href="${D.airflow_url}/dags/${D.dag_aprobacion}/grid" target="_blank" rel="noopener">Abrir el DAG de aprobación</a>
+    <details><summary>Configuración para <i>Trigger DAG w/ config</i></summary>${["aprobar","rechazar","revertir"].map(acc => `<pre>${esc(conf(acc))}</pre>`).join("")}</details>`;
+  const gm = M.filter(m => D.gatillos[m]);
+  $("x_gatillos").innerHTML = `<table><thead><tr><th>Mes</th><th>Medido</th><th>Modelo</th><th>Disparado</th></tr></thead><tbody>${
+    gm.map(m => { const x = D.gatillos[m];
+      return `<tr title="${esc(x.motivo)}"><td>${m}</td><td>${x.mes_medido||"–"}</td><td>${ver(x.modelo)}</td><td>${x.disparado ? pill("rojo","sí") : x.bloqueado ? pill("ambar","bloqueado") : pill("verde","no")}</td></tr>`; }).join("")}</tbody></table>
+    <p class="note">Pasa el cursor sobre una fila para ver el motivo.</p>`;
+  const ok = c => c && c.cumple ? pill("verde","✓") : pill("rojo","✗");
+  $("x_comp").innerHTML = `<table><thead><tr><th>Challenger</th><th>Mes</th><th class="n">Gini champion → challenger</th><th>Gini</th><th>O/E</th><th>Ganancia</th><th>Resultado</th></tr></thead><tbody>${
+    D.comparaciones.map(c => `<tr${c.demostracion ? ' class="tachado"' : ""}><td><b>v${c.version}</b> ${c.algoritmo}${c.demostracion ? '<span class="etq">demostración</span>' : ""}</td><td>${c.mes_comparacion}</td>
+      <td class="n">${fmt(c.champion.gini_pct,1)} → <b>${fmt(c.challenger.gini_pct,1)}</b></td><td>${ok(c.criterios.gini)}</td><td>${ok(c.criterios.calibracion)} <span class="note">${fmt(c.challenger.oe_global,2)}</span></td>
+      <td>${ok(c.criterios.negocio)}</td><td>${c.resultado === "gana" ? pill("verde","gana") : pill("rojo","pierde")}</td></tr>`).join("")}</tbody></table>`;
   $("x_hist").innerHTML = `<table><thead><tr><th>Fecha</th><th>Acción</th><th>Versión</th><th>Saliente</th><th>Responsable</th><th>Motivo</th></tr></thead><tbody>${
-    D.historial_cd.map(h => `<tr${h.superado ? ' class="tachado"' : ""}><td>${(h.fecha||"").replace("T"," ")}</td><td><b>${h.accion}</b>${h.superado ? '<span class="etq">superada (corrección de la fase 6)</span>' : ""}</td>
-      <td>v${h.version}</td><td>${h.champion_saliente ? "v" + h.champion_saliente : "–"}</td><td>${h.responsable}</td><td class="nota">${esc(h.motivo)}</td></tr>`).join("")}</tbody></table>`;
+    D.historial_cd.map(h => `<tr${h.superado ? ' class="tachado"' : ""}><td>${(h.fecha||"").replace("T"," ").slice(0,16)}</td><td><b>${h.accion}</b>${h.superado ? '<span class="etq">superada</span>' : ""}</td>
+      <td>v${h.version}</td><td>${h.champion_saliente ? "v" + h.champion_saliente : "–"}</td><td>${esc(h.responsable)}</td><td class="note">${esc(h.motivo)}</td></tr>`).join("")}</tbody></table>`;
 }
 
 // ---------- ANALITICA ----------
 function pintarAnalitica() {
   const A = D.analitica;
-  $("a_prob").innerHTML = A.problemas.length ? `<table><thead><tr><th>Mes medido</th><th>Problema de fondo</th><th>Evidencia (cruce)</th><th>Acción</th></tr></thead><tbody>${
-    A.problemas.map(p => `<tr><td>${p.mes}</td><td><b>${p.titulo}</b></td><td class="nota">${p.evidencia}</td><td>${p.accion}</td></tr>`).join("")}</tbody></table>` : "<p>Sin problemas de fondo.</p>";
-  $("a_prev").innerHTML = A.preventivas.length ? `<table><thead><tr><th>Indicador</th><th>Tendencia</th><th>Acción preventiva</th></tr></thead><tbody>${
-    A.preventivas.map(p => `<tr><td><b>${nombre(p.indicador)}</b><div class="nota">${p.pregunta}</div></td><td>${p.detalle}</td><td>${p.accion}</td></tr>`).join("")}</tbody></table>` : "<p>Sin tendencias preocupantes.</p>";
-  $("a_acc").innerHTML = `<ul class="limpia">${A.acciones.map(a => `<li><span class="etq">${a.tipo}</span> ${a.texto}</li>`).join("")}</ul>`;
+  $("a_prob").innerHTML = A.problemas.length ? `<table><thead><tr><th>Mes medido</th><th>Problema</th><th>Evidencia</th><th>Acción</th></tr></thead><tbody>${
+    A.problemas.map(p => `<tr><td>${p.mes}</td><td><b>${esc(p.titulo)}</b></td><td class="note">${esc(p.evidencia)}</td><td>${esc(p.accion)}</td></tr>`).join("")}</tbody></table>` : "<p>Sin problemas de fondo.</p>";
+  $("a_prev").innerHTML = A.preventivas.length ? `<table><thead><tr><th>Señal</th><th>Tendencia</th><th>Acción preventiva</th></tr></thead><tbody>${
+    A.preventivas.map(p => `<tr><td><b>${esc(p.pregunta)}</b></td><td class="note">${esc(p.detalle)}</td><td>${esc(p.accion)}</td></tr>`).join("")}</tbody></table>` : "<p>Sin tendencias preocupantes.</p>";
+  $("a_acc").innerHTML = `<table><thead><tr><th>Tipo</th><th>Acción</th></tr></thead><tbody>${A.acciones.map(a => `<tr><td>${pill(a.tipo === "runbook" ? "ambar" : a.tipo === "resuelto" ? "verde" : "info", esc(a.tipo))}</td><td>${esc(a.texto)}</td></tr>`).join("")}</tbody></table>`;
 }
 
 // ---------- DATOS ----------
 function pintarDatos() {
-  const filas = D.meses.map(m => [m, D.vigente[m], Object.keys(D.series_nivel_1[m]).length, D.nivel_2[m] ? Object.keys(D.nivel_2[m].indicadores).length : 0]);
-  $("d_reg").innerHTML = `<table><thead><tr><th>Partición</th><th>Modelo vigente</th><th>Indicadores nivel 1 (globales)</th><th>Indicadores nivel 2 (globales)</th></tr></thead><tbody>${
+  const filas = M.map(m => [m, D.vigente[m], Object.keys(D.series_nivel_1[m]).length, D.nivel_2[m] ? Object.keys(D.nivel_2[m].indicadores).length : 0]);
+  $("d_reg").innerHTML = `<table><thead><tr><th>Partición</th><th>Modelo</th><th class="n">Indicadores nivel 1</th><th class="n">Indicadores nivel 2</th></tr></thead><tbody>${
     filas.map(f => `<tr><td>${f[0]}</td><td>${f[1]}</td><td class="n">${f[2]}</td><td class="n">${f[3]}</td></tr>`).join("")}</tbody></table>`;
   $("d_copiar").onclick = () => { const csv = ["particion,modelo,indicadores_n1,indicadores_n2"].concat(filas.map(f => f.join(","))).join("\n");
-    navigator.clipboard.writeText(csv).then(() => $("d_ok").textContent = "Copiado.", () => $("d_ok").textContent = "No se pudo copiar."); };
+    navigator.clipboard.writeText(csv).then(() => $("d_ok").textContent = " Copiado.", () => $("d_ok").textContent = " No se pudo copiar."); };
 }
 
 // ---------- Navegación ----------
-function pintarMes() { const m = sel.value; pintarControl(m); pintarPerformance(m); pintarNegocio(m); pintarOperativo(m); }
-document.querySelectorAll(".barra button[data-panel]").forEach(b => b.onclick = () => {
-  document.querySelectorAll(".barra button[data-panel]").forEach(x => x.classList.toggle("activo", x === b));
-  document.querySelectorAll(".panel").forEach(p => p.classList.toggle("visible", p.id === b.dataset.panel));
+function abrir(id) {
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("activo", x.dataset.panel === id));
+  document.querySelectorAll(".panel").forEach(p => p.classList.toggle("visible", p.id === id));
   Object.values(graficos).forEach(g => g.resize());
-});
+}
+function pintarMes() {
+  const m = sel.value, med = medidoDe(m);
+  $("ctl_medido").innerHTML = med ? `<b>${med}</b> · ${verAlgo(D.nivel_2[med].modelo)} (el target de ${m} llega el mes siguiente)` : "sin target todavía";
+  pintarResumen(m); pintarControl(m); pintarPerformance(m); pintarNegocio(m); pintarOperativo(m);
+}
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => abrir(b.dataset.panel));
 sel.onchange = pintarMes;
-pintarInicio(); pintarResumen(); pintarMes(); pintarCDCT(); pintarAnalitica(); pintarDatos();
-// Enlace directo a una pestaña: index.html#cdct, #control, ...
-const inicial = document.querySelector(`.barra button[data-panel="${location.hash.slice(1)}"]`);
-if (inicial) { inicial.click(); window.addEventListener("load", () => setTimeout(() => window.scrollTo(0, 0), 0)); }
+pintarMes(); pintarCDCT(); pintarAnalitica(); pintarDatos();
+const inicial = location.hash.slice(1);
+if (inicial && $(inicial)) abrir(inicial);
 </script>
 </body>
 </html>

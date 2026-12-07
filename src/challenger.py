@@ -7,7 +7,7 @@ El margen de aceptacion se declara en ``config.yaml`` (``monitoreo.challenger``)
 
 Flujo:
   monitoreo (gatillo disparado al medir pC) -> automl_venta_financiera en modo
-  challenger (entrena p(C-6)..p(C-2), backtest y calibracion en p(C-1), alias
+  challenger (entrena p(C-6)..p(C-2), backtest y referencia en p(C-1), alias
   @challenger) -> ``comparar_y_decidir``: champion y challenger puntuan pC, que
   ninguno vio, y se aplica la politica de aceptacion.
   * Pierde: se quita @challenger, el champion sigue y se libera el gatillo.
@@ -60,7 +60,7 @@ def _evaluar(cfg: Dict[str, Any], modelo: Dict[str, Any], ref: Dict[str, Any],
 
     objetivo = cfg.get("columna_objetivo", "target")
     X = preprocesar_mes(cfg, raw.drop(columns=[objetivo]), modelo["preprocesador"])
-    prob = generar_scores(modelo["modelo"], X, ref["calibrador"])
+    prob = generar_scores(modelo["modelo"], X)
     punt = calcular_puntuacion(raw, prob, cfg)["puntuacion_tlv"].to_numpy()
     neg = valor_negocio(cfg, prob, punt, y)
     return {
@@ -124,7 +124,7 @@ def comparar_y_decidir(cfg_run: Dict[str, Any], version_challenger: str, dag_run
     chall = cargar_campeon(cfg, version=version_challenger)
     chall["alias"] = alias_ch
     ref_champ = construir_referencia(cfg, champ)
-    ref_chall = construir_referencia(cfg, chall)  # calibra en su propio mes de referencia
+    ref_chall = construir_referencia(cfg, chall)  # referencia en su propio mes (p(C-1))
 
     objetivo = cfg.get("columna_objetivo", "target")
     raw = pd.read_csv(asegurar_mes(cfg, numero_mes(mes_c)))

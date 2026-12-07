@@ -77,3 +77,27 @@ def test_gatillo_solo_cuenta_meses_del_mismo_champion(cfg):
     # El mes medido no esta en el historial de este modelo: no hay nada que confirmar
     d = evaluar_gatillo(cfg, "p12", "m_v7", {}, None)
     assert not d["disparado"] and not d["bloqueado"]
+
+
+def test_importancia_shap_solo_para_boosting():
+    """Un modelo que no es XGBoost/LightGBM/CatBoost no tiene SHAP nativo: None."""
+    import numpy as np
+    import pandas as pd
+    from sklearn.tree import DecisionTreeClassifier
+    from src.monitoreo import importancia_shap
+    X = pd.DataFrame({"a": np.arange(100.0), "b": np.ones(100)})
+    m = DecisionTreeClassifier(max_depth=2).fit(X, (X["a"] > 50).astype(int))
+    assert importancia_shap(m, X) is None
+
+
+def test_score_es_la_probabilidad_del_modelo_sin_recalibrar(cfg):
+    """El score es predict_proba tal cual; no hay opcion de recalibracion (D10)."""
+    import numpy as np
+    from sklearn.linear_model import LogisticRegression
+    from src.inference import generar_scores
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(500, 3))
+    y = (X[:, 0] + rng.normal(size=500) > 1).astype(int)
+    m = LogisticRegression().fit(X, y)
+    assert "calibracion" not in cfg["inference"]
+    assert np.allclose(generar_scores(m, X), m.predict_proba(X)[:, 1])

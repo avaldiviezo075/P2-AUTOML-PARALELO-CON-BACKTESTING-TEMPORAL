@@ -6,8 +6,13 @@ ejecuta backtesting temporal sobre cada candidato P1, selecciona el
 campeon usando GetBestModel y guarda los artefactos de la corrida.
 
 Modelos base del curso: XGBoost, LightGBM, CatBoost.
-Modelos adicionales: LDA, Naive Bayes Gaussiano, MLP, Arbol de Decision,
-KNN ponderado, SVM lineal.
+Modelos adicionales (Proyecto Final): Arbol de Decision, Random Forest, Extra Trees,
+AdaBoost, Gradient Boosting y HistGradientBoosting de scikit-learn.
+
+Proyecto Final: en el avance (2026-12-05) el profesor recomendo "un modelo de los arboles
+de decisiones o de los boosting" en lugar de los parametricos. Los 6 adicionales de la P1
+(LDA, Naive Bayes, MLP, KNN y SVM lineal; el arbol se mantiene) se reemplazan por
+ensambles de arboles. Se siguen entrenando 9 modelos (3 base + 6 adicionales, P1).
 """
 
 from __future__ import annotations
@@ -18,11 +23,13 @@ from typing import Any, Dict, List
 import catboost
 import lightgbm
 import xgboost
-from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
-from sklearn.naive_bayes import GaussianNB
-from sklearn.neighbors import KNeighborsClassifier
-from sklearn.neural_network import MLPClassifier
-from sklearn.svm import LinearSVC
+from sklearn.ensemble import (
+    AdaBoostClassifier,
+    ExtraTreesClassifier,
+    GradientBoostingClassifier,
+    HistGradientBoostingClassifier,
+    RandomForestClassifier,
+)
 from sklearn.tree import DecisionTreeClassifier
 
 from src.backtesting import ejecutar_backtesting, ejecutar_backtesting_modelo
@@ -63,35 +70,34 @@ def construir_modelos(seed: int) -> Dict[str, Dict[str, Any]]:
             "modelo": catboost.CatBoostClassifier(verbose=0, random_state=seed),
             "hiperparametros": {"verbose": 0},
         },
-        # --- Modelos adicionales ---
-        "lda": {
-            "modelo": LinearDiscriminantAnalysis(),
-            "hiperparametros": {},
-        },
-        "naive_bayes_gaussiano": {
-            "modelo": GaussianNB(),
-            "hiperparametros": {},
-        },
-        "mlp": {
-            "modelo": MLPClassifier(
-                hidden_layer_sizes=(64, 32),
-                max_iter=300,
-                early_stopping=True,
-                random_state=seed,
-            ),
-            "hiperparametros": {"hidden_layer_sizes": [64, 32], "max_iter": 300},
-        },
+        # --- Modelos adicionales: arboles y ensambles de arboles (Proyecto Final) ---
         "arbol_decision": {
             "modelo": DecisionTreeClassifier(random_state=seed, max_depth=8),
             "hiperparametros": {"max_depth": 8},
         },
-        "knn_ponderado": {
-            "modelo": KNeighborsClassifier(weights="distance", n_neighbors=7),
-            "hiperparametros": {"weights": "distance", "n_neighbors": 7},
+        "random_forest": {
+            "modelo": RandomForestClassifier(n_estimators=200, max_depth=10, min_samples_leaf=50,
+                                             random_state=seed, n_jobs=-1),
+            "hiperparametros": {"n_estimators": 200, "max_depth": 10, "min_samples_leaf": 50},
         },
-        "svm_lineal": {
-            "modelo": LinearSVC(random_state=seed, max_iter=5000),
-            "hiperparametros": {"max_iter": 5000},
+        "extra_trees": {
+            "modelo": ExtraTreesClassifier(n_estimators=200, max_depth=10, min_samples_leaf=50,
+                                           random_state=seed, n_jobs=-1),
+            "hiperparametros": {"n_estimators": 200, "max_depth": 10, "min_samples_leaf": 50},
+        },
+        "adaboost": {
+            "modelo": AdaBoostClassifier(n_estimators=100, learning_rate=0.5, random_state=seed),
+            "hiperparametros": {"n_estimators": 100, "learning_rate": 0.5},
+        },
+        "gradient_boosting": {
+            "modelo": GradientBoostingClassifier(n_estimators=100, max_depth=3, subsample=0.8,
+                                                 random_state=seed),
+            "hiperparametros": {"n_estimators": 100, "max_depth": 3, "subsample": 0.8},
+        },
+        "hist_gradient_boosting": {
+            "modelo": HistGradientBoostingClassifier(max_iter=200, learning_rate=0.1,
+                                                     max_leaf_nodes=31, random_state=seed),
+            "hiperparametros": {"max_iter": 200, "learning_rate": 0.1, "max_leaf_nodes": 31},
         },
     }
     return catalogo

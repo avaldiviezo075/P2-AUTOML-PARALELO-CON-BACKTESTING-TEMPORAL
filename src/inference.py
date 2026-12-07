@@ -20,8 +20,6 @@ import joblib
 import numpy as np
 import pandas as pd
 import yaml
-from scipy.special import expit
-from sklearn.linear_model import LogisticRegression
 
 PROJECT_ROOT = str(Path(__file__).resolve().parent.parent)
 if PROJECT_ROOT not in sys.path:
@@ -44,7 +42,7 @@ from src.drift import (  # noqa: E402
     psi,
     psi_categorica,
 )
-from src.evaluation import calcular_auc, obtener_puntajes  # noqa: E402
+from src.evaluation import calcular_auc  # noqa: E402
 
 
 # =============================================================================
@@ -147,91 +145,6 @@ def cargar_campeon(config: Dict[str, Any], version: str | None = None) -> Dict[s
 
 
 # =============================================================================
-# Score y calibracion
-# =============================================================================
-
-def obtener_log_odds(modelo: Any, X: Any) -> np.ndarray:
-    """Devuelve el log-odds continuo de la clase positiva.
-
-    Para Naive Bayes usa la diferencia de log-verosimilitudes conjuntas, que no
-    se satura como ``predict_proba``. Si el modelo no la ofrece, usa el logit de
-    la probabilidad (acotada) o la funcion de decision.
-
-    Args:
-        modelo: Modelo ya entrenado.
-        X: Matriz de features preprocesada.
-
-    Returns:
-        Arreglo 1-D de log-odds.
-    """
-    if hasattr(modelo, "predict_joint_log_proba"):
-        jll = np.asarray(modelo.predict_joint_log_proba(X))
-        clases = list(getattr(modelo, "classes_", [0, 1]))
-        return jll[:, clases.index(1)] - jll[:, clases.index(0)]
-    puntajes, tipo = obtener_puntajes(modelo, X)
-    if tipo == "probabilidad":
-        p = np.clip(puntajes, 1e-12, 1 - 1e-12)
-        return np.log(p / (1 - p))
-    return np.asarray(puntajes, dtype=float)
-
-
-def ajustar_calibrador(log_odds: np.ndarray, y: np.ndarray, metodo: str = "isotonica") -> Dict[str, Any]:
-    """Ajusta la calibracion del score sobre el mes de referencia (los pesos del modelo no cambian).
-
-    Metodos (guia de calibracion de scikit-learn que cita el enunciado):
-
-    * ``"isotonica"`` (Proyecto Final, actualiza D10): regresion isotonica sobre el
-      log-odds. Corrige la forma de la curva (O/E = 1 por decil en la referencia).
-      En la P3 se descarto por crear empates; con ``lda`` se verifico que mantiene
-      los 10 deciles del score (prueba del 2026-12-03 en p6).
-    * ``"platt"`` (P3, D10): sigmoide sobre ``arcsinh(log_odds)`` estandarizado,
-      pensada para las colas extremas del log-odds de GaussianNB.
-
-    Args:
-        log_odds: Log-odds del modelo en un conjunto con target conocido.
-        y: Target binario correspondiente.
-        metodo: ``"isotonica"`` o ``"platt"`` (``inference.calibracion`` de config.yaml).
-
-    Returns:
-        Diccionario serializable con el metodo y sus parametros.
-    """
-    lo = np.asarray(log_odds, dtype=float)
-    if metodo == "isotonica":
-        from sklearn.isotonic import IsotonicRegression
-        iso = IsotonicRegression(out_of_bounds="clip", y_min=1e-6, y_max=1 - 1e-6).fit(lo, y)
-        return {"metodo": "isotonica", "x": [float(v) for v in iso.X_thresholds_],
-                "y": [float(v) for v in iso.y_thresholds_]}
-    t = np.arcsinh(lo)
-    mu = float(np.mean(t))
-    sd = float(np.std(t)) or 1.0
-    z = ((t - mu) / sd).reshape(-1, 1)
-    lr = LogisticRegression(C=1e6, max_iter=1000)
-    lr.fit(z, y)
-    return {"metodo": "platt", "mu": mu, "sd": sd, "a": float(lr.coef_[0][0]), "b": float(lr.intercept_[0])}
-
-
-def aplicar_calibrador(log_odds: np.ndarray, calibrador: Dict[str, Any]) -> np.ndarray:
-    """Convierte log-odds en probabilidad de compra con el calibrador ajustado.
-
-    La isotonica se aplica con interpolacion lineal entre sus umbrales (igual que
-    ``IsotonicRegression.predict``) y recorta fuera del rango visto.
-
-    Args:
-        log_odds: Log-odds del modelo.
-        calibrador: Salida de ``ajustar_calibrador``.
-
-    Returns:
-        Probabilidades en [0, 1].
-    """
-    lo = np.asarray(log_odds, dtype=float)
-    if calibrador.get("metodo") == "isotonica":
-        return np.interp(lo, calibrador["x"], calibrador["y"])
-    t = np.arcsinh(lo)
-    z = (t - calibrador["mu"]) / calibrador["sd"]
-    return expit(calibrador["a"] * z + calibrador["b"])
-
-
-# =============================================================================
 # Referencia del monitoreo (D10, D13)
 # =============================================================================
 
@@ -263,8 +176,8 @@ def construir_referencia(config: Dict[str, Any], campeon: Dict[str, Any], forzar
       1. Lee p6 completo (con target) y le aplica el preprocesador del champion.
       2. Verifica que el AUC del champion en p6 sea el del backtesting guardado
          en su run de MLflow (si no coincide, se detiene: algo cambio).
-      3. Ajusta la calibracion Platt con p6 (mes con target conocido, no usado
-         en el entrenamiento).
+      3. Probabilidad del modelo tal cual (``predict_proba``), sin recalibrar:
+         la calibracion se mide con O/E en el monitoreo (enunciado 4.3).
       4. Guarda cortes y distribuciones de referencia (crudo, preprocesado,
          score y grupos), volumen y fecha de p6, y los scores de p6 por cliente
          (base de la matriz de migracion del primer mes de produccion).
@@ -324,11 +237,8 @@ def construir_referencia(config: Dict[str, Any], campeon: Dict[str, Any], forzar
     if not verificacion["coincide"]:
         raise RuntimeError(f"El AUC del champion en {mes_ref} no coincide con el del entrenamiento: {verificacion}")
 
-    # 3. Calibracion sobre p6 (inference.calibracion: isotonica | platt)
-    lo_ref = obtener_log_odds(modelo, X_ref)
-    calibrador = ajustar_calibrador(lo_ref, y_ref, inf.get("calibracion", "isotonica"))
-    prob_ref = aplicar_calibrador(lo_ref, calibrador)
-    prob_modelo_ref = obtener_puntajes(modelo, X_ref)[0]
+    # 3. Probabilidad del modelo en p6 (sin recalibrar)
+    prob_ref = generar_scores(modelo, X_ref)
 
     # 4. Perfiles de referencia
     raw_ref = raw[features]
@@ -342,11 +252,11 @@ def construir_referencia(config: Dict[str, Any], campeon: Dict[str, Any], forzar
         "filas_por_mes": {mes_ref: int(len(X_ref))},
         "tasa_target_pct": round(float(y_ref.mean() * 100), 4),
         "prob_media_pct": round(float(prob_ref.mean() * 100), 4),
-        "prob_modelo_pct_extremos": round(float(np.mean((prob_modelo_ref < 1e-3) | (prob_modelo_ref > 1 - 1e-3)) * 100), 2),
-        "score_calibrado_valores_unicos": int(pd.Series(prob_ref).nunique()),
-        "score_calibrado_cortes_unicos": len(cortes_score),
-        "score_calibrado_min": float(prob_ref.min()),
-        "score_calibrado_max": float(prob_ref.max()),
+        "prob_modelo_pct_extremos": round(float(np.mean((prob_ref < 1e-3) | (prob_ref > 1 - 1e-3)) * 100), 2),
+        "score_valores_unicos": int(pd.Series(prob_ref).nunique()),
+        "score_cortes_unicos": len(cortes_score),
+        "score_min": float(prob_ref.min()),
+        "score_max": float(prob_ref.max()),
     }
 
     # Grupos de ejecucion de la referencia (cortes de puntuacion fijos)
@@ -375,7 +285,6 @@ def construir_referencia(config: Dict[str, Any], campeon: Dict[str, Any], forzar
         "verificacion_auc": verificacion,
         "auc_referencia": round(auc_ref, 6),
         "gini_referencia": round(2 * auc_ref - 1, 6),
-        "calibrador": calibrador,
         "features": features,
         "categoricas": [c for c in categoricas if c in features],
         "score": perfil_score,
@@ -386,7 +295,7 @@ def construir_referencia(config: Dict[str, Any], campeon: Dict[str, Any], forzar
     with open(ruta_json, "w", encoding="utf-8") as f:
         json.dump(resumen, f, indent=2)
     joblib.dump({"features": features, "encoders": prep["encoders"], "escalador": prep["escalador"],
-                 "calibrador": calibrador, "meses_referencia": [mes_ref],
+                 "meses_referencia": [mes_ref],
                  "version": campeon["version"]}, ruta_pkl)
     print(f"[Referencia] Guardada en {ref_dir}")
     return resumen
@@ -469,18 +378,20 @@ def preprocesar_mes(config: Dict[str, Any], df: pd.DataFrame, referencia: Dict[s
     return pd.DataFrame(referencia["escalador"].transform(x), columns=features, index=x.index)
 
 
-def generar_scores(modelo: Any, X: pd.DataFrame, calibrador: Dict[str, float]) -> np.ndarray:
-    """Calcula la probabilidad de compra calibrada de cada cliente.
+def generar_scores(modelo: Any, X: pd.DataFrame) -> np.ndarray:
+    """Calcula la probabilidad de compra de cada cliente con el modelo tal cual.
+
+    No se recalibra: es ``predict_proba`` del champion. La calibracion se mide
+    con O/E en el monitoreo (enunciado 4.3).
 
     Args:
-        modelo: Campeon del parcial.
+        modelo: Champion (o challenger) cargado del Model Registry.
         X: Mes preprocesado.
-        calibrador: Calibrador de Platt de la referencia.
 
     Returns:
         Probabilidades en [0, 1], una por fila.
     """
-    return aplicar_calibrador(obtener_log_odds(modelo, X), calibrador)
+    return np.asarray(modelo.predict_proba(X)[:, 1], dtype=float)
 
 
 def calcular_corrida_inf(mes: str, version: str, data_hash: str, git_commit: str, config_hash: str) -> str:

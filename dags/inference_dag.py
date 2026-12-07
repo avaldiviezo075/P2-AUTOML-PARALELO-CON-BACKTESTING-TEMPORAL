@@ -6,7 +6,7 @@ Misma forma que el DAG de inferencia del repo del profesor:
   cargar_champion     -> version actual del alias @champion en el Model Registry
   preparar_referencia -> referencia del monitoreo sobre p6 (una vez por version del champion)
   preprocesar         -> preprocesador guardado con el champion (solo transform)
-  generar_scores      -> probabilidad de compra calibrada
+  generar_scores      -> probabilidad de compra (predict_proba)
   posprocesar         -> puntuacion y grupo de ejecucion (regla de la P3)
   registrar_mlflow    -> run de inferencia en MLflow + tiempos de las tareas
 
@@ -216,7 +216,7 @@ def t4_preprocesar(**ctx) -> None:
 
 @_monitorizada("generar_scores")
 def t5_generar_scores(**ctx) -> None:
-    """Calcula la probabilidad de compra calibrada con la version fijada del champion."""
+    """Calcula la probabilidad de compra con la version fijada del champion."""
     import joblib
     from src.inference import cargar_campeon, directorio_referencia, generar_scores
 
@@ -229,7 +229,7 @@ def t5_generar_scores(**ctx) -> None:
     referencia = joblib.load(os.path.join(directorio_referencia(cfg, meta["model_version"]), "referencia.pkl"))
     campeon = cargar_campeon(cfg, version=meta["model_version"])
 
-    scores = generar_scores(campeon["modelo"], X, referencia["calibrador"])
+    scores = generar_scores(campeon["modelo"], X)
     ruta_s = os.path.join(_tmp_dir(run_id), "scores.pkl")
     _dump(scores, ruta_s)
     ti.xcom_push(key="ruta_scores", value=ruta_s)

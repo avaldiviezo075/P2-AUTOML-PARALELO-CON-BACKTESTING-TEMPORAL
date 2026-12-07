@@ -98,6 +98,36 @@ def directorio_monitoreo(cfg: Dict[str, Any], mes: str | None = None) -> str:
 # Referencia adicional del monitoreo (una vez por version del champion)
 # =============================================================================
 
+def importancia_shap(modelo: Any, X: pd.DataFrame) -> Dict[str, float] | None:
+    """Importancia SHAP nativa de los boosting (feedback del avance, 2026-12-05).
+
+    XGBoost (``pred_contribs``), LightGBM (``pred_contrib``) y CatBoost
+    (``ShapValues``) calculan los valores SHAP exactos de sus arboles sin
+    librerias nuevas. Importancia = promedio de |SHAP| por variable (sin la
+    columna del sesgo), normalizada a suma 1. Para otros algoritmos devuelve
+    None y el tablero usa solo la importancia por permutacion.
+    """
+    nombre = type(modelo).__name__
+    try:
+        if nombre == "XGBClassifier":
+            import xgboost as xgb
+            contrib = modelo.get_booster().predict(xgb.DMatrix(X), pred_contribs=True)
+        elif nombre == "LGBMClassifier":
+            contrib = modelo.predict(X, pred_contrib=True)
+        elif nombre == "CatBoostClassifier":
+            from catboost import Pool
+            contrib = modelo.get_feature_importance(Pool(X), type="ShapValues")
+        else:
+            return None
+    except Exception as e:  # pragma: no cover - depende de la libreria instalada
+        print(f"[Monitoreo] SHAP no disponible para {nombre}: {e}")
+        return None
+    valores = np.abs(np.asarray(contrib)[:, : X.shape[1]]).mean(axis=0)
+    total = valores.sum()
+    pesos = valores / total if total > 0 else np.full(len(valores), 1 / len(valores))
+    return {c: round(float(w), 6) for c, w in sorted(zip(X.columns, pesos), key=lambda t: -t[1])}
+
+
 def construir_referencia_monitoreo(cfg: Dict[str, Any], campeon: Dict[str, Any], ref_dir: str,
                                    resumen_ref: Dict[str, Any]) -> Dict[str, Any]:
     """Importancia de variables, tramos variable-target y valor de negocio en p6.
@@ -106,6 +136,8 @@ def construir_referencia_monitoreo(cfg: Dict[str, Any], campeon: Dict[str, Any],
       cualquier algoritmo del AutoML (tablero S13: "Importancia de variables:
       peso de cada variable en el modelo"); se usa para el PSI ponderado y para
       elegir las 5 variables de la relacion variable-target.
+    * Importancia SHAP (solo XGBoost, LightGBM y CatBoost): se guarda y se
+      muestra al lado de la permutacion como contraste (feedback del avance).
     * Tramos variable-target: cortes de cada variable top sobre p6 y tasa del
       target por tramo (base del indicador P(y | X)).
     * Valor de negocio de referencia: ganancia real y esperada del 20 % superior.
@@ -115,7 +147,7 @@ def construir_referencia_monitoreo(cfg: Dict[str, Any], campeon: Dict[str, Any],
     from sklearn.inspection import permutation_importance
     from sklearn.metrics import roc_auc_score
     from src.drive import asegurar_mes
-    from src.inference import aplicar_calibrador, obtener_log_odds, preprocesar_mes
+    from src.inference import generar_scores, preprocesar_mes
     from src.posprocessing import calcular_puntuacion
 
     ruta = os.path.join(ref_dir, "referencia_monitoreo.json")
@@ -138,7 +170,7 @@ def construir_referencia_monitoreo(cfg: Dict[str, Any], campeon: Dict[str, Any],
     idx = rng.choice(len(X), size=n, replace=False)
 
     def _auc(est, Xs, ys):
-        p = aplicar_calibrador(obtener_log_odds(est, Xs), resumen_ref["calibrador"])
+        p = generar_scores(est, Xs)
         return roc_auc_score(ys, p)
 
     imp = permutation_importance(modelo, X.iloc[idx], y[idx], scoring=_auc, n_repeats=3,
@@ -146,6 +178,8 @@ def construir_referencia_monitoreo(cfg: Dict[str, Any], campeon: Dict[str, Any],
     pesos = np.clip(imp.importances_mean, 0, None)
     pesos = pesos / pesos.sum() if pesos.sum() > 0 else np.full(len(pesos), 1 / len(pesos))
     importancia = {c: round(float(w), 6) for c, w in sorted(zip(X.columns, pesos), key=lambda t: -t[1])}
+    # SHAP nativo (solo boosting), sobre la misma muestra; se muestra junto a la permutacion
+    shap = importancia_shap(modelo, X.iloc[idx])
 
     # Tramos variable-target de las top k variables (sobre la variable como entra al modelo)
     k = int(mcfg.get("var_target_top", 5))
@@ -160,11 +194,11 @@ def construir_referencia_monitoreo(cfg: Dict[str, Any], campeon: Dict[str, Any],
                        "pct": {str(i): float(r["size"] / len(y)) for i, r in df_t.iterrows()}}
 
     # Valor de negocio en p6
-    prob = aplicar_calibrador(obtener_log_odds(modelo, X), resumen_ref["calibrador"])
+    prob = generar_scores(modelo, X)
     punt = calcular_puntuacion(raw, prob, cfg)["puntuacion_tlv"].to_numpy()
     negocio = valor_negocio(cfg, prob, punt, y)
 
-    salida = {"importancia": importancia, "tramos_var_target": tramos, "negocio": negocio,
+    salida = {"importancia": importancia, "importancia_shap": shap, "tramos_var_target": tramos, "negocio": negocio,
               "modelo_version": campeon["version"]}
     with open(ruta, "w", encoding="utf-8") as f:
         json.dump(salida, f, indent=2)
@@ -310,6 +344,8 @@ def operativo(ctx: Dict[str, Any], meta: Dict[str, Any], compute: Dict[str, Any]
     n_prev = contar_filas_csv(ruta_prev) if os.path.exists(ruta_prev) else None
     filas.append(_fila(ctx, 1, "operativo", "n_filas", meta["n_filas"]))
     if n_prev:
+        # Conteo del mes anterior: el tablero muestra "llegaron N frente a M" (feedback del avance)
+        filas.append(_fila(ctx, 1, "operativo", "n_filas_mes_anterior", n_prev))
         var = (meta["n_filas"] - n_prev) / n_prev * 100
         filas.append(_fila(ctx, 1, "operativo", "variacion_volumen_pct", var,
                            semaforo(abs(var), *ut["variacion_filas_pct"])))
@@ -326,7 +362,30 @@ def operativo(ctx: Dict[str, Any], meta: Dict[str, Any], compute: Dict[str, Any]
     filas += [_fila(ctx, 1, "operativo", "duracion_inferencia_s", t_total, semaforo(t_total, *ut["tiempo_total_s"])),
               _fila(ctx, 1, "operativo", "cpu_pct_max", cpu, semaforo(cpu, *ut["cpu_pct"])),
               _fila(ctx, 1, "operativo", "ram_pct_max", ram, semaforo(ram, *ut["ram_pct"]))]
+    # Duracion frente a la mediana de los meses anteriores (tablero del profesor:
+    # "duracion <= 1.5 x mediana; ambar hasta 2 x, rojo encima")
+    mediana = mediana_duracion_previa(cfg, mes)
+    if mediana and t_total > 0:
+        filas.append(_fila(ctx, 1, "operativo", "duracion_mediana_previa_s", mediana))
+        ratio = t_total / mediana
+        filas.append(_fila(ctx, 1, "operativo", "duracion_vs_mediana", ratio,
+                           semaforo(ratio, *ut["duracion_vs_mediana"])))
     return filas
+
+
+def mediana_duracion_previa(cfg: Dict[str, Any], mes: str) -> float | None:
+    """Mediana de la duracion de la inferencia en los meses anteriores a ``mes``.
+
+    Lee el historico del nivel 1; None si todavia no hay meses anteriores.
+    """
+    h = leer_historico(cfg, 1)
+    if h is None or h.empty:
+        return None
+    d = h[(h["indicador"] == "duracion_inferencia_s") & (h["fecha"].astype(str) != mes)]
+    d = d[d["fecha"].astype(str).map(numero_mes) < numero_mes(mes)]
+    valores = pd.to_numeric(d["valor"], errors="coerce").dropna()
+    valores = valores[valores > 0]
+    return float(valores.median()) if len(valores) else None
 
 
 # =============================================================================

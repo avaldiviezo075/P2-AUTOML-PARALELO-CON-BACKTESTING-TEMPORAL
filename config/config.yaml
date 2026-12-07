@@ -37,18 +37,23 @@ min_auc_test: 0.55
 # --- Columnas del dataset -----------------------------------------------------
 # columnas_id: columnas identificadoras o exogenas que NO son features.
 #   Se excluyen antes de entrenar (fuga de informacion / no predictivas).
+#   monto, prob_value_contact y grp_campecs06m son variables de negocio: P3 Seccion 5,
+#   "no entran al modelo, solo al posprocesamiento" (el posprocesamiento las lee del
+#   mes crudo). Proyecto Final: al reentrenar se aplica la regla completa (D10-D14).
 columnas_id:
   - "partition"
   - "tip_doc"
   - "key_value"
   - "codunicocli"
   - "prob_value_contact"
+  - "monto"
+  - "grp_campecs06m"
   - "fch_creacion"
   - "p_fecinformacion"
 
 # columnas_categoricas: variables a codificar con LabelEncoder.
+#   (grp_campecs06m ya no es variable del modelo: ver columnas_id)
 columnas_categoricas:
-  - "grp_campecs06m"
   - "ent_1erlntcrallsfm01"
 
 # columna_objetivo: variable binaria a predecir.
@@ -146,11 +151,8 @@ inference:
   # tolerancia_auc: diferencia maxima entre el AUC del champion en el mes de
   #   referencia calculado en la inferencia y el del backtesting del entrenamiento.
   tolerancia_auc: 0.001
-  # calibracion: metodo para convertir el log-odds del champion en probabilidad,
-  #   ajustado en el mes de referencia (p6). "isotonica" (Proyecto Final: O/E = 1
-  #   por decil en p6 y mantiene los 10 deciles con lda) o "platt" (metodo de la P3,
-  #   pensado para GaussianNB). Actualiza la decision D10.
-  calibracion: "isotonica"
+  # La probabilidad es la del modelo tal cual (predict_proba), sin recalibrar:
+  #   el enunciado 4.3 pide MEDIR la calibracion con O/E en el monitoreo.
   output_dir: "data/output/inference"
   referencia_dir: "data/output/inference/referencia"
 
@@ -200,6 +202,8 @@ monitoreo_drift:
   umbrales_tecnologicos:
     variacion_filas_pct: [10, 25]     # |variacion| de filas frente al mes anterior
     tiempo_total_s: [600, 1800]       # suma de tiempos de las tareas del DAG
+    # Tablero del profesor (docs/TABLERO): duracion <= 1.5 x mediana; ambar hasta 2 x, rojo encima
+    duracion_vs_mediana: [1.5, 2.0]   # duracion del mes / mediana de los meses anteriores
     cpu_pct: [80, 95]
     ram_pct: [80, 90]
   # --- Plan de accion por nivel (en esta practica ninguna alerta reentrena) -------
@@ -278,7 +282,7 @@ monitoreo:
   challenger:
     # Si el gatillo se dispara al medir pC (ultimo mes con target), el challenger
     # repite el esquema del champion (5 meses + 1 de referencia) corrido en el tiempo:
-    # entrena p(C-6)..p(C-2), backtest y calibracion en p(C-1), y ambos se comparan en pC,
+    # entrena p(C-6)..p(C-2), backtest y referencia en p(C-1), y ambos se comparan en pC,
     # que ninguno de los dos vio. Con el gatillo de p10 (mide p9): p3-p7 / p8 / p9.
     ventana_meses: 5
     aceptacion:                       # gana solo si cumple TODO en el mes de comparacion
@@ -326,6 +330,9 @@ monitoreo:
     duracion_inferencia_s:
       ambar: "Revisar recursos del DAG."
       rojo: "El DAG tarda demasiado: revisar recursos o el volumen de datos."
+    duracion_vs_mediana:
+      ambar: "El DAG tardo mas de 1.5 veces su mediana: revisar recursos y volumen."
+      rojo: "El DAG tardo mas del doble de su mediana: revisar recursos, volumen o bloqueos."
     cpu_pct_max:
       rojo: "Recursos al limite: revisar la capacidad del entorno."
     ram_pct_max:
@@ -338,7 +345,7 @@ monitoreo:
       rojo: "Gini bajo (< 40 %): el modelo perdio capacidad de ordenar."
     oe_global:
       ambar: "Calibracion desviada: revisar la probabilidad usada en la ganancia esperada."
-      rojo: "Descalibracion: la ganancia esperada no es confiable; recalibrar o gatillar challenger."
+      rojo: "Descalibracion: la ganancia esperada no es confiable; si se repite el mes siguiente, gatillar challenger."
     oe_decil:
       ambar: "Revisar la calibracion del decil."
       rojo: "Decil descalibrado: revisar la regla de negocio que lo usa."
