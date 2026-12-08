@@ -118,7 +118,7 @@ Cambiar una política no requiere cambiar código (enunciado 4.1).
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml), en cada push o pull request a `main`:
 
-1. **pruebas:** pytest (35 pruebas en `tests/`) con `requirements-ci.txt`, sin Airflow ni MLflow.
+1. **pruebas:** pytest (37 pruebas en `tests/`) con `requirements-ci.txt`, sin Airflow ni MLflow.
 2. **imagen:** `docker build` y validación de que los 4 DAG cargan (`tests/validar_dags.py`).
 3. **publicar:** solo en `main` y solo si el repo es público, publica `reports/` en GitHub Pages. Con el repo privado se salta.
 

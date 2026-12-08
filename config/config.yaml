@@ -204,6 +204,9 @@ monitoreo_drift:
     tiempo_total_s: [600, 1800]       # suma de tiempos de las tareas del DAG
     # Tablero del profesor (docs/TABLERO): duracion <= 1.5 x mediana; ambar hasta 2 x, rojo encima
     duracion_vs_mediana: [1.5, 2.0]   # duracion del mes / mediana de los meses anteriores
+    # Tablero del profesor: "reintentos y duplicados en ambar desde el primer caso" (duplicados rojo desde 1 %)
+    duplicados_pct: [0, 1]            # % de filas con cliente repetido en la entrada: ambar > 0, rojo >= 1
+    reintentos: 0                     # reintentos de tareas del DAG de inferencia: ambar si > 0
     cpu_pct: [80, 95]
     ram_pct: [80, 90]
   # --- Plan de accion por nivel (en esta practica ninguna alerta reentrena) -------
@@ -333,6 +336,11 @@ monitoreo:
     duracion_vs_mediana:
       ambar: "El DAG tardo mas de 1.5 veces su mediana: revisar recursos y volumen."
       rojo: "El DAG tardo mas del doble de su mediana: revisar recursos, volumen o bloqueos."
+    duplicados_pct:
+      ambar: "Hay clientes repetidos en la entrada: revisar la carga con el area de datos."
+      rojo: "Duplicados en 1 % o mas de las filas: no usar el score hasta corregir la carga."
+    reintentos_inferencia:
+      ambar: "Alguna tarea del DAG de inferencia necesito reintento: revisar su log en Airflow."
     cpu_pct_max:
       rojo: "Recursos al limite: revisar la capacidad del entorno."
     ram_pct_max:

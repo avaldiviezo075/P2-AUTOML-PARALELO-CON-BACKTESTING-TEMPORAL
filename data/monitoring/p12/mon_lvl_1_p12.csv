@@ -230,8 +230,10 @@ propension_venta_financiera_v1,p12,1,operativo,,n_filas,241600.0,info,,p12
 propension_venta_financiera_v1,p12,1,operativo,,n_filas_mes_anterior,76044.0,info,,p12
 propension_venta_financiera_v1,p12,1,operativo,,variacion_volumen_pct,217.710799,rojo,Carga posiblemente incompleta: validar el archivo antes de usar los scores.,p12
 propension_venta_financiera_v1,p12,1,operativo,,fecha_datos_coincide,1.0,verde,,p12
-propension_venta_financiera_v1,p12,1,operativo,,duracion_inferencia_s,15.424,verde,,p12
-propension_venta_financiera_v1,p12,1,operativo,,cpu_pct_max,17.2,verde,,p12
-propension_venta_financiera_v1,p12,1,operativo,,ram_pct_max,41.7,verde,,p12
-propension_venta_financiera_v1,p12,1,operativo,,duracion_mediana_previa_s,15.356,info,,p12
-propension_venta_financiera_v1,p12,1,operativo,,duracion_vs_mediana,1.004428,verde,,p12
+propension_venta_financiera_v1,p12,1,operativo,,duracion_inferencia_s,17.132,verde,,p12
+propension_venta_financiera_v1,p12,1,operativo,,cpu_pct_max,9.8,verde,,p12
+propension_venta_financiera_v1,p12,1,operativo,,ram_pct_max,46.7,verde,,p12
+propension_venta_financiera_v1,p12,1,operativo,,duracion_mediana_previa_s,19.083,info,,p12
+propension_venta_financiera_v1,p12,1,operativo,,duracion_vs_mediana,0.897762,verde,,p12
+propension_venta_financiera_v1,p12,1,operativo,,duplicados_pct,0.0,verde,,p12
+propension_venta_financiera_v1,p12,1,operativo,,reintentos_inferencia,0.0,verde,,p12

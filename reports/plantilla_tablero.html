@@ -157,7 +157,10 @@ footer{color:var(--fg-3);font-size:12px;padding:0 0 30px}
   </div>
   <div class="band"><h2>III. Performance por grupo de ejecución</h2><span>Lo esperable: grupo 1 &gt; grupo 2 &gt; … en cada partición</span></div>
   <div class="grid g2">
-    <div class="card"><h3>Tasa de venta por grupo de ejecución</h3><div class="sub">Ventas / clientes de cada grupo, mes a mes</div><div class="chart tall"><canvas id="ch_grupos_mes"></canvas></div></div>
+    <div class="card"><h3>Tasa de venta por grupo de ejecución</h3><div class="sub">Ventas / leads gestionados de cada grupo, partición a partición</div><div class="chart tall"><canvas id="ch_grupos_mes"></canvas></div></div>
+    <div class="card left"><h3>Leads gestionados y vendidos</h3><div class="kpis" id="p_leads" style="grid-template-columns:1fr 1fr"></div><div id="p_leads_t"></div><p class="note" id="p_leads_n"></p></div>
+  </div>
+  <div class="grid g2">
     <div class="card"><h3>Relación variable-target</h3><div class="sub">5 variables más importantes · rojo si un tramo cambia más de 30 %</div><div id="p_vt"></div></div>
   </div>
 </section>
@@ -176,13 +179,16 @@ footer{color:var(--fg-3);font-size:12px;padding:0 0 30px}
     <div class="kpis" id="n_kpis2" style="align-content:start"></div>
     <div class="card"><h3>Tasa de éxito por grupo de ejecución</h3><div class="sub">Lo sano es una escalera descendente</div><div class="chart"><canvas id="ch_escalera"></canvas></div></div>
   </div>
+  <div class="band"><h2>III. Detalle por modelo</h2><span>Intentos, éxitos y valor del mes de medición</span></div>
+  <div class="card left"><div id="n_tabla"></div>
+    <p class="note">Valor incremental = intentos × (tasa con modelo − tasa al azar) × valor unitario. Intentos = clientes del 20 % superior; la tasa al azar es la tasa de venta de todo el mes (el dataset no trae grupo de control).</p></div>
 </section>
 
 <!-- 4. OPERATIVO -->
 <section id="operativo" class="panel">
   <div class="band"><h2>I. Ejecución del mes</h2><span>Datos, volumen, duración del DAG de inferencia y recursos</span></div>
   <div class="kpis" id="o_kpis"></div>
-  <div class="card left"><h3>Alertas del mes</h3><div class="sub">Umbrales: volumen frente al mes anterior; duración ≤ 1.5 × mediana (ámbar hasta 2 ×, rojo encima)</div><div id="o_alertas"></div></div>
+  <div class="card left"><h3>Alertas del mes</h3><div class="sub">Umbrales: volumen frente al mes anterior; duración ≤ 1.5 × mediana (ámbar hasta 2 ×, rojo encima); reintentos y duplicados en ámbar desde el primer caso</div><div id="o_alertas"></div></div>
   <div class="card"><div id="o_tabla"></div></div>
   <div class="band"><h2>II. Tendencia operativa</h2><span>Mes a mes</span></div>
   <div class="grid g2">
@@ -304,7 +310,7 @@ function pintarResumen(mes) {
     ["negocio","3. Negocio","¿Sigue generando valor?", med], ["operativo","4. Operativo","¿Corrió a tiempo y completo?", mes]];
   const estadoNivel = (k, m) => { if (!m) return "info";
     if (k === "control") return peor([ind1(m,"psi_score").estado, ind1(m,"psi_ponderado_importancia").estado, ind1(m,"max_variacion_volumen_bucket_pp").estado, ind1(m,"variacion_diagonal_pp").estado]);
-    if (k === "operativo") return peor(["variacion_volumen_pct","fecha_datos_coincide","duracion_inferencia_s","duracion_vs_mediana","cpu_pct_max","ram_pct_max"].map(x => ind1(m,x).estado));
+    if (k === "operativo") return peor(OPER.map(x => ind1(m,x).estado));
     if (k === "performance") return peor(["gini_pct","gini_caida_pts","oe_global","orden_grupos_pct"].map(x => ind2(m,x).estado));
     return peor(["valor_incremental_por_cliente","negocio_cae_vs_referencia"].map(x => ind2(m,x).estado)); };
   const est = Object.fromEntries(niveles.map(([k,,,m]) => [k, estadoNivel(k, m)]));
@@ -341,13 +347,14 @@ function pintarResumen(mes) {
     const d = (D.diagnosticos[m]||{}).diagnostico; const de = d ? (d.caso === "sin_drift__estable" ? "verde" : d.caso === "con_drift__estable" ? "ambar" : "rojo") : "info";
     const c1 = k => { const x = ind1(m,k); return x.valor==null ? "–" : pill(x.estado, fmt(x.valor, k.includes("volumen") ? 1 : 3)); };
     const c2 = (k, d=1) => { const x = n2 ? ind2(md,k) : {}; return x.valor==null ? "–" : pill(x.estado, fmt(x.valor, d)); };
-    return `<tr${m === mes ? ' class="sel"' : ""}><td><b>${m}</b></td><td>${ver(D.vigente[m])}</td><td>${c1("psi_score")}</td><td>${c1("psi_ponderado_importancia")}</td><td>${c1("variacion_volumen_pct")}</td>
+    return `<tr${m === mes ? ' class="sel"' : ""}><td><b>${m}</b></td><td>${ver(D.vigente[m])}</td><td>${c1("psi_score")}</td><td>${c1("psi_ponderado_importancia")}</td><td>${c1("variacion_volumen_pct")}</td><td>${c1("duplicados_pct")}</td>
       <td>${md ? md + " · " + ver(n2.modelo) : "–"}</td><td>${c2("gini_pct")}</td><td>${c2("gini_caida_pts")}</td><td>${c2("oe_global",2)}</td><td>${c2("orden_grupos_pct",0)}</td><td>${c2("valor_incremental_por_cliente",2)}</td>
       <td>${d ? pill(de, esc(d.diagnostico)) : "–"}</td></tr>`; };
-  $("r_tabla").innerHTML = `<table><thead><tr><th>Partición</th><th>Modelo</th><th>PSI score</th><th>PSI variables</th><th>Var. volumen %</th><th>Medición</th><th>Gini %</th><th>Caída Gini</th><th>O/E</th><th>Orden grupos %</th><th>Valor / cliente</th><th>Diagnóstico</th></tr></thead>
+  $("r_tabla").innerHTML = `<table><thead><tr><th>Partición</th><th>Modelo</th><th>PSI score</th><th>PSI variables</th><th>Var. volumen %</th><th>Duplicados %</th><th>Medición</th><th>Gini %</th><th>Caída Gini</th><th>O/E</th><th>Orden grupos %</th><th>Valor / cliente</th><th>Diagnóstico</th></tr></thead>
     <tbody>${M.slice().reverse().map(fila).join("")}</tbody></table>`;
 }
 const SEV = {info:-1, verde:0, ambar:1, rojo:2};
+const OPER = ["variacion_volumen_pct","fecha_datos_coincide","duracion_inferencia_s","duracion_vs_mediana","cpu_pct_max","ram_pct_max","duplicados_pct","reintentos_inferencia"];
 const peor = es => { const v = es.filter(e => e in SEV && e !== "info"); return v.length ? v.reduce((a,b) => SEV[b] > SEV[a] ? b : a) : "info"; };
 
 // ---------- 1. CONTROL ----------
@@ -419,6 +426,24 @@ function pintarPerformance(mes) {
   grafico("ch_grupos_mes", {data:{labels:L, datasets:grupos.map((gname, i) => linea(gname.replace("grupo_","Grupo "),
     meses2.map(m => (D.nivel_2[m].tasa_grupo.find(x => x.variable === gname)||{}).valor ?? null), `hsl(200 ${60 - i*3}% ${22 + i*6}%)`, {pointRadius:2}))},
     options:{plugins:{legend:{position:"bottom"}}, scales:{y:{beginAtZero:true, title:{display:true, text:"% de venta"}}}}});
+  // Leads gestionados y vendidos (tablero S13, Performance III): mes medido frente a la referencia del modelo
+  const rl = n2.ref_leads || {};
+  const rG = (rl.gestionados||[]).reduce((x,y) => x+y, 0), rV = (rl.vendidos||[]).reduce((x,y) => x+y, 0);
+  const lG = ind2(med,"leads_gestionados").valor, lV = ind2(med,"leads_vendidos").valor;
+  const ordenRef = (() => { const t = (rl.gestionados||[]).map((g,i) => rl.vendidos[i] / g); let ok = 0, n = 0;
+    t.forEach((a,i) => t.slice(i+1).forEach(b => { n++; if (a > b) ok++; })); return n ? ok / n * 100 : null; })();
+  const vsRef = (v, r) => v==null || !r ? "sin referencia" : `${v/r >= 1 ? "+" : "−"}${fmt(Math.abs(v/r - 1) * 100,1)} % vs referencia (${ent(r)})`;
+  $("p_leads").innerHTML = lG==null ? "<p class='note'>Sin conteos de leads para este mes.</p>" :
+    kpi(`Leads gestionados (${med})`, ent(lG), vsRef(lG, rG)) + kpi("Leads vendidos", ent(lV), vsRef(lV, rV))
+    + kpi("Eficiencia (vendidos / gestionados)", fmt(lV / lG * 100,2) + " %", rG ? `ref ${fmt(rV / rG * 100,2)} %` : "")
+    + (() => { const x = ind2(med,"orden_grupos_pct"); return kpi("Orden de grupos", fmt(x.valor,0) + " %", ordenRef==null ? "" : `ref ${fmt(ordenRef,0)} %`, clsDe(x.estado)); })();
+  const ult6 = meses2.filter(m => parseInt(m.slice(1)) <= parseInt(med.slice(1))).slice(-6).reverse();
+  $("p_leads_t").innerHTML = `<table><thead><tr><th>Partición</th><th class="n">Gestionados</th><th class="n">Vendidos</th><th class="n">Eficiencia</th><th class="n">Gini</th><th class="n">Orden grupos</th></tr></thead><tbody>${
+    ult6.map(m => { const g_ = ind2(m,"leads_gestionados").valor, v_ = ind2(m,"leads_vendidos").valor, o = ind2(m,"orden_grupos_pct");
+      return `<tr${m === med ? ' class="sel"' : ""}><td><b>${m}</b></td><td class="n">${ent(g_)}</td><td class="n">${ent(v_)}</td><td class="n">${g_ ? fmt(v_ / g_ * 100,2) + " %" : "–"}</td>
+      <td class="n">${fmt(ind2(m,"gini_pct").valor,1)} %</td><td class="n">${o.valor==null ? "–" : pill(o.estado, fmt(o.valor,0) + " %")}</td></tr>`; }).join("")}</tbody></table>`;
+  const nG = n2.tasa_grupo.length, pares = nG * (nG - 1) / 2;
+  $("p_leads_n").textContent = `Orden de grupos = % de pares de grupos (de ${pares}) en los que el grupo superior vende más que el inferior. 100 % es una escalera perfecta; ámbar bajo ${U.orden_grupos_pct[0]} %, rojo bajo ${U.orden_grupos_pct[1]} %. Gestionados = clientes del grupo con target medido.`;
   $("p_vt").innerHTML = `<table><thead><tr><th>Variable</th><th class="n">Máx. diferencia en un tramo</th></tr></thead><tbody>${
     n2.var_target.map(x => `<tr><td>${x.variable}</td><td class="n">${pill(x.estado, fmt(x.valor,1) + " %")}</td></tr>`).join("")}</tbody></table>
     <p class="note">Si cambia la tasa de venta por tramo de una variable, cambió la relación variable-target (concept drift).</p>`;
@@ -454,6 +479,12 @@ function pintarNegocio(mes) {
     + (() => { const x = ind2(med,"orden_grupos_pct"); return kpi("Orden de grupos", fmt(x.valor,0) + " %", "pares en orden", clsDe(x.estado)); })();
   grafico("ch_escalera", {data:{labels:t.map(x => x.variable.replace("grupo_","")), datasets:[barra("Tasa de venta (%)", tasas, COL.main)]},
     options:{plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true, title:{display:true, text:"% de venta"}}}}});
+  // Detalle por modelo (tablero S13, Negocio III): intentos, exitos y valor del mes de medicion
+  const it = ind2(med,"intentos_top20").valor, ex = ind2(med,"exitos_top20").valor, tm = ind2(med,"tasa_top20_pct").valor, ta = ind2(med,"tasa_azar_pct").valor;
+  $("n_tabla").innerHTML = `<table><thead><tr><th>Modelo</th><th>Indicador de éxito</th><th>Medición</th><th class="n">Intentos</th><th class="n">Éxitos</th><th class="n">Tasa</th><th class="n">Tasa al azar</th><th class="n">Lift</th><th class="n">Valor incremental</th><th class="n">Δ vs referencia</th></tr></thead><tbody>
+    <tr><td><b>${esc(verAlgo(n2.modelo))}</b></td><td>Ventas (20 % superior)</td><td>${med}</td><td class="n">${ent(it)}</td><td class="n">${ent(ex)}</td><td class="n">${tm==null ? "–" : fmt(tm,1) + " %"}</td>
+    <td class="n">${ta==null ? "–" : fmt(ta,1) + " %"}</td><td class="n">${tm==null || !ta ? "–" : fmt(tm / ta,2) + " ×"}</td><td class="n">${ent(vi.valor)}</td>
+    <td class="n">${dif==null ? "–" : pill(vc.estado, `${dif >= 0 ? "+" : "−"}${fmt(Math.abs(dif),0)} % por cliente`)}</td></tr></tbody></table>`;
 }
 
 // ---------- 4. OPERATIVO ----------
@@ -463,18 +494,22 @@ function pintarOperativo(mes) {
   $("o_kpis").innerHTML = k("n_filas","Clientes puntuados",0,`partición ${mes}`) + k("variacion_volumen_pct","Variación de volumen (%)",1,`vs. mes anterior · rojo > ${(t.variacion_filas_pct||[])[1]||"–"} %`)
     + k("duracion_inferencia_s","Duración (s)",0,`ámbar desde ${(t.tiempo_total_s||[])[0]||"–"} s`)
     + k("duracion_vs_mediana","Duración / mediana",2,ind1(mes,"duracion_mediana_previa_s").valor==null ? "sin meses previos" : `mediana ${fmt(ind1(mes,"duracion_mediana_previa_s").valor,0)} s · ámbar > ${(t.duracion_vs_mediana||[])[0]||"–"} ×, rojo > ${(t.duracion_vs_mediana||[])[1]||"–"} ×`) + k("cpu_pct_max","CPU pico (%)",1,`ámbar desde ${(t.cpu_pct||[])[0]||"–"} %`)
-    + k("ram_pct_max","RAM pico (%)",1,`ámbar desde ${(t.ram_pct||[])[0]||"–"} %`);
+    + k("ram_pct_max","RAM pico (%)",1,`ámbar desde ${(t.ram_pct||[])[0]||"–"} %`)
+    + k("duplicados_pct","Duplicados (%)",1,"filas con cliente repetido") + k("reintentos_inferencia","Reintentos",0,"tareas del DAG de inferencia")
+    + kpi("Llegada de datos", "no disponible", "el dataset del curso no trae fecha de llegada");
   const c = (m, n, d=0) => { const x = ind1(m,n); return x.valor==null ? "–" : pill(x.estado, fmt(x.valor,d)); };
   // Alertas en lenguaje del tablero del profesor: volumen con conteos y duracion frente a su mediana
   const av = [], vol = ind1(mes,"variacion_volumen_pct"), prev = ind1(mes,"n_filas_mes_anterior").valor ?? (M.indexOf(mes) > 0 ? ind1(M[M.indexOf(mes)-1],"n_filas").valor : null), dm = ind1(mes,"duracion_vs_mediana");
   if (["ambar","rojo"].includes(vol.estado)) av.push(`${pill(vol.estado, vol.estado === "rojo" ? "Rojo" : "Ámbar")} Volumen: llegaron ${ent(ind1(mes,"n_filas").valor)} clientes frente a ${ent(prev)} del mes anterior (${fmt(vol.valor,1)} %). ${vol.accion||""}`);
   if (["ambar","rojo"].includes(dm.estado)) av.push(`${pill(dm.estado, dm.estado === "rojo" ? "Rojo" : "Ámbar")} Duración: ${fmt(ind1(mes,"duracion_inferencia_s").valor,0)} s, ${fmt(dm.valor,2)} × la mediana (${fmt(ind1(mes,"duracion_mediana_previa_s").valor,0)} s). ${dm.accion||""}`);
+  [["duplicados_pct","Duplicados",1,"% de filas con cliente repetido"],["reintentos_inferencia","Reintentos",0,"reintento(s) de tareas del DAG"]].forEach(([n,t,d,u]) => { const x = ind1(mes,n);
+    if (["ambar","rojo"].includes(x.estado)) av.push(`${pill(x.estado, x.estado === "rojo" ? "Rojo" : "Ámbar")} ${t}: ${fmt(x.valor,d)} ${u}. ${x.accion||""}`); });
   if (ind1(mes,"fecha_datos_coincide").estado === "rojo") av.push(`${pill("rojo","Rojo")} La fecha de los datos no es la esperada.`);
-  $("o_alertas").innerHTML = av.length ? av.map(x => `<p>${x}</p>`).join("") : `<p>${pill("verde","Verde")} Ejecución normal: volumen, fecha y duración dentro de los umbrales.</p>`;
-  $("o_tabla").innerHTML = `<table><thead><tr><th>Partición</th><th>Modelo</th><th>Fecha de datos</th><th class="n">Clientes</th><th>Variación %</th><th>Duración (s)</th><th>Duración / mediana</th><th>CPU %</th><th>RAM %</th><th>Estado</th></tr></thead><tbody>${
-    M.slice().reverse().map(m => { const e = peor(["variacion_volumen_pct","fecha_datos_coincide","duracion_inferencia_s","duracion_vs_mediana","cpu_pct_max","ram_pct_max"].map(x => ind1(m,x).estado));
+  $("o_alertas").innerHTML = av.length ? av.map(x => `<p>${x}</p>`).join("") : `<p>${pill("verde","Verde")} Ejecución normal: volumen, fecha, duración, duplicados y reintentos dentro de los umbrales.</p>`;
+  $("o_tabla").innerHTML = `<table><thead><tr><th>Partición</th><th>Modelo</th><th>Fecha de datos</th><th class="n">Clientes</th><th>Variación %</th><th>Duración (s)</th><th>Duración / mediana</th><th>CPU %</th><th>RAM %</th><th>Duplicados %</th><th>Reintentos</th><th>Estado</th></tr></thead><tbody>${
+    M.slice().reverse().map(m => { const e = peor(OPER.map(x => ind1(m,x).estado));
       return `<tr${m === mes ? ' class="sel"' : ""}><td><b>${m}</b></td><td>${ver(D.vigente[m])}</td><td>${ind1(m,"fecha_datos_coincide").valor === 1 ? pill("verde","coincide") : c(m,"fecha_datos_coincide")}</td>
-      <td class="n">${ent(ind1(m,"n_filas").valor)}</td><td>${c(m,"variacion_volumen_pct",1)}</td><td>${c(m,"duracion_inferencia_s")}</td><td>${c(m,"duracion_vs_mediana",2)}</td><td>${c(m,"cpu_pct_max",1)}</td><td>${c(m,"ram_pct_max",1)}</td>
+      <td class="n">${ent(ind1(m,"n_filas").valor)}</td><td>${c(m,"variacion_volumen_pct",1)}</td><td>${c(m,"duracion_inferencia_s")}</td><td>${c(m,"duracion_vs_mediana",2)}</td><td>${c(m,"cpu_pct_max",1)}</td><td>${c(m,"ram_pct_max",1)}</td><td>${c(m,"duplicados_pct",1)}</td><td>${c(m,"reintentos_inferencia")}</td>
       <td>${pill(e, {verde:"estable",ambar:"vigilar",rojo:"atender",info:"–"}[e])}</td></tr>`; }).join("")}</tbody></table>`;
   const L = etq(M), v = n => M.map(m => ind1(m,n).valor ?? null);
   grafico("ch_dur", {data:{labels:L, datasets:[barra("Duración (s)", v("duracion_inferencia_s"), M.map(m => COL[ind1(m,"duracion_vs_mediana").estado]||COL.main)),

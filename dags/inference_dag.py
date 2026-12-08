@@ -93,7 +93,9 @@ def _monitorizada(nombre: str):
             try:
                 return func(**ctx)
             finally:
-                registro = {"tiempo_s": round(time.time() - t0, 3), **capturar_cpu_ram()}
+                # intento: try_number de Airflow (1 = primer intento); el monitoreo cuenta los reintentos
+                registro = {"tiempo_s": round(time.time() - t0, 3), **capturar_cpu_ram(),
+                            "intento": int(getattr(ctx.get("ti"), "try_number", 1) or 1)}
                 ruta = os.path.join(_tmp_dir(_run_id(ctx)), "tareas.json")
                 datos = {}
                 if os.path.exists(ruta):

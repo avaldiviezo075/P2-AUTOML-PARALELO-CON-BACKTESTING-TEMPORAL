@@ -101,3 +101,41 @@ def test_score_es_la_probabilidad_del_modelo_sin_recalibrar(cfg):
     m = LogisticRegression().fit(X, y)
     assert "calibracion" not in cfg["inference"]
     assert np.allclose(generar_scores(m, X), m.predict_proba(X)[:, 1])
+
+
+def test_leads_por_grupo_y_valor_incremental_del_tablero(cfg):
+    """Leads gestionados/vendidos por grupo y valor incremental = intentos x (tasa modelo - tasa azar) x valor."""
+    from src.monitoreo import leads_por_grupo, valor_negocio
+    leads = leads_por_grupo([2, 1, 1, 2, 3], np.array([0, 1, 0, 1, 0]))
+    assert leads == {"grupos": [1, 2, 3], "gestionados": [2, 2, 1], "vendidos": [1, 1, 0]}
+    rng = np.random.default_rng(1)
+    prob = rng.uniform(size=1000)
+    y = (rng.uniform(size=1000) < prob).astype(int)
+    neg = valor_negocio(cfg, prob, prob, y)
+    v = float(cfg["metrica_negocio"]["valor_cliente"])
+    esperado = neg["n_top"] * (neg["tasa_top_pct"] - neg["tasa_azar_pct"]) / 100 * v
+    assert abs(neg["valor_incremental"] - esperado) < 1.0
+    assert neg["ventas_top"] == round(neg["n_top"] * neg["tasa_top_pct"] / 100)
+
+
+def test_operativo_duplicados_y_reintentos_en_ambar_desde_el_primer_caso(cfg, monkeypatch):
+    """Tablero S13: "reintentos y duplicados en ambar desde el primer caso"."""
+    import sys
+    import types
+    # src.monitoring importa psutil (no esta en requirements-ci.txt); aqui no se mide CPU
+    monkeypatch.setitem(sys.modules, "psutil", sys.modules.get("psutil") or types.ModuleType("psutil"))
+    from src.monitoreo import operativo
+    ctx = {"cfg": cfg, "mes": "p99", "modelo": "m_v1", "ref": {"fechas_referencia": {"p6": 20220801}}}
+    meta = {"n_filas": 4, "fecha": 20220801}
+    col = cfg["inference"]["columna_id"]
+    tareas = {"a": {"tiempo_s": 1.0, "intento": 1}, "b": {"tiempo_s": 1.0, "intento": 2}}
+    filas = operativo(ctx, meta, {"tareas_dag": tareas}, pd.DataFrame({col: [1, 2, 2, 3]}))
+    f = {r["indicador"]: r for r in filas}
+    assert f["duplicados_pct"]["valor"] == 25.0 and f["duplicados_pct"]["estado"] == "rojo"
+    assert f["reintentos_inferencia"]["valor"] == 1 and f["reintentos_inferencia"]["estado"] == "ambar"
+    sin = {r["indicador"]: r for r in operativo(ctx, meta, {"tareas_dag": {"a": {"tiempo_s": 1.0, "intento": 1}}},
+                                                 pd.DataFrame({col: [1, 2, 3]}))}
+    assert sin["duplicados_pct"]["estado"] == "verde" and sin["reintentos_inferencia"]["estado"] == "verde"
+    # Corridas antiguas sin "intento": no se inventa el indicador
+    viejo = {r["indicador"] for r in operativo(ctx, meta, {"tareas_dag": {"a": {"tiempo_s": 1.0}}})}
+    assert "reintentos_inferencia" not in viejo and "duplicados_pct" not in viejo

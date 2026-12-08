@@ -565,10 +565,14 @@ siguiente). Al monitorear `pM`:
 
 - **Nivel 1 (alerta temprana, sin target) de `pM`:** PSI de las variables (crudas y
   preprocesadas), PSI ponderado por la importancia de cada variable, PSI y KL del score, migración
-  entre buckets frente al mes anterior, grupos de ejecución y operativo.
+  entre buckets frente al mes anterior, grupos de ejecución y operativo (volumen, duración frente a
+  su mediana, duplicados en la entrada y reintentos del DAG, como el tablero S13). El día de
+  llegada de los datos (SLA día 3 del tablero S13) no se mide: el dataset del curso no trae la
+  fecha de llegada de cada archivo.
 - **Nivel 2 (directo, con target) de `p(M-1)`:** Gini frente al backtest, O/E global y por decil,
   relación variable-target en las 5 variables más importantes (tasa de venta por tramo frente a p6),
-  orden de los grupos de ejecución y valor de negocio.
+  orden de los grupos de ejecución, leads gestionados y vendidos por grupo, y valor de negocio
+  (intentos, éxitos y valor incremental del 20 % superior frente a la tasa de venta del mes).
 
 **Cómo se confirma el concept drift:** el **diagnóstico cruzado** del enunciado 4.3 combina el
 drift del mes medido (PSI del score o ponderado en ámbar o rojo) con su performance real (caída de
@@ -598,12 +602,13 @@ campaña de ese mes.
 **Qué prueba** (`.github/workflows/ci.yml`, como el `ci.yml` del profesor), en cada push o pull
 request a `main`:
 
-1. **`pruebas`:** pytest con dependencias livianas (`requirements-ci.txt`), 35 pruebas:
+1. **`pruebas`:** pytest con dependencias livianas (`requirements-ci.txt`), 37 pruebas:
    - configuración coherente (umbrales en orden, políticas declaradas, nombre no publicado);
    - PSI, semáforo y los 4 casos del diagnóstico cruzado;
    - las 3 reglas del gatillo;
    - GetBestModel D8;
    - aprobar, rechazar, revertir y reaprobar con un **Model Registry simulado**;
+   - leads por grupo, valor incremental, duplicados y reintentos del tablero S13;
    - que el tablero se genere solo con agregados.
 2. **`imagen`:** construye la imagen Docker del proyecto y verifica que los 4 DAG cargan sin errores.
 3. **`publicar`:** solo en `main`, publica el tablero (`reports/`) en GitHub Pages.

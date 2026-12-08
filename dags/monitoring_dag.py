@@ -213,13 +213,15 @@ def t_drift_grupos(**ctx) -> None:
 
 
 def t_operativo(**ctx) -> None:
+    from src.inference import cargar_mes
     from src.monitoreo import operativo
     cfg = _cfg()
     mes = _mes(ctx, cfg)
     c = _contexto(cfg, mes)
     ruta = os.path.join(c["carpeta"], "compute_logs.json")
     compute = json.load(open(ruta, encoding="utf-8")) if os.path.exists(ruta) else {}
-    _guardar(cfg, mes, "lvl1_operativo", operativo(c, c["meta"], compute))
+    df = cargar_mes(cfg, mes)["df"]  # para el % de duplicados en la entrada
+    _guardar(cfg, mes, "lvl1_operativo", operativo(c, c["meta"], compute, df))
 
 
 def t_performance(**ctx) -> None:

@@ -46,6 +46,8 @@ PREGUNTAS = {
     "duracion_inferencia_s": "¿El DAG de inferencia corre a tiempo?",
     "cpu_pct_max": "¿Hay capacidad de computo suficiente?",
     "ram_pct_max": "¿Hay memoria suficiente?",
+    "duplicados_pct": "¿Llegaron filas duplicadas en la entrada?",
+    "reintentos_inferencia": "¿Alguna tarea del DAG necesito reintento?",
     "gini_pct": "¿El modelo sigue ordenando bien a los clientes?",
     "gini_caida_pts": "¿Cuanto cayo el Gini frente al backtest?",
     "oe_global": "¿Las probabilidades estan bien calibradas (observado / esperado)?",
@@ -62,11 +64,13 @@ NIVEL_1 = {
                 "max_variacion_volumen_bucket_pp", "media_score"],
     "operativo": ["n_filas", "n_filas_mes_anterior", "variacion_volumen_pct", "fecha_datos_coincide",
                   "duracion_inferencia_s", "duracion_mediana_previa_s", "duracion_vs_mediana",
-                  "cpu_pct_max", "ram_pct_max"],
+                  "cpu_pct_max", "ram_pct_max", "duplicados_pct", "reintentos_inferencia"],
 }
 NIVEL_2 = {
-    "performance": ["gini_pct", "gini_referencia_pct", "gini_caida_pts", "oe_global", "orden_grupos_pct"],
-    "negocio": ["valor_incremental_vs_azar", "valor_incremental_por_cliente", "ganancia_real_top20",
+    "performance": ["gini_pct", "gini_referencia_pct", "gini_caida_pts", "oe_global", "orden_grupos_pct",
+                    "leads_gestionados", "leads_vendidos"],
+    "negocio": ["valor_incremental_vs_azar", "valor_incremental_por_cliente", "intentos_top20", "exitos_top20",
+                "tasa_top20_pct", "tasa_azar_pct", "ganancia_real_top20",
                 "ganancia_esperada_top20", "ratio_real_esperada_top20", "negocio_cae_vs_referencia"],
 }
 _SEVERIDAD = {"info": -1, "verde": 0, "ambar": 1, "rojo": 2}
@@ -356,6 +360,9 @@ def construir_datos(cfg: Dict[str, Any]) -> Dict[str, Any]:
                             "indicadores": _indicadores(f, NIVEL_2["performance"] + NIVEL_2["negocio"]),
                             "oe_decil": _por_variable(f, "oe_decil"),
                             "tasa_grupo": _por_variable(f, "tasa_venta_grupo_pct"),
+                            "leads_gestionados_grupo": _por_variable(f, "leads_gestionados_grupo"),
+                            "leads_vendidos_grupo": _por_variable(f, "leads_vendidos_grupo"),
+                            "ref_leads": _referencia_monitoreo(cfg, vig2[mes], refs).get("leads", {}),
                             "var_target": _por_variable(f, "var_target_max_dif_relativa_pct"),
                             "ref_negocio": _referencia_monitoreo(cfg, vig2[mes], refs).get("negocio", {})}
 

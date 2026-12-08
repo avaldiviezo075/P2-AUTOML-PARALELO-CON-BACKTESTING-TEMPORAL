@@ -148,18 +148,29 @@ def construir_referencia_monitoreo(cfg: Dict[str, Any], campeon: Dict[str, Any],
     from sklearn.metrics import roc_auc_score
     from src.drive import asegurar_mes
     from src.inference import generar_scores, preprocesar_mes
-    from src.posprocessing import calcular_puntuacion
+    from src.posprocessing import posprocesar
 
     ruta = os.path.join(ref_dir, "referencia_monitoreo.json")
+    objetivo = cfg.get("columna_objetivo", "target")
+    # Mes de referencia de ESTA version (p6 para v1; un challenger promovido trae el suyo)
+    ruta_ref = asegurar_mes(cfg, numero_mes(resumen_ref["meses_referencia"][0]))
     if os.path.exists(ruta):
         with open(ruta, "r", encoding="utf-8") as f:
-            return json.load(f)
+            salida = json.load(f)
+        if "leads" not in salida:
+            # Referencia creada antes de agregar los leads por grupo: se completa solo esa parte
+            raw = pd.read_csv(ruta_ref)
+            y = raw[objetivo].astype(int).to_numpy()
+            prob = generar_scores(campeon["modelo"], preprocesar_mes(cfg, raw.drop(columns=[objetivo]),
+                                                                    campeon["preprocesador"]))
+            salida["leads"] = leads_por_grupo(posprocesar(raw, prob, cfg)["grupo_ejec_tlv"], y)
+            with open(ruta, "w", encoding="utf-8") as f:
+                json.dump(salida, f, indent=2)
+        return salida
 
     mcfg = cfg["monitoreo"]
-    objetivo = cfg.get("columna_objetivo", "target")
     prep = campeon["preprocesador"]
-    # Mes de referencia de ESTA version (p6 para v1; un challenger promovido trae el suyo)
-    raw = pd.read_csv(asegurar_mes(cfg, numero_mes(resumen_ref["meses_referencia"][0])))
+    raw = pd.read_csv(ruta_ref)
     y = raw[objetivo].astype(int).to_numpy()
     X = preprocesar_mes(cfg, raw.drop(columns=[objetivo]), prep)
     modelo = campeon["modelo"]
@@ -195,11 +206,12 @@ def construir_referencia_monitoreo(cfg: Dict[str, Any], campeon: Dict[str, Any],
 
     # Valor de negocio en p6
     prob = generar_scores(modelo, X)
-    punt = calcular_puntuacion(raw, prob, cfg)["puntuacion_tlv"].to_numpy()
-    negocio = valor_negocio(cfg, prob, punt, y)
+    # Puntuacion y grupo de ejecucion con la misma regla que la inferencia (P3)
+    post_ref = posprocesar(raw, prob, cfg)
+    negocio = valor_negocio(cfg, prob, post_ref["puntuacion_tlv"].to_numpy(), y)
 
     salida = {"importancia": importancia, "importancia_shap": shap, "tramos_var_target": tramos, "negocio": negocio,
-              "modelo_version": campeon["version"]}
+              "leads": leads_por_grupo(post_ref["grupo_ejec_tlv"], y), "modelo_version": campeon["version"]}
     with open(ruta, "w", encoding="utf-8") as f:
         json.dump(salida, f, indent=2)
     return salida
@@ -221,11 +233,25 @@ def valor_negocio(cfg: Dict[str, Any], prob: np.ndarray, puntuacion: np.ndarray,
     real = ventas * v - n_top * c
     esperada = float(np.sum(prob[orden])) * v - n_top * c
     azar = float(np.mean(y)) * n_top * v - n_top * c
-    return {"n_top": n_top, "tasa_top_pct": round(ventas / n_top * 100, 4),
+    # real - azar = intentos x (tasa con modelo - tasa al azar) x valor unitario (tablero S13);
+    # sin grupo de control en el dataset, la tasa al azar es la tasa de venta de todo el mes
+    return {"n_top": n_top, "ventas_top": int(ventas), "tasa_top_pct": round(ventas / n_top * 100, 4),
+            "tasa_azar_pct": round(float(np.mean(y)) * 100, 4),
             "ganancia_real": round(real, 2), "ganancia_esperada": round(esperada, 2),
             "ratio_real_esperada": round(real / esperada, 4) if esperada else None,
             "valor_incremental": round(real - azar, 2),
             "valor_incremental_por_cliente": round((real - azar) / len(y), 4)}
+
+
+def leads_por_grupo(grupos: Any, y: np.ndarray) -> Dict[str, List[int]]:
+    """Leads gestionados y vendidos por grupo de ejecucion (tablero S13, Performance III).
+
+    Gestionados = clientes del grupo con target medido; vendidos = los que compraron.
+    """
+    t = pd.DataFrame({"g": np.asarray(grupos).astype(int), "y": np.asarray(y).astype(int)})
+    t = t.groupby("g")["y"].agg(["size", "sum"]).sort_index()
+    return {"grupos": [int(g) for g in t.index], "gestionados": [int(v) for v in t["size"]],
+            "vendidos": [int(v) for v in t["sum"]]}
 
 
 # =============================================================================
@@ -332,8 +358,10 @@ def drift_grupos(ctx: Dict[str, Any], post: pd.DataFrame) -> List[Dict[str, Any]
     return filas
 
 
-def operativo(ctx: Dict[str, Any], meta: Dict[str, Any], compute: Dict[str, Any]) -> List[Dict[str, Any]]:
-    """Control de ejecucion: volumen, fecha esperada, duracion, CPU y RAM (umbrales de la P3)."""
+def operativo(ctx: Dict[str, Any], meta: Dict[str, Any], compute: Dict[str, Any],
+              df_crudo: pd.DataFrame | None = None) -> List[Dict[str, Any]]:
+    """Control de ejecucion: volumen, fecha esperada, duracion, CPU y RAM (umbrales de la P3),
+    duplicados en la entrada y reintentos del DAG de inferencia (tablero S13)."""
     from src.monitoring import contar_filas_csv
     from src.drive import ruta_mes
     cfg, ref = ctx["cfg"], ctx["ref"]
@@ -370,6 +398,18 @@ def operativo(ctx: Dict[str, Any], meta: Dict[str, Any], compute: Dict[str, Any]
         ratio = t_total / mediana
         filas.append(_fila(ctx, 1, "operativo", "duracion_vs_mediana", ratio,
                            semaforo(ratio, *ut["duracion_vs_mediana"])))
+    # Tablero del profesor (docs/TABLERO): "reintentos y duplicados en ambar desde el primer caso"
+    if df_crudo is not None and len(df_crudo):
+        col_id = cfg["inference"]["columna_id"]
+        dup = float(df_crudo.duplicated(subset=[col_id]).mean() * 100)
+        filas.append(_fila(ctx, 1, "operativo", "duplicados_pct", dup,
+                           "rojo" if dup >= ut["duplicados_pct"][1] else "ambar" if dup > ut["duplicados_pct"][0]
+                           else "verde"))
+    if tareas and all("intento" in t for t in tareas.values()):
+        # Cada tarea guarda su numero de intento (inference_dag._monitorizada); 1 = sin reintento
+        reint = sum(max(int(t["intento"]) - 1, 0) for t in tareas.values())
+        filas.append(_fila(ctx, 1, "operativo", "reintentos_inferencia", reint,
+                           "ambar" if reint > ut["reintentos"] else "verde"))
     return filas
 
 
@@ -453,6 +493,13 @@ def performance_y_negocio(ctx: Dict[str, Any], mes_medido: str, post: pd.DataFra
                    "rojo" if pct_orden < m["orden_grupos_pct"][1] else "ambar" if pct_orden < m["orden_grupos_pct"][0] else "verde"))
     for g_, tasa in tasas.items():
         filas.append(f("tasa_venta_grupo_pct", tasa * 100, "info", f"grupo_{g_}"))
+    # Leads gestionados y vendidos por grupo (tablero S13, Performance III)
+    leads = leads_por_grupo(post["grupo_ejec_tlv"], y)
+    for g_, n_g, v_g in zip(leads["grupos"], leads["gestionados"], leads["vendidos"]):
+        filas.append(f("leads_gestionados_grupo", n_g, "info", f"grupo_{g_}"))
+        filas.append(f("leads_vendidos_grupo", v_g, "info", f"grupo_{g_}"))
+    filas.append(f("leads_gestionados", sum(leads["gestionados"])))
+    filas.append(f("leads_vendidos", sum(leads["vendidos"])))
 
     # Valor de negocio: caida sostenida dos meses frente a la referencia
     neg = valor_negocio(cfg, prob, post["puntuacion_tlv"].to_numpy(), y)
@@ -466,7 +513,11 @@ def performance_y_negocio(ctx: Dict[str, Any], mes_medido: str, post: pd.DataFra
         if len(prev) and float(prev["valor"].iloc[-1]) == 1:
             meses_caida = 2
     est_neg = "rojo" if meses_caida >= m["negocio_meses_sostenida"] else "ambar" if cae else "verde"
-    filas += [f("ganancia_real_top20", neg["ganancia_real"], "info", dim="negocio"),
+    filas += [f("intentos_top20", neg["n_top"], "info", dim="negocio"),
+              f("exitos_top20", neg["ventas_top"], "info", dim="negocio"),
+              f("tasa_top20_pct", neg["tasa_top_pct"], "info", dim="negocio"),
+              f("tasa_azar_pct", neg["tasa_azar_pct"], "info", dim="negocio"),
+              f("ganancia_real_top20", neg["ganancia_real"], "info", dim="negocio"),
               f("ganancia_esperada_top20", neg["ganancia_esperada"], "info", dim="negocio"),
               f("ratio_real_esperada_top20", neg["ratio_real_esperada"], "info", dim="negocio"),
               f("valor_incremental_vs_azar", neg["valor_incremental"], "info", dim="negocio"),

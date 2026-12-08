@@ -15,5 +15,5 @@
   "regla": null,
   "bloqueado": false,
   "motivo": "Sin performance de p6 medida para propension_venta_financiera_v1 (aun sin target, o lo puntuo otra version): el gatillo de este champion cuenta solo sus propios meses.",
-  "fecha_evaluacion": "2026-12-08T14:15:57"
+  "fecha_evaluacion": "2026-12-08T21:10:29"
 }
