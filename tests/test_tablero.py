@@ -70,3 +70,17 @@ def test_html_solo_agregados_y_sin_nombre_del_responsable(cfg, tmp_path, monkeyp
     assert c["tablero"]["responsable_publico"] in html
     for columna in ("codunicocli", "key_value", "tip_doc"):
         assert columna not in html
+
+
+def test_tipo_de_comparacion_gatillo_forzado_o_demostracion(cfg, tmp_path, monkeypatch):
+    """Forzado (4.1) = politica real; demostracion = politica distinta a la de config.yaml."""
+    c, _ = _escenario(cfg, tmp_path, monkeypatch)
+    real = c["monitoreo"]["challenger"]["aceptacion"]
+    relajada = {**real, "gini_margen_pts": 0.0, "oe_en_verde": False}
+    lados = {"version": "1", "algoritmo": "xgb", "gini_pct": 70.0, "oe_global": 1.0, "ganancia_real_top": 1.0}
+    for v, demo, acep in ((2, None, real), (3, "gatillo forzado", real), (4, "politica relajada", relajada)):
+        json.dump({"challenger": {**lados, "version": str(v)}, "champion": lados, "demostracion": demo,
+                   "politica": {"aceptacion": acep}, "resultado": "pierde", "criterios": {}},
+                  open(tmp_path / "monitoring" / "challenger" / f"comparacion_v{v}.json", "w", encoding="utf-8"))
+    tipos = {x["version"]: x["tipo"] for x in construir_datos(c)["comparaciones"]}
+    assert tipos == {"2": "gatillo", "3": "forzado", "4": "demostracion"}

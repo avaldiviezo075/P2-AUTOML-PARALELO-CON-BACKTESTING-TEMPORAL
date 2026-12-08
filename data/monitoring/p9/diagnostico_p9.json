@@ -1,24 +1,25 @@
 {
   "mes": "p9",
   "modelo": "propension_venta_financiera_v1",
-  "algoritmo": "lda",
+  "algoritmo": "xgb",
   "nivel_1": {
     "datos": "rojo",
     "score": "verde",
-    "migracion": "ambar",
+    "migracion": "verde",
     "grupos": "verde",
     "operativo": "verde",
-    "psi_score": 0.042459,
-    "psi_ponderado": 0.049931,
+    "psi_score": 0.016694,
+    "psi_ponderado": 0.056451,
     "con_drift": false
   },
   "nivel_2": {
     "mes_medido": "p8",
+    "modelo_medido": "propension_venta_financiera_v1",
     "performance": "rojo",
     "negocio": "verde",
-    "gini_pct": 66.044189,
-    "gini_caida_pts": -1.665489,
-    "oe_global": 1.369576,
+    "gini_pct": 69.168363,
+    "gini_caida_pts": -1.284763,
+    "oe_global": 1.468136,
     "orden_grupos_pct": 97.777778
   },
   "nota_nivel_2": "",

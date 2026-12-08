@@ -488,7 +488,7 @@ function pintarCDCT() {
   const r = x => x ? `v${x.version}${x.algoritmo ? " " + x.algoritmo : ""}` : "—";
   $("x_kpis").innerHTML = kpi("@champion", r(reg.champion), "puntúa cada mes", "hero") + kpi("@champion_anterior", r(reg.champion_anterior), "reversión en un paso")
     + kpi("@challenger", r(reg.challenger), D.challenger_pendiente ? "esperando aprobación" : "ninguno pendiente", D.challenger_pendiente ? "warn" : "")
-    + kpi("Challengers evaluados", D.comparaciones.length, `${D.comparaciones.filter(c => c.resultado === "gana").length} ganó · ${D.comparaciones.filter(c => c.demostracion).length} de demostración`);
+    + kpi("Challengers evaluados", D.comparaciones.length, `${D.comparaciones.filter(c => c.resultado === "gana").length} ganó · ${D.comparaciones.filter(c => c.tipo === "forzado").length} forzados · ${D.comparaciones.filter(c => c.tipo === "demostracion").length} demostración`);
   const P = D.politicas, g = P.gatillo, a = P.aceptacion;
   $("x_politicas").innerHTML = `<table><tbody>
     <tr><th>Gatillo</th><td>Concept drift ${g.meses_confirmacion} meses medidos seguidos, o caída de Gini ≥ ${g.gini_caida_inmediata_pts} pts.${g.bloquear_si_pendiente ? " Un challenger a la vez." : ""}</td></tr>
@@ -497,16 +497,16 @@ function pintarCDCT() {
   const conf = acc => JSON.stringify(acc === "revertir" ? {accion:"revertir", responsable:"<nombre>", motivo:"<motivo>"}
     : {accion:acc, version: reg.challenger ? reg.challenger.version : "<version>", responsable:"<nombre>", motivo:"<motivo>"});
   $("x_boton").innerHTML = `<p>${D.challenger_pendiente ? "<b>Hay un challenger esperando decisión.</b>" : "No hay challenger pendiente."}</p>
-    <a class="btn" href="${D.airflow_url}/dags/${D.dag_aprobacion}/grid" target="_blank" rel="noopener">Abrir el DAG de aprobación</a>
-    <details><summary>Configuración para <i>Trigger DAG w/ config</i></summary>${["aprobar","rechazar","revertir"].map(acc => `<pre>${esc(conf(acc))}</pre>`).join("")}</details>`;
+    <a class="btn" href="${D.airflow_url}/dags/${D.dag_aprobacion}/trigger" target="_blank" rel="noopener">Abrir el DAG de aprobación</a>
+    <details><summary>Configuración JSON</summary>${["aprobar","rechazar","revertir"].map(acc => `<pre>${esc(conf(acc))}</pre>`).join("")}</details>`;
   const gm = M.filter(m => D.gatillos[m]);
   $("x_gatillos").innerHTML = `<table><thead><tr><th>Mes</th><th>Medido</th><th>Modelo</th><th>Disparado</th></tr></thead><tbody>${
     gm.map(m => { const x = D.gatillos[m];
       return `<tr title="${esc(x.motivo)}"><td>${m}</td><td>${x.mes_medido||"–"}</td><td>${ver(x.modelo)}</td><td>${x.disparado ? pill("rojo","sí") : x.bloqueado ? pill("ambar","bloqueado") : pill("verde","no")}</td></tr>`; }).join("")}</tbody></table>
     <p class="note">Pasa el cursor sobre una fila para ver el motivo.</p>`;
-  const ok = c => c && c.cumple ? pill("verde","✓") : pill("rojo","✗");
+  const ok = c => !c ? "–" : c.cumple ? pill("verde","✓") : pill("rojo","✗");
   $("x_comp").innerHTML = `<table><thead><tr><th>Challenger</th><th>Mes</th><th class="n">Gini champion → challenger</th><th>Gini</th><th>O/E</th><th>Ganancia</th><th>Resultado</th></tr></thead><tbody>${
-    D.comparaciones.map(c => `<tr${c.demostracion ? ' class="tachado"' : ""}><td><b>v${c.version}</b> ${c.algoritmo}${c.demostracion ? '<span class="etq">demostración</span>' : ""}</td><td>${c.mes_comparacion}</td>
+    D.comparaciones.map(c => `<tr><td><b>v${c.version}</b> ${c.algoritmo}${c.tipo === "forzado" ? '<span class="etq">forzado</span>' : c.tipo === "demostracion" ? '<span class="etq">demostración</span>' : ""}</td><td>${c.mes_comparacion}</td>
       <td class="n">${fmt(c.champion.gini_pct,1)} → <b>${fmt(c.challenger.gini_pct,1)}</b></td><td>${ok(c.criterios.gini)}</td><td>${ok(c.criterios.calibracion)} <span class="note">${fmt(c.challenger.oe_global,2)}</span></td>
       <td>${ok(c.criterios.negocio)}</td><td>${c.resultado === "gana" ? pill("verde","gana") : pill("rojo","pierde")}</td></tr>`).join("")}</tbody></table>`;
   $("x_hist").innerHTML = `<table><thead><tr><th>Fecha</th><th>Acción</th><th>Versión</th><th>Saliente</th><th>Responsable</th><th>Motivo</th></tr></thead><tbody>${

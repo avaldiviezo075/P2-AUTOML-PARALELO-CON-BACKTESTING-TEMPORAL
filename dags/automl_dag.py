@@ -66,8 +66,8 @@ def _cargar_config(ctx: dict | None = None) -> dict:
         cfg["modo"] = "challenger"
         cfg["mes_comparacion"] = conf["mes_comparacion"]
         cfg["origen_gatillo"] = conf.get("origen_gatillo")
-        # Corrida de demostracion declarada (gatillo forzado / politica cambiada a
-        # proposito, como "romper el gate a proposito" del repo del profesor)
+        # Gatillo forzado y declarado (enunciado 4.1: "Si los datos no generan una
+        # alerta por si solos, se puede forzar el gatillo documentando como y por que")
         cfg["demostracion"] = conf.get("demostracion")
     else:
         cfg["modo"] = "champion"

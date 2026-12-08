@@ -11,8 +11,8 @@
     "gini_caida_inmediata_pts": 5,
     "bloquear_si_pendiente": true
   },
-  "disparado": true,
-  "regla": "regla_1_confirmacion",
+  "disparado": false,
+  "regla": null,
   "bloqueado": false,
   "ventana": [
     "p8",
@@ -20,9 +20,9 @@
   ],
   "evidencia": {
     "p8": "Concept drift",
-    "p9": "Concept drift"
+    "p9": "Todo en orden"
   },
-  "gini_caida_pts": 3.568046,
-  "motivo": "Concept drift confirmado en 2 meses medidos seguidos (p8, p9). Se dispara el challenger.",
-  "fecha_evaluacion": "2026-12-04T01:52:10"
+  "gini_caida_pts": -1.954953,
+  "motivo": "No se cumple la politica: casos {'p8': 'sin_drift__cae', 'p9': 'sin_drift__estable'}; caida de Gini -1.954953 pts < 5.",
+  "fecha_evaluacion": "2026-12-08T14:18:58"
 }

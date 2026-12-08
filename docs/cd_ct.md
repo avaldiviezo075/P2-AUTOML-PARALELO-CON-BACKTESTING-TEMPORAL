@@ -73,8 +73,10 @@ se mantiene"; clase 13: "igual alguien tiene que dar el doble check manual").
 
 ## Cómo se ejecuta
 
-En Airflow (http://localhost:8080) → `aprobacion_challenger` → *Trigger DAG w/ config*. El tablero
-tiene un botón que abre este DAG y muestra los JSON:
+En Airflow, abrir http://localhost:8080/dags/aprobacion_challenger/trigger (el botón «Abrir el DAG
+de aprobación» del tablero lleva ahí), pegar el JSON en la caja **Configuration JSON** y pulsar
+**Trigger**. En Airflow 2.10 el botón ▶ de la lista de DAG dispara sin formulario, con la
+configuración vacía, y `validar_solicitud` rechaza esa corrida. JSON de cada acción:
 
 ```json
 {"accion": "aprobar",  "version": "7", "responsable": "<nombre>", "motivo": "<evidencia>"}
@@ -97,27 +99,65 @@ de contingencia de la clase 11: "utilizar el del mes anterior"). La versión rev
 `decision = revertido`. La inferencia siguiente carga el modelo por alias, así que el cambio aplica
 al próximo mes sin tocar código.
 
-## Ciclo demostrado (datos reales, sin forzar)
+## Ciclo demostrado (2026-12-08)
 
-En este ciclo el champion inicial v1 es `lda`: se eligió antes de actualizar D8. Una corrida desde
-cero con el código actual elige `xgb` como v1. Así se comprobó en una prueba con un clon limpio del
-repositorio el 2026-12-04, por lo que los números de una nueva corrida no coinciden con los de esta
-tabla.
+Corrida desde cero con el commit `d25bb6d`: el champion v1 es `xgb` (AUC en p6 0.8394, Gini 67.9).
+Se procesaron p7–p12 en orden.
 
-| Paso | Evidencia |
-|---|---|
-| Gatillo | Al monitorear p12 (mide p11): concept drift confirmado en p10 y p11 (regla 1, D20) |
-| Challenger | v7 `xgb`, entrenado con p5–p9, referencia p10 |
-| Comparación en p11 | Gini 65.7 → **71.9**, O/E **0.92**, ganancia top 20 % −43 450 → **+13 050**: **gana** (`comparacion_v7.json`) |
-| Aprobación | Run de Airflow `demo_aprobar_v7` → `@champion` = v7, `@champion_anterior` = v1 |
-| Inferencia con el nuevo champion | Run `demo_inferencia_p12_v7`: 241 600 clientes puntuados con v7; el monitoreo se disparó solo |
-| Reversión | Run `demo_revertir_v7` → `@champion` = v1 en un paso |
-| Reaprobación | Run `demo_reaprobar_v7` → estado final `@champion` = v7, `@champion_anterior` = v1 |
+### 1. Con los datos, el gatillo no se disparó
 
-Antes de este ciclo hubo cinco challengers que **perdieron** (v2–v6), cada uno trazado con su
-comparación: así quedó demostrado también el camino de rechazo por política (D21). Una demostración
-anterior que aprobaba un challenger que había perdido se corrigió, porque contradecía la política;
-queda en el historial marcada como superada.
+| Mes medido | Gini | Caída frente al backtest | O/E | Diagnóstico |
+|---|---|---|---|---|
+| p7 | 66.7 | 1.2 | 0.97 | Todo en orden |
+| p8 | 69.2 | −1.3 | **1.47** (rojo) | **Concept drift** |
+| p9 | 69.8 | −2.0 | 1.05 | Todo en orden |
+| p10 | 71.8 | −4.0 | 0.86 (ámbar) | Todo en orden |
+| p11 | 71.9 | −4.0 | 0.89 (ámbar) | Todo en orden |
+
+Hubo concept drift solo en p8. La política (D20) pide 2 meses medidos seguidos o una caída de Gini
+de 5 puntos o más, y ninguna se cumplió (`data/monitoring/<mes>/gatillo_<mes>.json`).
+
+### 2. Gatillo forzado y declarado (enunciado 4.1)
+
+Enunciado 4.1: *"Si los datos no generan una alerta por sí solos, se puede forzar el gatillo
+documentando cómo y por qué."*
+
+- **Cómo:** se disparó `automl_venta_financiera` con la misma configuración que envía el DAG de
+  monitoreo cuando el gatillo se dispara (`mes_comparacion` = mes medido, `origen_gatillo` = mes
+  del monitoreo), más un campo `demostracion` con el motivo. La política de aceptación no cambió.
+- **Por qué p8:** es el único mes con concept drift. No disparó porque fue un solo mes.
+- **Por qué p11:** es el último mes con target. La elección del mes es **propuesta propia**: el
+  enunciado no fija cuál.
+
+| Run de Airflow | Challenger | Entrena / ref. | Compara en | Gini champion → challenger | O/E | Ganancia top 20 % champion → challenger | Resultado |
+|---|---|---|---|---|---|---|---|
+| `gatillo_forzado_p8` | v2 xgb | p2–p6 / p7 | p8 | 69.17 → 69.05 ✗ | 1.47 ✗ | 1 374 250 → 1 375 750 ✓ | pierde |
+| `gatillo_forzado_p11` | v3 xgb | p5–p9 / p10 | p11 | 71.90 → 72.32 ✗ (umbral 72.90) | 0.83 ✗ | 19 550 → 22 050 ✓ | pierde |
+
+Los dos se rechazaron por política: se quitó `@challenger`, la versión quedó con
+`decision = rechazado_por_politica` y `@champion` siguió en v1. Así queda demostrado el ciclo
+obligatorio del 4.1: gatillo, entrenamiento del challenger, comparación y decisión de rechazo.
+
+### 3. Aprobación y reversión (demostración declarada)
+
+Con la política real ningún challenger ganó. Para demostrar la aprobación y la reversión que pide la
+rúbrica, la política se cambió **solo en `config.yaml`** y de forma declarada (enunciado 4.1:
+*"cambiar una política no requiere cambiar código"*): `gini_margen_pts` 1.0 → 0.0 y `oe_en_verde`
+true → false. La comparación guarda la política que usó.
+
+| Paso | Run de Airflow | Resultado |
+|---|---|---|
+| Challenger con la política relajada | `demo_aprobacion_p11` | v4 xgb (mismos números que v3) **gana** → `@challenger` = v4 |
+| Aprobación (persona responsable) | `manual__2026-12-08T19:19:57` | `@champion` = v4, `@champion_anterior` = v1 |
+| Inferencia con el champion nuevo | `demo_p12_con_v4` | p12 puntuado con v4 sin cambiar código; el monitoreo se disparó solo |
+| Reversión (persona responsable) | `manual__2026-12-08T19:25:40` | `@champion` = v1 en un paso, sin reentrenar; v4 queda `decision = revertido` |
+| Política restaurada | — | `gini_margen_pts` 1.0 y `oe_en_verde` true (`config.yaml` igual al commit) |
+| Inferencia con v1 otra vez | `reversion_p12_con_v1` | Reutiliza la carpeta original de p12 (corrida idempotente) |
+
+Antes de la aprobación hubo una corrida con la configuración vacía (`manual__2026-12-08T19:17:09`):
+`validar_solicitud` la rechazó y el registro no cambió. En el tablero, v2 y v3 llevan la etiqueta
+«forzado» y v4 la etiqueta «demostración». El historial queda en
+`data/monitoring/challenger/historial_champion.json` y en los runs `etapa=cd_aprobacion` de MLflow.
 
 ## Qué prueba el CI de este flujo
 

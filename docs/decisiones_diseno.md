@@ -246,7 +246,19 @@ minimiza el costo computacional del reentrenamiento periódico.
 - **Código de referencia del profesor** (`pipeline-inferencia-monitoreo-urp-mcd-mlops-2602/src/training.py`): el decay es filtro y gana el mayor AUC (`if r["decay_pct"] < decay_threshold: … r["auc_test"] > champion["auc_test"]`).
 - **Clase 13:** la política de aceptación *"puede reutilizar el componente de get_best_model… agregarle una capa de backtesting"*. Por eso se usa el AUC del backtest (mes fuera de tiempo) y no el AUC de test.
 
-**Alcance:** aplica a los entrenamientos posteriores al cambio. El champion v1 (lda), elegido con el criterio anterior, **no se reentrena**: solo se reemplaza si un challenger supera la política de aceptación (PDF S14: *"solo lo reemplaza si la supera"*).
+**Alcance:** aplica a los entrenamientos posteriores al cambio. El champion v1 (lda) de ese ciclo se reemplazó en el reentrenamiento desde cero del 2026-12-08 (ver la actualización siguiente).
+
+### D8 — Catálogo de modelos (Proyecto Final, 2026-12-08)
+
+**Cambio:** el AutoML pasa de xgb, lgbm, catb, lda, naive bayes gaussiano, MLP, árbol de decisión, KNN ponderado y SVM lineal a **9 modelos de árboles y boosting**: árbol de decisión, random forest, extra trees, AdaBoost, gradient boosting, hist gradient boosting, XGBoost, LightGBM y CatBoost. El criterio de selección (D8 actualizada) no cambia.
+
+**Fuentes:**
+- **P1**, grupo "Basados en árboles y ensambles": árbol de decisión, random forest, AdaBoost, gradient boosting y extra trees.
+- **P2:** *"XGBoost / LightGBM / CatBoost"*.
+- **Feedback del avance:** *"usaste los modelos más clásicos, los más paramétricos… medio basicones… no van a ayudarte en este indicador"*.
+- Hist gradient boosting (la versión por histogramas del gradient boosting de sklearn) es **propuesta propia**.
+
+**Resultado** (reentrenamiento desde cero, commit `d25bb6d`): gana **xgb**, que queda como v1 `@champion`. AUC test: xgb 0.8550, lgbm 0.8537, gradient boosting 0.8526, random forest 0.8489, catb 0.8474, hist gradient boosting 0.8471, AdaBoost 0.8419, extra trees 0.8277 y árbol 0.8039. AUC en p6 (backtest) 0.8394, Gini 67.9.
 
 ---
 
@@ -287,7 +299,7 @@ El DAG lee estos valores en `default_args`; no hay valores fijos en el código.
 
 ## D10 — Referencia del monitoreo y calibración del score (Práctica 3)
 
-> **Proyecto Final:** la calibración vigente es isotónica. Ver "Actualizaciones del Proyecto Final".
+> **Proyecto Final:** ya no se recalibra; el O/E solo se mide. Ver "Actualizaciones del Proyecto Final".
 
 **Decisión:** la referencia es la muestra train/test del campeón filtrada a los
 meses p1–p6 (181.502 filas). El mes de cada fila se recupera por el índice de la
@@ -433,6 +445,12 @@ está (sin reentrenar) y el posprocesamiento las lee del dato crudo solo para
 calcular `puntuacion_tlv`. Se documenta la diferencia en lugar de modificar el
 modelo.
 
+**Proyecto Final (2026-12-08):** como el modelo se reentrenó desde cero, se aplica la regla de la P3
+§5 tal cual: *"Las variables monto, prob_value_contact y grp_campecs06m son variables de negocio: no
+entran al modelo, solo al posprocesamiento."* `monto` y `grp_campecs06m` pasan a `columnas_id` en
+`config.yaml` (`prob_value_contact` ya estaba fuera). El modelo usa 59 variables y el
+posprocesamiento sigue leyendo las tres del mes crudo.
+
 ---
 
 ## Actualizaciones del Proyecto Final a decisiones anteriores
@@ -443,10 +461,12 @@ trazabilidad; lo vigente es lo de esta sección.
 
 | Decisión | Antes | Ahora (Proyecto Final) | Por qué / fuente |
 |---|---|---|---|
-| Esquema temporal | El backtesting evaluaba meses que el modelo ya había visto | Entrena con **p1–p5**, **p6** es la referencia fuera de tiempo (backtest y calibración) y **p7 en adelante** es producción | Evita la fuga de información. Mismo esquema que el repo del profesor (`reference_period: 6`, D10 de su configuración) |
+| Esquema temporal | El backtesting evaluaba meses que el modelo ya había visto | Entrena con **p1–p5**, **p6** es la referencia fuera de tiempo (backtest) y **p7 en adelante** es producción | Evita la fuga de información. Mismo esquema que el repo del profesor (`reference_period: 6`, D10 de su configuración) |
 | D6 — Registry | Etapa `Production` del Model Registry | **Aliases** `@champion`, `@challenger` y `@champion_anterior` (este último es para revertir) | Enunciado 4.1: "Model Registry (alias champion y challenger)". `register_champion` del profesor usa `set_registered_model_alias` |
 | D8 — GetBestModel | Menor `avg_decay_pct` | Decay como filtro (≤ 10 %) y gana el mayor `avg_auc_backtest`; desempate por GEC | Ver "D8 — Actualización" arriba |
-| D10 — Calibración | Platt sobre log-odds (el champion era GaussianNB, saturado) | **Isotónica** ajustada en p6 (`inference.calibracion: isotonica`) | El campeón ahora es `lda` y la objeción de la P3 ya no aplica. Prueba del 2026-12-03: la isotónica mantiene 10 deciles en p6 y deja el O/E por decil en p7 entre 0.89 y 1.08; Platt lo dejaba entre 0.13 y 1.30 |
+| D8 — Catálogo | Lineales, probabilísticos y boosting | 9 modelos de árboles y boosting | Ver "D8 — Catálogo de modelos" arriba |
+| D10 — Calibración | Platt sobre log-odds (el champion era GaussianNB, saturado) | **Sin recalibración:** la probabilidad es `predict_proba` del champion y la calibración solo se **mide** con O/E (monitoreo y aceptación del challenger) | El enunciado 4.3 pide medir la calibración (O/E), no recalibrar. Feedback del avance: *"Yo no te pedí que calibraras"*. Medición con xgb: O/E en p6 1.01 sin recalibrar. Platt era para GaussianNB, que ya no está en el catálogo |
+| Variables de negocio | `monto` y `grp_campecs06m` entraban al modelo | Fuera del modelo, solo en el posprocesamiento | P3 §5; ver la nota de variables de negocio arriba |
 | D11 — Monitoreo | Integrado en el DAG de inferencia | **DAG propio** `monitoreo_venta_financiera`, que la inferencia dispara sin esperar (`TriggerDagRunOperator`, `wait_for_completion=False`). Etapas en paralelo y una consolidación | Patrón del repo del profesor (clase 11: el pipeline de inferencia "dispara, sin esperarlo, al pipeline de monitoreo"). La alternativa que la P3 había descartado es la que pide el curso |
 | D12 — Umbrales | PSI/KL: 0.05 / 0.15 | **0.10 / 0.25** (ámbar / rojo) y el resto de umbrales del enunciado 4.3 | Enunciado 4.3 y tablero S13. El motivo de la P3 (GaussianNB "sensible") ya no aplica |
 
@@ -470,23 +490,21 @@ alguna de estas reglas.
   Así se evita reentrenar por movimientos de la población que no cambian la relación entre las
   variables y el target.
 - **Dos meses** porque el enunciado habla de una "combinación de señales que **confirma** un concept
-  drift". Un solo mes puede ser ruido: p8 tuvo O/E 1.37 (el modelo subestimó la venta) y p9 0.75 (la sobrestimó).
+  drift". Un solo mes puede ser ruido: p8 tuvo O/E 1.47 (el modelo subestimó la venta) y p9 volvió a 1.05.
 - **5 puntos** es el umbral rojo de la caída de Gini del 4.3. Una caída así es grave y no se espera
   un segundo mes.
 - **Uno a la vez**, para que cada decisión de reemplazo tenga un solo candidato y una sola comparación trazable.
 - El gatillo de un champion **solo cuenta los meses que puntuó ese champion**. Los meses de un
   modelo anterior no confirman nada del nuevo.
 
-**Evidencia (datos reales, sin forzar):** al monitorear p10, que mide p9 por el rezago, el
-diagnóstico de p8 y p9 fue *concept drift* en los dos meses: el O/E salió del rango verde (1.37 y
-0.75) sin data drift en el score, aunque la caída de Gini no llegó al rojo. La regla 1 se disparó. La regla 2 no se activó con estos datos:
-la peor caída fue de 3.6 puntos, en p9. La regla 3 bloqueó nuevos gatillos mientras había un
-challenger pendiente en las corridas del ciclo (registro en la bitácora) y está cubierta por pruebas
-automáticas (`tests/test_monitoreo.py`). En el estado actual del tablero, p10 y p11 figuran como
-disparados (sus gatillos produjeron v2 y v3). El gatillo de p12, evaluado con v1 como champion,
-produjo v4–v7. Después de aprobar v7, p12 se volvió a procesar con v7 y su gatillo todavía no se
-evalúa: v7 aún no tiene un mes medido propio. Todo queda en `data/monitoring/<mes>/gatillo_<mes>.json` y en los
-tags `gatillo_*` del run de monitoreo en MLflow.
+**Evidencia (datos reales, sin forzar):** con xgb v1 (2026-12-08), el diagnóstico de los meses
+medidos p7–p11 fue *concept drift* solo en p8 (O/E 1.47, sin data drift en el score). Los demás meses
+dieron "todo en orden". La regla 1 no se cumplió, porque no hubo dos meses seguidos. La regla 2
+tampoco: la peor caída de Gini frente al backtest fue de 1.2 puntos, en p7, y desde p8 el Gini
+estuvo por encima del backtest. La regla 3 está cubierta por pruebas automáticas
+(`tests/test_monitoreo.py`). Como los datos no dispararon el gatillo, se forzó de forma declarada
+(enunciado 4.1; ver D21 y `docs/cd_ct.md`). Todo queda en `data/monitoring/<mes>/gatillo_<mes>.json`
+y en los tags `gatillo_*` del run de monitoreo en MLflow.
 
 **Alternativas descartadas:** gatillo por tiempo fijo, que reentrena aunque el modelo esté sano;
 y gatillo por data drift, que según el 4.3 no es motivo suficiente.
@@ -498,8 +516,8 @@ y gatillo por data drift, que según el 4.3 no es motivo suficiente.
 **Ventana de datos:** el challenger usa las **mismas variables con meses más recientes**. Es el
 primer "sabor" de reentrenamiento de la clase 13. Repite el esquema del champion (5 meses de
 entrenamiento + 1 de referencia) corrido en el tiempo. Si el gatillo mide el mes `pC`, el
-challenger entrena con `p(C-6)..p(C-2)` y calibra y hace backtest en `p(C-1)`. **Ambos modelos se
-comparan en `pC`**, un mes que ninguno de los dos vio, cada uno con su propio calibrador. Se usa el
+challenger entrena con `p(C-6)..p(C-2)` y hace backtest en `p(C-1)`. **Ambos modelos se
+comparan en `pC`**, un mes que ninguno de los dos vio. Se usa el
 mismo AutoML (HPO con Optuna, 9 algoritmos, GetBestModel D8).
 
 **Política de aceptación** (`config.yaml` → `monitoreo.challenger.aceptacion`). El challenger gana
@@ -519,19 +537,19 @@ responsable (ver `docs/cd_ct.md`). El reemplazo es una **política**: el humano 
 sobre un challenger que ya la superó, pero no puede aprobar uno que perdió (PDF S14: "solo lo
 reemplaza si la supera"; clase 13: "igual alguien tiene que dar el doble check manual").
 
-**Evidencia** (`data/monitoring/challenger/comparacion_v*.json`, runs `etapa=comparacion_challenger`):
+**Evidencia** (`data/monitoring/challenger/comparacion_v*.json`, runs `etapa=comparacion_challenger`).
+Los datos no dispararon el gatillo (D20), así que se forzó de forma declarada (enunciado 4.1):
 
 | Challenger | Entrena / ref. | Compara en | Gini champion → challenger | O/E | Ganancia top 20 % champion → challenger | Resultado |
 |---|---|---|---|---|---|---|
-| v2 svm_lineal | p3–p7 / p8 | p9 | 60.8 → 65.0 | 0.61 ✗ | −382 050 → −135 050 | pierde (calibración) |
-| v3 svm_lineal | p4–p8 / p9 | p10 | 65.9 → 66.6 (+0.7 < 1) ✗ | 1.01 | −747 800 → −691 800 | pierde (Gini) |
-| v4 / v5 naive bayes | p5–p9 / p10 | p11 | 65.7 → 61.0 ✗ | 1.00 | −43 450 → −66 950 ✗ | pierde |
-| v6 naive bayes (demostración: margen 0.5) | p5–p9 / p10 | p11 | 65.7 → 61.0 ✗ | 1.00 | −43 450 → −66 950 ✗ | pierde |
-| **v7 xgb** (con D8 actualizada) | p5–p9 / p10 | p11 | **65.7 → 71.9** ✓ | **0.92** ✓ | **−43 450 → +13 050** ✓ | **gana** → aprobado |
+| v2 xgb (forzado: p8 fue el único mes con concept drift) | p2–p6 / p7 | p8 | 69.17 → 69.05 ✗ | 1.47 ✗ | 1 374 250 → 1 375 750 ✓ | pierde |
+| v3 xgb (forzado: último mes con target) | p5–p9 / p10 | p11 | 71.90 → 72.32 (+0.42 < 1) ✗ | 0.83 ✗ | 19 550 → 22 050 ✓ | pierde |
+| v4 xgb (demostración: margen 0 y O/E sin evaluar) | p5–p9 / p10 | p11 | 71.90 → 72.32 ✓ | no se evalúa | 19 550 → 22 050 ✓ | gana → aprobado y revertido |
 
-v2–v6 perdieron por una política exigente y por un criterio de selección (D8 antiguo) que premiaba
-la estabilidad y no la capacidad de ordenar. Con D8 actualizada, el mismo ciclo natural produjo v7,
-que gana en los tres criterios.
+Con la política real, el challenger no supera al champion por más de 1 punto de Gini ni corrige el
+O/E: en p8 el O/E de los dos modelos es 1.47, lo que apunta al mes y no al modelo. v4 es el mismo
+modelo que v3; solo cambió la política, de forma declarada y solo en `config.yaml`, para demostrar
+la aprobación y la reversión. Después se restauró (ver `docs/cd_ct.md`).
 
 **Convivencia o modo sombra:** no se implementa. El enunciado 4.1 lo menciona como opción, no como
 requisito. La comparación de los dos modelos en el mismo mes fuera de tiempo cumple un papel parecido,
@@ -566,8 +584,8 @@ Gini u O/E en rojo):
 La relación variable-target es la señal más directa de que cambió `P(y|X)`. En p11,
 `ctd_camptot06m` tuvo una diferencia relativa de 40.7 % en un tramo relevante (rojo).
 
-**Mientras el target no llega**, el nivel 1 alerta antes. En p11 el PSI ponderado subió a 0.138
-(ámbar) un mes antes de que se midiera la caída de calibración de ese mes.
+**Mientras el target no llega**, el nivel 1 alerta antes. El PSI ponderado subió todos los meses,
+de 0.003 en p7 a 0.107 en p12 (ámbar), cuando el target de p12 todavía no llega.
 
 **Medir con el modelo correcto:** el nivel 2 usa la referencia **del modelo que puntuó el mes
 medido**. Si en el medio hubo un cambio de champion, se mide al modelo que realmente decidió la
@@ -580,7 +598,7 @@ campaña de ese mes.
 **Qué prueba** (`.github/workflows/ci.yml`, como el `ci.yml` del profesor), en cada push o pull
 request a `main`:
 
-1. **`pruebas`:** pytest con dependencias livianas (`requirements-ci.txt`), 32 pruebas:
+1. **`pruebas`:** pytest con dependencias livianas (`requirements-ci.txt`), 35 pruebas:
    - configuración coherente (umbrales en orden, políticas declaradas, nombre no publicado);
    - PSI, semáforo y los 4 casos del diagnóstico cruzado;
    - las 3 reglas del gatillo;
@@ -625,12 +643,12 @@ y qué hacemos si no?"**.
 Cada indicador del tablero lleva su pregunta, su umbral y su acción, y la pestaña Analítica cruza
 indicadores para llegar al problema de fondo (enunciado 4.5).
 
-**Siguiente mejora de la cartera:** **recalibrar sin reentrenar**. La señal más repetida fue la
-calibración: el O/E de v1 salió del verde en p8, p9, p10 y p11 aunque el Gini se mantuvo alrededor
-de 61–66. Una recalibración mensual del score con el último mes medido, como acción del runbook
-previa al challenger, corregiría la ganancia esperada sin cambiar el modelo. Después vendría
-completar la cartera con los modelos 2 (monto de adquisición) y 3 (cancelación en los primeros 3 meses)
-del enunciado, que en este proyecto quedaron fuera por ser un grupo de 1 integrante.
+**Siguiente mejora de la cartera:** completar la cartera con los modelos 2 (monto de adquisición) y
+3 (cancelación en los primeros 3 meses) del enunciado, que en este proyecto quedaron fuera por ser un
+grupo de 1 integrante. En el modelo 1, la señal más repetida fue la calibración: el O/E de v1 salió
+del verde en p8, p10 y p11 aunque el Gini se mantuvo entre 66.7 y 71.9. Esa señal se vigila con el
+diagnóstico cruzado y, si se confirma, dispara un challenger (D20); no se recalibra fuera del
+modelo.
 
 ---
 

@@ -22,7 +22,7 @@
     "p7": "Todo en orden",
     "p8": "Concept drift"
   },
-  "gini_caida_pts": -1.665489,
-  "motivo": "No se cumple la politica: casos {'p7': 'sin_drift__estable', 'p8': 'sin_drift__cae'}; caida de Gini -1.665489 pts < 5.",
-  "fecha_evaluacion": "2026-12-04T01:39:55"
+  "gini_caida_pts": -1.284763,
+  "motivo": "No se cumple la politica: casos {'p7': 'sin_drift__estable', 'p8': 'sin_drift__cae'}; caida de Gini -1.284763 pts < 5.",
+  "fecha_evaluacion": "2026-12-08T14:17:59"
 }

@@ -5,7 +5,8 @@ revierte ... se demuestra con los DAG del proyecto (por ejemplo, un DAG de
 aprobacion del challenger que la persona responsable dispara ...)". El modo de
 aprobacion se declara en config.yaml (``monitoreo.challenger.modo_aprobacion``).
 
-Lo dispara la persona responsable (Airflow > Trigger DAG w/ config) con:
+Lo dispara la persona responsable en Airflow (/dags/aprobacion_challenger/trigger,
+caja "Configuration JSON"; el boton del tablero abre esa pagina) con:
 
   {"accion": "aprobar",  "version": "3", "responsable": "...", "motivo": "..."}
   {"accion": "rechazar", "version": "3", "responsable": "...", "motivo": "..."}

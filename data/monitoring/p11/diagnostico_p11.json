@@ -1,33 +1,34 @@
 {
   "mes": "p11",
   "modelo": "propension_venta_financiera_v1",
-  "algoritmo": "lda",
+  "algoritmo": "xgb",
   "nivel_1": {
     "datos": "rojo",
     "score": "verde",
-    "migracion": "ambar",
+    "migracion": "verde",
     "grupos": "ambar",
     "operativo": "rojo",
-    "psi_score": 0.059737,
-    "psi_ponderado": 0.138189,
-    "con_drift": true
+    "psi_score": 0.00833,
+    "psi_ponderado": 0.080711,
+    "con_drift": false
   },
   "nivel_2": {
     "mes_medido": "p10",
+    "modelo_medido": "propension_venta_financiera_v1",
     "performance": "rojo",
     "negocio": "rojo",
-    "gini_pct": 65.936509,
-    "gini_caida_pts": -1.557809,
-    "oe_global": 0.768502,
+    "gini_pct": 71.845283,
+    "gini_caida_pts": -3.961683,
+    "oe_global": 0.863833,
     "orden_grupos_pct": 97.777778
   },
   "nota_nivel_2": "",
   "diagnostico": {
     "con_drift": false,
-    "performance_cae": true,
-    "caso": "sin_drift__cae",
-    "diagnostico": "Concept drift",
-    "accion": "Cambio la relacion entre las variables y el target. Gatillo de challenger."
+    "performance_cae": false,
+    "caso": "sin_drift__estable",
+    "diagnostico": "Todo en orden",
+    "accion": "El champion se mantiene."
   },
   "rezago_target_meses": 1
 }

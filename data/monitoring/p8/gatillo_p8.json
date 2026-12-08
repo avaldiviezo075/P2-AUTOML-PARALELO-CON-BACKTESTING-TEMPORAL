@@ -22,7 +22,7 @@
     "p6": "sin medicion",
     "p7": "Todo en orden"
   },
-  "gini_caida_pts": 1.718914,
-  "motivo": "No se cumple la politica: casos {'p6': None, 'p7': 'sin_drift__estable'}; caida de Gini 1.718914 pts < 5.",
-  "fecha_evaluacion": "2026-12-04T02:35:39"
+  "gini_caida_pts": 1.210243,
+  "motivo": "No se cumple la politica: casos {'p6': None, 'p7': 'sin_drift__estable'}; caida de Gini 1.210243 pts < 5.",
+  "fecha_evaluacion": "2026-12-08T14:17:00"
 }

@@ -281,7 +281,7 @@ def _analitica(cfg: Dict[str, Any], datos: Dict[str, Any]) -> Dict[str, Any]:
     # 3) Acciones preventivas y prescriptivas: estado del CD/CT y runbook del ultimo mes
     reg = datos["registry"]
     pend = datos["challenger_pendiente"]
-    ganadores = [c for c in datos["comparaciones"] if c["resultado"] == "gana" and not c.get("demostracion")]
+    ganadores = [c for c in datos["comparaciones"] if c["resultado"] == "gana" and c.get("tipo") != "demostracion"]
     if ganadores and reg.get("champion") and str(reg["champion"]["version"]) == str(ganadores[-1]["version"]):
         g = ganadores[-1]
         acciones.append({"tipo": "resuelto", "texto": (
@@ -369,7 +369,12 @@ def construir_datos(cfg: Dict[str, Any]) -> Dict[str, Any]:
     for ruta in sorted(glob.glob(os.path.join(base, "challenger", "comparacion_v*.json")),
                        key=lambda p: int(Path(p).stem.split("_v")[-1])):
         c = _leer_json(ruta)
-        comparaciones.append({
+        # tipo: "gatillo" (lo disparo la politica), "forzado" (gatillo forzado y declarado,
+        # enunciado 4.1, con la politica real) o "demostracion" (politica distinta a la de config)
+        tipo = ("gatillo" if not c.get("demostracion") else
+                "forzado" if c.get("politica", {}).get("aceptacion") == mon["challenger"]["aceptacion"]
+                else "demostracion")
+        comparaciones.append({"tipo": tipo,
             "version": c["challenger"]["version"], "algoritmo": c["challenger"]["algoritmo"],
             "origen_gatillo": c.get("origen_gatillo"), "mes_comparacion": c.get("mes_comparacion"),
             "demostracion": c.get("demostracion"), "resultado": c.get("resultado"), "motivo": c.get("motivo"),

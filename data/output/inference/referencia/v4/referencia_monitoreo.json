@@ -1,0 +1,234 @@
+{
+  "importancia": {
+    "nro_producto_6m": 0.164481,
+    "prm_svprmecs06m": 0.137546,
+    "ctd_camptot06m": 0.101465,
+    "prom_uso_tc_rccsf3m": 0.092542,
+    "max_usotcribksf06m": 0.050535,
+    "prm_svprmlibdis06m": 0.039421,
+    "ctd_app_productos_m1": 0.030068,
+    "ctd_camptototrcnl06m": 0.02998,
+    "lin_tcrrstsf03m": 0.02646,
+    "beta_saltotppe12m": 0.025671,
+    "max_nact_12m": 0.024509,
+    "pas_avg6m_max12m": 0.023185,
+    "prm_saltotrdpj03m": 0.020115,
+    "prm_cnt_fee_amt_u7d": 0.016683,
+    "act_1m_avg3m": 0.016649,
+    "prom_sow_lintcribksf3m": 0.015998,
+    "rat_disefepnm01": 0.015358,
+    "nprod_1m": 0.01431,
+    "seg_un": 0.013654,
+    "flg_saltotppe12m": 0.013155,
+    "ctd_sms_received": 0.011347,
+    "cnl_age_p4m_p12m": 0.0108,
+    "mnt_ptm": 0.010771,
+    "pas_1m_avg3m": 0.009152,
+    "cre_lin_tc_rccibk_m07": 0.007756,
+    "ant_ultprdallsf": 0.007648,
+    "avg_sald_pas_3m": 0.007395,
+    "openhtml_1m": 0.00723,
+    "pct_usotcrm01": 0.006797,
+    "max_campecs06m": 0.006052,
+    "nro_transfer_6m": 0.00542,
+    "ctd_campecsm01": 0.005158,
+    "dif_no_gestionado_4meses": 0.005077,
+    "nro_configuracion_6m": 0.00421,
+    "num_incrsaldispefe06m": 0.003625,
+    "cre_sldtotfinprm03": 0.00299,
+    "dsv_svppallsf06m": 0.002563,
+    "ctd_entrdm01": 0.002385,
+    "cnl_atm_p4m_p12m": 0.002371,
+    "pas_1m_avg6m": 0.002266,
+    "dif_contacto_efectivo_10meses": 0.002232,
+    "avg_openhtml_6m": 0.001886,
+    "ent_1erlntcrallsfm01": 0.000868,
+    "telefonos_6meses": 0.000762,
+    "prom_score_acepta_12meses": 0.000678,
+    "bpitrx_1m": 0.000586,
+    "senthtml_1m": 0.000104,
+    "ctd_camptotm01": 8.3e-05,
+    "prop_atm_4m": 1e-06,
+    "tea": 0.0,
+    "ingreso_neto": 0.0,
+    "sldvig_tcrsrcf": 0.0,
+    "monto_consumos_ecommerce_tc": 0.0,
+    "act_avg6m_max12m": 0.0,
+    "apppag_1m": 0.0,
+    "max_usotcrrstsf03m": 0.0,
+    "prom_pct_saldopprcc6m": 0.0,
+    "prm_lintcribksf03m": 0.0,
+    "beta_pctusotcr12m": 0.0
+  },
+  "importancia_shap": {
+    "prom_uso_tc_rccsf3m": 0.07238,
+    "nro_producto_6m": 0.070309,
+    "prm_svprmecs06m": 0.065874,
+    "ctd_camptot06m": 0.059342,
+    "max_usotcribksf06m": 0.038858,
+    "rat_disefepnm01": 0.032798,
+    "ant_ultprdallsf": 0.031293,
+    "flg_saltotppe12m": 0.029084,
+    "mnt_ptm": 0.026905,
+    "beta_saltotppe12m": 0.025224,
+    "dsv_svppallsf06m": 0.023821,
+    "lin_tcrrstsf03m": 0.023596,
+    "avg_sald_pas_3m": 0.023401,
+    "ctd_app_productos_m1": 0.022265,
+    "act_1m_avg3m": 0.020519,
+    "telefonos_6meses": 0.019591,
+    "cnl_age_p4m_p12m": 0.018665,
+    "seg_un": 0.018229,
+    "ctd_campecsm01": 0.017678,
+    "nprod_1m": 0.017303,
+    "max_nact_12m": 0.017144,
+    "max_usotcrrstsf03m": 0.016998,
+    "ctd_sms_received": 0.016422,
+    "prm_svprmlibdis06m": 0.016211,
+    "ctd_camptototrcnl06m": 0.015886,
+    "beta_pctusotcr12m": 0.015709,
+    "pas_avg6m_max12m": 0.01465,
+    "prom_sow_lintcribksf3m": 0.014283,
+    "prom_pct_saldopprcc6m": 0.014169,
+    "prm_cnt_fee_amt_u7d": 0.013663,
+    "cre_lin_tc_rccibk_m07": 0.012118,
+    "pas_1m_avg3m": 0.01175,
+    "pct_usotcrm01": 0.011722,
+    "prm_saltotrdpj03m": 0.01139,
+    "num_incrsaldispefe06m": 0.01126,
+    "nro_configuracion_6m": 0.010941,
+    "sldvig_tcrsrcf": 0.010215,
+    "pas_1m_avg6m": 0.010183,
+    "prm_lintcribksf03m": 0.009786,
+    "openhtml_1m": 0.00911,
+    "dif_no_gestionado_4meses": 0.008473,
+    "ctd_entrdm01": 0.008305,
+    "cre_sldtotfinprm03": 0.007126,
+    "max_campecs06m": 0.007102,
+    "nro_transfer_6m": 0.006163,
+    "ctd_camptotm01": 0.00562,
+    "dif_contacto_efectivo_10meses": 0.005484,
+    "ingreso_neto": 0.005368,
+    "act_avg6m_max12m": 0.004215,
+    "senthtml_1m": 0.00405,
+    "ent_1erlntcrallsfm01": 0.003843,
+    "avg_openhtml_6m": 0.003076,
+    "tea": 0.003,
+    "monto_consumos_ecommerce_tc": 0.002661,
+    "prom_score_acepta_12meses": 0.002006,
+    "cnl_atm_p4m_p12m": 0.001301,
+    "apppag_1m": 0.00103,
+    "prop_atm_4m": 0.000384,
+    "bpitrx_1m": 4.9e-05
+  },
+  "tramos_var_target": {
+    "nro_producto_6m": {
+      "cortes": [
+        -0.3419636743440898,
+        -0.22542169556498556,
+        0.04650958825292427
+      ],
+      "tasa": {
+        "1": 0.009169387663818938,
+        "2": 0.01859629997755619,
+        "3": 0.029251355013550136,
+        "4": 0.06336342165712253
+      },
+      "pct": {
+        "1": 0.4226568949328561,
+        "2": 0.19654166325328157,
+        "3": 0.18602423608441668,
+        "4": 0.19477720572944565
+      }
+    },
+    "prm_svprmecs06m": {
+      "cortes": [
+        -0.23416969058430315
+      ],
+      "tasa": {
+        "1": 0.01703926132727618,
+        "2": 0.09667637069383794
+      },
+      "pct": {
+        "1": 0.8960986583821184,
+        "2": 0.10390134161788152
+      }
+    },
+    "ctd_camptot06m": {
+      "cortes": [
+        -0.8585034943610584,
+        -0.31067206785835116,
+        0.2371593586443561,
+        0.7849907851470634
+      ],
+      "tasa": {
+        "1": 0.03514782388021825,
+        "2": 0.03349241520368161,
+        "3": 0.024287237624873722,
+        "4": 0.019187002674551888,
+        "5": 0.012253596164091636
+      },
+      "pct": {
+        "1": 0.22348429947885487,
+        "2": 0.18485843379188224,
+        "3": 0.22456502971220438,
+        "4": 0.189669731361342,
+        "5": 0.17742250565571652
+      }
+    },
+    "prom_uso_tc_rccsf3m": {
+      "cortes": [
+        -0.80294439511105,
+        -0.6099236392936842,
+        -0.2721373166132939,
+        0.4429168469828569
+      ],
+      "tasa": {
+        "1": 0.005772639570816797,
+        "2": 0.011175716652599331,
+        "3": 0.01734168362156663,
+        "4": 0.029948614482519467,
+        "5": 0.0625622067396559
+      },
+      "pct": {
+        "1": 0.20086143336967274,
+        "2": 0.20158297046424137,
+        "3": 0.19822419953493942,
+        "4": 0.19989413254856983,
+        "5": 0.19943726408257662
+      }
+    },
+    "max_usotcribksf06m": {
+      "cortes": [
+        -0.8478543917891987,
+        -0.6751775557604343,
+        -0.26008900761436593,
+        0.6464643815366474
+      ],
+      "tasa": {
+        "1": 0.005442999697611128,
+        "2": 0.012500684344033432,
+        "3": 0.02013869098508597,
+        "4": 0.031996842936069456,
+        "5": 0.05771144278606965
+      },
+      "pct": {
+        "1": 0.2292345405163559,
+        "2": 0.17265531952435267,
+        "3": 0.19901190378665187,
+        "4": 0.19960425738393966,
+        "5": 0.1994939787886999
+      }
+    }
+  },
+  "negocio": {
+    "n_top": 63476,
+    "tasa_top_pct": 8.6143,
+    "ganancia_real": -439800.0,
+    "ganancia_esperada": -256198.04,
+    "ratio_real_esperada": 1.7166,
+    "valor_incremental": 1930594.94,
+    "valor_incremental_por_cliente": 6.083
+  },
+  "modelo_version": "4"
+}

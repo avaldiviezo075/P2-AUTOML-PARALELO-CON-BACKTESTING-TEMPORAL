@@ -1,42 +1,42 @@
 modelo,fecha,nivel,dimension,variable,indicador,valor,estado,accion,medido_en
-propension_venta_financiera_v1,p11,2,performance,,gini_pct,65.700392,verde,,p12
-propension_venta_financiera_v1,p11,2,performance,,gini_caida_pts,-1.321692,verde,,p12
-propension_venta_financiera_v1,p11,2,performance,,gini_referencia_pct,64.3787,info,,p12
-propension_venta_financiera_v1,p11,2,performance,,oe_global,0.76118,rojo,Descalibracion: la ganancia esperada no es confiable; recalibrar o gatillar challenger.,p12
-propension_venta_financiera_v1,p11,2,performance,decil_1,oe_decil,0.599873,rojo,Decil descalibrado: revisar la regla de negocio que lo usa.,p12
-propension_venta_financiera_v1,p11,2,performance,decil_2,oe_decil,0.911708,verde,,p12
-propension_venta_financiera_v1,p11,2,performance,decil_3,oe_decil,0.746775,rojo,Decil descalibrado: revisar la regla de negocio que lo usa.,p12
-propension_venta_financiera_v1,p11,2,performance,decil_4,oe_decil,0.616475,rojo,Decil descalibrado: revisar la regla de negocio que lo usa.,p12
-propension_venta_financiera_v1,p11,2,performance,decil_5,oe_decil,0.610073,rojo,Decil descalibrado: revisar la regla de negocio que lo usa.,p12
-propension_venta_financiera_v1,p11,2,performance,decil_6,oe_decil,0.664415,rojo,Decil descalibrado: revisar la regla de negocio que lo usa.,p12
-propension_venta_financiera_v1,p11,2,performance,decil_7,oe_decil,0.756828,rojo,Decil descalibrado: revisar la regla de negocio que lo usa.,p12
-propension_venta_financiera_v1,p11,2,performance,decil_8,oe_decil,0.761509,rojo,Decil descalibrado: revisar la regla de negocio que lo usa.,p12
-propension_venta_financiera_v1,p11,2,performance,decil_9,oe_decil,0.624911,rojo,Decil descalibrado: revisar la regla de negocio que lo usa.,p12
-propension_venta_financiera_v1,p11,2,performance,decil_10,oe_decil,0.861845,ambar,Revisar la calibracion del decil.,p12
+propension_venta_financiera_v1,p11,2,performance,,gini_pct,71.899803,verde,,p12
+propension_venta_financiera_v1,p11,2,performance,,gini_caida_pts,-4.016203,verde,,p12
+propension_venta_financiera_v1,p11,2,performance,,gini_referencia_pct,67.8836,info,,p12
+propension_venta_financiera_v1,p11,2,performance,,oe_global,0.89191,ambar,Calibracion desviada: revisar la probabilidad usada en la ganancia esperada.,p12
+propension_venta_financiera_v1,p11,2,performance,decil_1,oe_decil,0.359612,rojo,Decil descalibrado: revisar la regla de negocio que lo usa.,p12
+propension_venta_financiera_v1,p11,2,performance,decil_2,oe_decil,0.481952,rojo,Decil descalibrado: revisar la regla de negocio que lo usa.,p12
+propension_venta_financiera_v1,p11,2,performance,decil_3,oe_decil,0.485322,rojo,Decil descalibrado: revisar la regla de negocio que lo usa.,p12
+propension_venta_financiera_v1,p11,2,performance,decil_4,oe_decil,0.57541,rojo,Decil descalibrado: revisar la regla de negocio que lo usa.,p12
+propension_venta_financiera_v1,p11,2,performance,decil_5,oe_decil,0.621309,rojo,Decil descalibrado: revisar la regla de negocio que lo usa.,p12
+propension_venta_financiera_v1,p11,2,performance,decil_6,oe_decil,0.692743,rojo,Decil descalibrado: revisar la regla de negocio que lo usa.,p12
+propension_venta_financiera_v1,p11,2,performance,decil_7,oe_decil,0.720135,rojo,Decil descalibrado: revisar la regla de negocio que lo usa.,p12
+propension_venta_financiera_v1,p11,2,performance,decil_8,oe_decil,0.921284,verde,,p12
+propension_venta_financiera_v1,p11,2,performance,decil_9,oe_decil,0.943148,verde,,p12
+propension_venta_financiera_v1,p11,2,performance,decil_10,oe_decil,0.997548,verde,,p12
+propension_venta_financiera_v1,p11,2,performance,prm_svprmecs06m,var_target_max_dif_relativa_pct,21.495738,verde,,p12
+propension_venta_financiera_v1,p11,2,performance,prm_svprmecs06m,var_target_cambio_orden,0.0,verde,,p12
 propension_venta_financiera_v1,p11,2,performance,nro_producto_6m,var_target_max_dif_relativa_pct,27.37012,verde,,p12
 propension_venta_financiera_v1,p11,2,performance,nro_producto_6m,var_target_cambio_orden,0.0,verde,,p12
 propension_venta_financiera_v1,p11,2,performance,ctd_camptot06m,var_target_max_dif_relativa_pct,40.67087,rojo,Cambio la relacion variable-target (P(y|X)): senal directa de concept drift.,p12
 propension_venta_financiera_v1,p11,2,performance,ctd_camptot06m,var_target_cambio_orden,0.0,verde,,p12
-propension_venta_financiera_v1,p11,2,performance,flg_saltotppe12m,var_target_max_dif_relativa_pct,27.30243,verde,,p12
-propension_venta_financiera_v1,p11,2,performance,flg_saltotppe12m,var_target_cambio_orden,0.0,verde,,p12
 propension_venta_financiera_v1,p11,2,performance,prom_uso_tc_rccsf3m,var_target_max_dif_relativa_pct,29.871942,verde,,p12
 propension_venta_financiera_v1,p11,2,performance,prom_uso_tc_rccsf3m,var_target_cambio_orden,0.0,verde,,p12
-propension_venta_financiera_v1,p11,2,performance,prm_svprmecs06m,var_target_max_dif_relativa_pct,21.495738,verde,,p12
-propension_venta_financiera_v1,p11,2,performance,prm_svprmecs06m,var_target_cambio_orden,0.0,verde,,p12
+propension_venta_financiera_v1,p11,2,performance,lin_tcrrstsf03m,var_target_max_dif_relativa_pct,26.060068,verde,,p12
+propension_venta_financiera_v1,p11,2,performance,lin_tcrrstsf03m,var_target_cambio_orden,0.0,verde,,p12
 propension_venta_financiera_v1,p11,2,performance,,orden_grupos_pct,100.0,verde,,p12
-propension_venta_financiera_v1,p11,2,performance,grupo_1,tasa_venta_grupo_pct,15.435183,info,,p12
-propension_venta_financiera_v1,p11,2,performance,grupo_2,tasa_venta_grupo_pct,8.548797,info,,p12
-propension_venta_financiera_v1,p11,2,performance,grupo_3,tasa_venta_grupo_pct,5.575035,info,,p12
-propension_venta_financiera_v1,p11,2,performance,grupo_4,tasa_venta_grupo_pct,2.940233,info,,p12
-propension_venta_financiera_v1,p11,2,performance,grupo_5,tasa_venta_grupo_pct,1.909215,info,,p12
-propension_venta_financiera_v1,p11,2,performance,grupo_6,tasa_venta_grupo_pct,1.344034,info,,p12
-propension_venta_financiera_v1,p11,2,performance,grupo_7,tasa_venta_grupo_pct,0.935761,info,,p12
-propension_venta_financiera_v1,p11,2,performance,grupo_8,tasa_venta_grupo_pct,0.666258,info,,p12
-propension_venta_financiera_v1,p11,2,performance,grupo_9,tasa_venta_grupo_pct,0.455235,info,,p12
-propension_venta_financiera_v1,p11,2,performance,grupo_10,tasa_venta_grupo_pct,0.075131,info,,p12
-propension_venta_financiera_v1,p11,2,negocio,,ganancia_real_top20,-43450.0,info,,p12
-propension_venta_financiera_v1,p11,2,negocio,,ganancia_esperada_top20,145960.19,info,,p12
-propension_venta_financiera_v1,p11,2,negocio,,ratio_real_esperada_top20,-0.2977,info,,p12
-propension_venta_financiera_v1,p11,2,negocio,,valor_incremental_vs_azar,487596.98,info,,p12
-propension_venta_financiera_v1,p11,2,negocio,,valor_incremental_por_cliente,6.412,rojo,Caida sostenida dos meses: escalar a negocio y considerar gatillo.,p12
+propension_venta_financiera_v1,p11,2,performance,grupo_1,tasa_venta_grupo_pct,19.247962,info,,p12
+propension_venta_financiera_v1,p11,2,performance,grupo_2,tasa_venta_grupo_pct,8.578688,info,,p12
+propension_venta_financiera_v1,p11,2,performance,grupo_3,tasa_venta_grupo_pct,5.224404,info,,p12
+propension_venta_financiera_v1,p11,2,performance,grupo_4,tasa_venta_grupo_pct,2.779857,info,,p12
+propension_venta_financiera_v1,p11,2,performance,grupo_5,tasa_venta_grupo_pct,1.607247,info,,p12
+propension_venta_financiera_v1,p11,2,performance,grupo_6,tasa_venta_grupo_pct,1.034616,info,,p12
+propension_venta_financiera_v1,p11,2,performance,grupo_7,tasa_venta_grupo_pct,0.674423,info,,p12
+propension_venta_financiera_v1,p11,2,performance,grupo_8,tasa_venta_grupo_pct,0.525993,info,,p12
+propension_venta_financiera_v1,p11,2,performance,grupo_9,tasa_venta_grupo_pct,0.354072,info,,p12
+propension_venta_financiera_v1,p11,2,performance,grupo_10,tasa_venta_grupo_pct,0.150263,info,,p12
+propension_venta_financiera_v1,p11,2,negocio,,ganancia_real_top20,19550.0,info,,p12
+propension_venta_financiera_v1,p11,2,negocio,,ganancia_esperada_top20,30113.01,info,,p12
+propension_venta_financiera_v1,p11,2,negocio,,ratio_real_esperada_top20,0.6492,info,,p12
+propension_venta_financiera_v1,p11,2,negocio,,valor_incremental_vs_azar,550596.98,info,,p12
+propension_venta_financiera_v1,p11,2,negocio,,valor_incremental_por_cliente,7.2405,rojo,Caida sostenida dos meses: escalar a negocio y considerar gatillo.,p12
 propension_venta_financiera_v1,p11,2,negocio,,negocio_cae_vs_referencia,1.0,rojo,Caida sostenida del valor de negocio.,p12

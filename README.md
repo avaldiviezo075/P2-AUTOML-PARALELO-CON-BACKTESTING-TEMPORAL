@@ -41,7 +41,7 @@ aprobacion_challenger          aprobar / rechazar / revertir (persona responsabl
   scheduler) y MLflow 2.22.0 (tracking y Model Registry), con una sola imagen `automl-mcd402:latest`.
   Sin GPU.
 - **Esquema temporal:** entrenamiento con **p1–p5**, **p6** como referencia fuera de tiempo
-  (backtest y calibración) y **p7 en adelante** como producción. El target llega con **1 mes de
+  (backtest) y **p7 en adelante** como producción. El target llega con **1 mes de
   rezago**.
 - **Model Registry:** `propension_venta_financiera` con los aliases `@champion`, `@challenger` y
   `@champion_anterior` (este último para revertir).
@@ -70,12 +70,13 @@ La primera vez construye la imagen. `airflow-init` migra la base y crea el usuar
 
 ## Orden de ejecución
 
-En Airflow, activar los DAG y dispararlos en este orden (*Trigger DAG w/ config*):
+En Airflow, activar los DAG y dispararlos en este orden. La configuración JSON se pega en el
+formulario `http://localhost:8080/dags/<dag_id>/trigger` (caja **Configuration JSON**); en Airflow
+2.10 el botón ▶ de la lista dispara sin formulario.
 
 1. **`automl_venta_financiera`**, sin configuración: entrena con p1–p5, hace backtesting en p6,
-   elige el campeón (GetBestModel, D8) y lo registra como `@champion`. Tarda unos 11 minutos.
-   Una corrida desde cero elige **xgb** como v1. En el ciclo documentado, la v1 es **lda** porque se
-   eligió antes de actualizar D8 (el criterio anterior premiaba el menor decay). Ver D8 en
+   elige el campeón (GetBestModel, D8) entre 9 modelos de árboles y boosting y lo registra como
+   `@champion`. Tarda unos 12 minutos. Una corrida desde cero elige **xgb** como v1. Ver D8 en
    `docs/decisiones_diseno.md`.
 2. **`inferencia_venta_financiera`** con `{"mes": "p7"}`. Repetir **en orden** para p8, p9... Cada
    mes dispara solo el monitoreo y este regenera el tablero. El orden importa: la migración entre
@@ -117,7 +118,7 @@ Cambiar una política no requiere cambiar código (enunciado 4.1).
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml), en cada push o pull request a `main`:
 
-1. **pruebas:** pytest (32 pruebas en `tests/`) con `requirements-ci.txt`, sin Airflow ni MLflow.
+1. **pruebas:** pytest (35 pruebas en `tests/`) con `requirements-ci.txt`, sin Airflow ni MLflow.
 2. **imagen:** `docker build` y validación de que los 4 DAG cargan (`tests/validar_dags.py`).
 3. **publicar:** solo en `main` y solo si el repo es público, publica `reports/` en GitHub Pages. Con el repo privado se salta.
 

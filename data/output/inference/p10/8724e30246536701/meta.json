@@ -1,0 +1,16 @@
+{
+  "ruta": "/app/data/input/p10_extrac.csv",
+  "data_hash": "f408f91d577b22b5ab55679ccf8e2059",
+  "n_filas": 317378,
+  "fecha": 20221201,
+  "mes": "p10",
+  "corrida_inf": "8724e30246536701",
+  "carpeta": "/app/data/output/inference/p10/8724e30246536701",
+  "model_version": "1",
+  "model_registry_version": "1",
+  "model_name": "xgb",
+  "modelo_registrado": "propension_venta_financiera",
+  "model_alias": "champion",
+  "model_run_id": "41f9ee1bbdf04af9b194ea28548f7538",
+  "inference_run_id": "77e0806c74b44328939a1282ddf3bd3f"
+}

@@ -1,19 +1,21 @@
 {
-  "fecha": "2026-12-04T02:13:13",
-  "origen_gatillo": "p11",
-  "mes_comparacion": "p10",
-  "airflow_dag_run_id": "manual__2026-12-04T02:03:30.647700+00:00",
+  "fecha": "2026-12-08T17:59:48",
+  "origen_gatillo": "p12",
+  "mes_comparacion": "p11",
+  "airflow_dag_run_id": "gatillo_forzado_p11",
+  "demostracion": "Gatillo forzado (enunciado 4.1). Mes elegido como propuesta propia: p11 es el ultimo mes con target y la politica no se disparo en p7-p12. Se envia la misma conf que habria enviado el monitoreo de p12. Politica de aceptacion sin cambios. Antes, el gatillo forzado de p8 (v2) fue rechazado por la politica.",
   "politica": {
     "ventana_meses": 5,
     "aceptacion": {
       "gini_margen_pts": 1.0,
       "oe_en_verde": true,
       "negocio_no_peor": true
-    }
+    },
+    "modo_aprobacion": "manual"
   },
   "champion": {
     "version": "1",
-    "algoritmo": "lda",
+    "algoritmo": "xgb",
     "periodos_entrenamiento": [
       1,
       2,
@@ -22,52 +24,52 @@
       5
     ],
     "periodo_referencia": 6,
-    "gini_pct": 65.9365,
-    "oe_global": 0.7685,
-    "ganancia_real_top": -747800.0,
-    "valor_incremental": 1622594.94,
-    "tasa_top_pct": 7.6438
+    "gini_pct": 71.8998,
+    "oe_global": 0.8919,
+    "ganancia_real_top": 19550.0,
+    "valor_incremental": 550596.98,
+    "tasa_top_pct": 10.2571
   },
   "challenger": {
     "version": "3",
-    "algoritmo": "svm_lineal",
+    "algoritmo": "xgb",
     "periodos_entrenamiento": [
-      4,
       5,
       6,
       7,
-      8
+      8,
+      9
     ],
-    "periodo_referencia": 9,
-    "gini_pct": 66.6493,
-    "oe_global": 1.0144,
-    "ganancia_real_top": -691800.0,
-    "valor_incremental": 1678594.94,
-    "tasa_top_pct": 7.8203
+    "periodo_referencia": 10,
+    "gini_pct": 72.3222,
+    "oe_global": 0.8311,
+    "ganancia_real_top": 22050.0,
+    "valor_incremental": 553096.98,
+    "tasa_top_pct": 10.29
   },
   "resultado": "pierde",
   "criterios": {
     "gini": {
       "regla": "Gini challenger >= Gini champion + 1.0 pts",
-      "challenger": 66.6493,
-      "umbral": 66.9365,
+      "challenger": 72.3222,
+      "umbral": 72.8998,
       "cumple": false
     },
     "calibracion": {
       "regla": "O/E challenger en [0.9, 1.1]",
-      "challenger": 1.0144,
+      "challenger": 0.8311,
       "umbral": [
         0.9,
         1.1
       ],
-      "cumple": true
+      "cumple": false
     },
     "negocio": {
       "regla": "Ganancia real del top 20 % challenger >= champion",
-      "challenger": -691800.0,
-      "umbral": -747800.0,
+      "challenger": 22050.0,
+      "umbral": 19550.0,
       "cumple": true
     }
   },
-  "motivo": "No cumple: gini. Se rechaza; el champion sigue."
+  "motivo": "No cumple: gini, calibracion. Se rechaza; el champion sigue."
 }

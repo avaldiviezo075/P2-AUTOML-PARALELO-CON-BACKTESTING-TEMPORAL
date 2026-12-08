@@ -1,42 +1,42 @@
 modelo,fecha,nivel,dimension,variable,indicador,valor,estado,accion,medido_en
-propension_venta_financiera_v1,p9,2,performance,,gini_pct,60.810654,verde,,p10
-propension_venta_financiera_v1,p9,2,performance,,gini_caida_pts,3.568046,ambar,Performance en observacion: confirmar el mes siguiente.,p10
-propension_venta_financiera_v1,p9,2,performance,,gini_referencia_pct,64.3787,info,,p10
-propension_venta_financiera_v1,p9,2,performance,,oe_global,0.749054,rojo,Descalibracion: la ganancia esperada no es confiable; recalibrar o gatillar challenger.,p10
-propension_venta_financiera_v1,p9,2,performance,decil_1,oe_decil,1.075816,verde,,p10
-propension_venta_financiera_v1,p9,2,performance,decil_2,oe_decil,1.233706,rojo,Decil descalibrado: revisar la regla de negocio que lo usa.,p10
-propension_venta_financiera_v1,p9,2,performance,decil_3,oe_decil,0.859825,ambar,Revisar la calibracion del decil.,p10
-propension_venta_financiera_v1,p9,2,performance,decil_4,oe_decil,0.873999,ambar,Revisar la calibracion del decil.,p10
-propension_venta_financiera_v1,p9,2,performance,decil_5,oe_decil,0.904372,verde,,p10
-propension_venta_financiera_v1,p9,2,performance,decil_6,oe_decil,0.741383,rojo,Decil descalibrado: revisar la regla de negocio que lo usa.,p10
-propension_venta_financiera_v1,p9,2,performance,decil_7,oe_decil,0.60646,rojo,Decil descalibrado: revisar la regla de negocio que lo usa.,p10
-propension_venta_financiera_v1,p9,2,performance,decil_8,oe_decil,0.643011,rojo,Decil descalibrado: revisar la regla de negocio que lo usa.,p10
-propension_venta_financiera_v1,p9,2,performance,decil_9,oe_decil,0.665411,rojo,Decil descalibrado: revisar la regla de negocio que lo usa.,p10
-propension_venta_financiera_v1,p9,2,performance,decil_10,oe_decil,0.834055,ambar,Revisar la calibracion del decil.,p10
+propension_venta_financiera_v1,p9,2,performance,,gini_pct,69.838553,verde,,p10
+propension_venta_financiera_v1,p9,2,performance,,gini_caida_pts,-1.954953,verde,,p10
+propension_venta_financiera_v1,p9,2,performance,,gini_referencia_pct,67.8836,info,,p10
+propension_venta_financiera_v1,p9,2,performance,,oe_global,1.052602,verde,,p10
+propension_venta_financiera_v1,p9,2,performance,decil_1,oe_decil,0.32552,rojo,Decil descalibrado: revisar la regla de negocio que lo usa.,p10
+propension_venta_financiera_v1,p9,2,performance,decil_2,oe_decil,0.416789,rojo,Decil descalibrado: revisar la regla de negocio que lo usa.,p10
+propension_venta_financiera_v1,p9,2,performance,decil_3,oe_decil,0.673976,rojo,Decil descalibrado: revisar la regla de negocio que lo usa.,p10
+propension_venta_financiera_v1,p9,2,performance,decil_4,oe_decil,0.878326,ambar,Revisar la calibracion del decil.,p10
+propension_venta_financiera_v1,p9,2,performance,decil_5,oe_decil,0.891901,ambar,Revisar la calibracion del decil.,p10
+propension_venta_financiera_v1,p9,2,performance,decil_6,oe_decil,1.075744,verde,,p10
+propension_venta_financiera_v1,p9,2,performance,decil_7,oe_decil,1.133594,ambar,Revisar la calibracion del decil.,p10
+propension_venta_financiera_v1,p9,2,performance,decil_8,oe_decil,1.212096,rojo,Decil descalibrado: revisar la regla de negocio que lo usa.,p10
+propension_venta_financiera_v1,p9,2,performance,decil_9,oe_decil,1.248439,rojo,Decil descalibrado: revisar la regla de negocio que lo usa.,p10
+propension_venta_financiera_v1,p9,2,performance,decil_10,oe_decil,0.987849,verde,,p10
+propension_venta_financiera_v1,p9,2,performance,prm_svprmecs06m,var_target_max_dif_relativa_pct,8.218281,verde,,p10
+propension_venta_financiera_v1,p9,2,performance,prm_svprmecs06m,var_target_cambio_orden,0.0,verde,,p10
 propension_venta_financiera_v1,p9,2,performance,nro_producto_6m,var_target_max_dif_relativa_pct,22.004739,verde,,p10
 propension_venta_financiera_v1,p9,2,performance,nro_producto_6m,var_target_cambio_orden,0.0,verde,,p10
 propension_venta_financiera_v1,p9,2,performance,ctd_camptot06m,var_target_max_dif_relativa_pct,33.360844,rojo,Cambio la relacion variable-target (P(y|X)): senal directa de concept drift.,p10
 propension_venta_financiera_v1,p9,2,performance,ctd_camptot06m,var_target_cambio_orden,0.0,verde,,p10
-propension_venta_financiera_v1,p9,2,performance,flg_saltotppe12m,var_target_max_dif_relativa_pct,16.681339,verde,,p10
-propension_venta_financiera_v1,p9,2,performance,flg_saltotppe12m,var_target_cambio_orden,0.0,verde,,p10
 propension_venta_financiera_v1,p9,2,performance,prom_uso_tc_rccsf3m,var_target_max_dif_relativa_pct,23.897984,verde,,p10
 propension_venta_financiera_v1,p9,2,performance,prom_uso_tc_rccsf3m,var_target_cambio_orden,0.0,verde,,p10
-propension_venta_financiera_v1,p9,2,performance,prm_svprmecs06m,var_target_max_dif_relativa_pct,8.218281,verde,,p10
-propension_venta_financiera_v1,p9,2,performance,prm_svprmecs06m,var_target_cambio_orden,0.0,verde,,p10
+propension_venta_financiera_v1,p9,2,performance,lin_tcrrstsf03m,var_target_max_dif_relativa_pct,18.918715,rojo,Cambio la relacion variable-target (P(y|X)): senal directa de concept drift.,p10
+propension_venta_financiera_v1,p9,2,performance,lin_tcrrstsf03m,var_target_cambio_orden,1.0,rojo,El orden de los tramos de la variable se invirtio: revisar la variable y su efecto.,p10
 propension_venta_financiera_v1,p9,2,performance,,orden_grupos_pct,97.777778,verde,,p10
-propension_venta_financiera_v1,p9,2,performance,grupo_1,tasa_venta_grupo_pct,14.035487,info,,p10
-propension_venta_financiera_v1,p9,2,performance,grupo_2,tasa_venta_grupo_pct,7.531237,info,,p10
-propension_venta_financiera_v1,p9,2,performance,grupo_3,tasa_venta_grupo_pct,5.414013,info,,p10
-propension_venta_financiera_v1,p9,2,performance,grupo_4,tasa_venta_grupo_pct,4.201473,info,,p10
-propension_venta_financiera_v1,p9,2,performance,grupo_5,tasa_venta_grupo_pct,3.204426,info,,p10
-propension_venta_financiera_v1,p9,2,performance,grupo_6,tasa_venta_grupo_pct,2.210761,info,,p10
-propension_venta_financiera_v1,p9,2,performance,grupo_7,tasa_venta_grupo_pct,1.441244,info,,p10
-propension_venta_financiera_v1,p9,2,performance,grupo_8,tasa_venta_grupo_pct,0.571241,info,,p10
-propension_venta_financiera_v1,p9,2,performance,grupo_9,tasa_venta_grupo_pct,0.116661,info,,p10
-propension_venta_financiera_v1,p9,2,performance,grupo_10,tasa_venta_grupo_pct,0.249133,info,,p10
-propension_venta_financiera_v1,p9,2,negocio,,ganancia_real_top20,-382050.0,info,,p10
-propension_venta_financiera_v1,p9,2,negocio,,ganancia_esperada_top20,420283.11,info,,p10
-propension_venta_financiera_v1,p9,2,negocio,,ratio_real_esperada_top20,-0.909,info,,p10
-propension_venta_financiera_v1,p9,2,negocio,,valor_incremental_vs_azar,1372993.31,info,,p10
-propension_venta_financiera_v1,p9,2,negocio,,valor_incremental_por_cliente,5.2056,ambar,Valor de negocio por debajo de la referencia: vigilar el mes siguiente.,p10
+propension_venta_financiera_v1,p9,2,performance,grupo_1,tasa_venta_grupo_pct,18.979375,info,,p10
+propension_venta_financiera_v1,p9,2,performance,grupo_2,tasa_venta_grupo_pct,9.228781,info,,p10
+propension_venta_financiera_v1,p9,2,performance,grupo_3,tasa_venta_grupo_pct,5.535335,info,,p10
+propension_venta_financiera_v1,p9,2,performance,grupo_4,tasa_venta_grupo_pct,3.467834,info,,p10
+propension_venta_financiera_v1,p9,2,performance,grupo_5,tasa_venta_grupo_pct,2.142837,info,,p10
+propension_venta_financiera_v1,p9,2,performance,grupo_6,tasa_venta_grupo_pct,1.374408,info,,p10
+propension_venta_financiera_v1,p9,2,performance,grupo_7,tasa_venta_grupo_pct,1.142302,info,,p10
+propension_venta_financiera_v1,p9,2,performance,grupo_8,tasa_venta_grupo_pct,0.500468,info,,p10
+propension_venta_financiera_v1,p9,2,performance,grupo_9,tasa_venta_grupo_pct,0.138534,info,,p10
+propension_venta_financiera_v1,p9,2,performance,grupo_10,tasa_venta_grupo_pct,0.184142,info,,p10
+propension_venta_financiera_v1,p9,2,negocio,,ganancia_real_top20,150950.0,info,,p10
+propension_venta_financiera_v1,p9,2,negocio,,ganancia_esperada_top20,-64801.08,info,,p10
+propension_venta_financiera_v1,p9,2,negocio,,ratio_real_esperada_top20,-2.3294,info,,p10
+propension_venta_financiera_v1,p9,2,negocio,,valor_incremental_vs_azar,1905993.31,info,,p10
+propension_venta_financiera_v1,p9,2,negocio,,valor_incremental_por_cliente,7.2264,ambar,Valor de negocio por debajo de la referencia: vigilar el mes siguiente.,p10
 propension_venta_financiera_v1,p9,2,negocio,,negocio_cae_vs_referencia,1.0,ambar,Primer mes con caida del valor.,p10
