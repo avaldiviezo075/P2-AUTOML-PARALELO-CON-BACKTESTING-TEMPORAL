@@ -15,7 +15,7 @@ Todo corre con `docker compose`. GitHub queda como repositorio, CI y publicació
 
 | | |
 |---|---|
-| Tablero | `reports/index.html` (se abre en el navegador, sin Docker). El repo es privado, como pide el curso, y GitHub Pages no publica repos privados en cuenta gratuita; el CI lo publica solo si el repo pasa a público |
+| Tablero | `reports/index.html` (se abre en el navegador, sin Docker). El repo es público, así que el CI también lo publica en GitHub Pages (solo agregados, nada por cliente) |
 | Decisiones de diseño | [`docs/decisiones_diseno.md`](docs/decisiones_diseno.md) (D1–D14 y sus actualizaciones; D20–D24 del Proyecto Final) |
 | CD/CT | [`docs/cd_ct.md`](docs/cd_ct.md) |
 | Storytelling | [`docs/storytelling.pdf`](docs/storytelling.pdf) |
