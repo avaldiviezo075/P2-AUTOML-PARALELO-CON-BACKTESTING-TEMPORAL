@@ -18,6 +18,7 @@ Todo corre con `docker compose`. GitHub queda como repositorio, CI y publicació
 | Tablero | `reports/index.html` (se abre en el navegador, sin Docker). El repo es público, así que el CI también lo publica en GitHub Pages (solo agregados, nada por cliente) |
 | Decisiones de diseño | [`docs/decisiones_diseno.md`](docs/decisiones_diseno.md) (D1–D14 y sus actualizaciones; D20–D24 del Proyecto Final) |
 | CD/CT | [`docs/cd_ct.md`](docs/cd_ct.md) |
+| CI/CD/CT local con Jenkins (extra) | [`docs/ci_cd_ct_local.md`](docs/ci_cd_ct_local.md) |
 | Storytelling | [`docs/storytelling.pdf`](docs/storytelling.pdf) |
 
 ## Arquitectura
@@ -151,7 +152,9 @@ data/                      datos y salidas locales (no se versionan los datos ni
   ya estaban en el repo y quedan como historial. No contienen datos de clientes.
 - El tablero publicado tiene solo agregados. El nombre de la persona responsable queda en MLflow, no
   en la página.
-- No se usa runner autohospedado: el repositorio es público (enunciado 4.4).
+- No se usa runner autohospedado de GitHub: el repositorio es público (enunciado 4.4). El CI/CD/CT
+  local (extra de la sección 4.4) usa Jenkins en la máquina del grupo, que solo lee `main` y nadie de
+  afuera puede dispararlo: ver [`docs/ci_cd_ct_local.md`](docs/ci_cd_ct_local.md).
 
 ## Antecedentes
 

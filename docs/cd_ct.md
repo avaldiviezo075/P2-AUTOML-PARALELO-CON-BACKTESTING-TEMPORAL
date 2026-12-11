@@ -15,6 +15,7 @@ cambiar código (enunciado 4.1). Las justificaciones están en `docs/decisiones_
 | CI: pruebas, imagen y validación de los DAG | GitHub Actions (`.github/workflows/ci.yml`) | Solo prueba código. El runner no tiene datos, GPU ni acceso a Airflow o MLflow (enunciado 4.4, clase 13) |
 | CD/CT: entrenamiento, inferencia, monitoreo, gatillo, challenger, aprobación y reversión | Plataforma local: `docker compose` con Airflow + MLflow + Postgres | Aquí están los datos y el Model Registry |
 | Publicación del tablero | GitHub Pages (job `publicar` del CI) | El tablero lo genera el pipeline (`reports/`) y solo tiene agregados |
+| CI/CD/CT local (extra) | Jenkins en la máquina del grupo (`Jenkinsfile`, [`ci_cd_ct_local.md`](ci_cd_ct_local.md)) | Cada push a `main` corre el CI con datos reales y, si pasa, despliega en Airflow y procesa el mes siguiente (gatillo → challenger → aprobación humana) |
 
 ## Flujo mensual
 

@@ -26,11 +26,26 @@ Parámetros del job (`Jenkinsfile`): `ENTRENAR` (auto, si, no), `MES` (vacío = 
 ## Cómo se levanta
 
 1. Jenkins LTS (`jenkins.war`, Java 21) en `http://127.0.0.1:8090`, solo accesible desde la máquina.
-2. Job de tipo Pipeline que lee el `Jenkinsfile` de la rama vigilada (clon shallow, `core.longpaths`
+2. Job de tipo Pipeline que lee el `Jenkinsfile` de `main` en GitHub (clon shallow, `core.longpaths`
    activo para las rutas largas de Windows).
-3. Cada commit a la rama dispara el job en menos de un minuto (`pollSCM`).
+3. Cada push a `main` dispara el job en menos de un minuto (`pollSCM`).
+4. Hay **un solo Airflow**: el que despliega Jenkins en su carpeta de trabajo, como el runner del
+   profesor en la S14 (Airflow en `http://localhost:8080`, MLflow en `http://localhost:5000`).
+
+## Evidencia (2026-12-10, primero en una rama local)
+
+| Ejecución | Cómo se disparó | Resultado |
+|---|---|---|
+| #4 | A mano (primera vez) | CI: 37 pruebas, 4 DAG, datos reales p1–p12. CD: despliegue, CT inicial (champion xgb v1, Gini test 71.0 % ≥ 50 %), inferencia p7 → monitoreo, gatillo no disparado |
+| #5 | **Solo, por un commit** (46 s después) | CI y CD; inferencia p8 → monitoreo, gatillo no disparado (se mantiene el champion, no reentrena) |
+| #6 | `FORZAR_GATILLO=si`, `MES=p9` | Challenger v2 comparado en p8: Gini 69.05 < 70.17 ✗, O/E 1.47 ✗, negocio ✓ → rechazado, el champion sigue (mismo resultado que D21) |
+
+Las ejecuciones #1 a #3 fallaron al descargar el código (el repo local era un clon shallow y Windows
+limita las rutas a 260 caracteres); se corrigió con clon de profundidad 1 y `core.longpaths`.
 
 ## Límites
 
 - Corre en la laptop: si está apagada, no hay CI/CD local (el CI de GitHub sigue en cada push).
 - El primer despliegue entrena el champion desde cero (unos 15 minutos).
+- Si un challenger gana, Jenkins no lo aprueba: queda `@challenger` y la persona responsable decide
+  con el DAG `aprobacion_challenger` (ver `docs/cd_ct.md`).

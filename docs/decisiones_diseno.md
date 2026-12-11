@@ -623,7 +623,7 @@ queda como repositorio, CI y publicación del tablero.
 | Limitación | En este proyecto | Mitigación |
 |---|---|---|
 | **Datos** | Los datos de clientes no pueden subirse a un repositorio público | `data/input/` en `.gitignore`; los datos se descargan del Drive del curso (`src/drive.py`). El tablero publica solo agregados y el CI usa datos sintéticos |
-| **Seguridad** | En un repo público, un runner autohospedado permite que un pull request de un fork ejecute código en la máquina del grupo | No se usa runner autohospedado (el enunciado exige repo privado para eso). No hay secretos en el repo (`.env` ignorado) |
+| **Seguridad** | En un repo público, un runner autohospedado permite que un pull request de un fork ejecute código en la máquina del grupo | No se usa runner autohospedado de GitHub (el enunciado exige repo privado para eso). El CI/CD/CT local usa Jenkins, que solo lee `main` cada minuto: nadie de afuera puede dispararlo (propuesta propia; clase 14: Jenkins también sirve; ver `docs/ci_cd_ct_local.md`). No hay secretos en el repo (`.env` ignorado) |
 | **Almacenamiento** | Límites de tamaño por archivo y por repositorio; no sirve para modelos ni artefactos | `*.pkl` y `mlflow/artifacts/` fuera del repo. Los modelos viven en MLflow local |
 | **Costos y cuotas** | Gratis para repos públicos, con límites por job (6 h) y runners de 16 GB sin GPU | El CI es liviano (pytest + build) y el entrenamiento nunca corre en el runner |
 | **Dependencia del proveedor** | El workflow y Pages son de GitHub | Los pasos del CI son comandos estándar (`pytest`, `docker build`) que se corren igual en local o en otra herramienta de CI. El pipeline completo corre con `docker compose` sin GitHub |
