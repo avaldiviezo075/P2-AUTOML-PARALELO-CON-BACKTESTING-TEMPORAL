@@ -387,3 +387,12 @@ tablero:
   # La pagina es publica: por defecto se muestra el rol, no el nombre (el nombre queda en MLflow).
   responsable_publico: "Responsable del modelo"
   mostrar_nombre_responsable: false
+
+# =============================================================================
+# CI/CD/CT LOCAL CON JENKINS (extra de la Seccion 4.4)
+# =============================================================================
+# Jenkinsfile -> scripts/ci_local.sh (CI) y scripts/cd_local.sh (CD y CT), con el mismo
+# esquema que el CI/CD autohospedado del repo del profesor (S14).
+cd_local:
+  meses_datos: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]   # meses que valida el CI con datos reales
+  gini_minimo_pct: 50   # gate del CD: Gini del champion >= 50 % ("satisfactorio", enunciado 4.3)
