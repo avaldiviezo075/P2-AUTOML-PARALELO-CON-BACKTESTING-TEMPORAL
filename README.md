@@ -76,7 +76,7 @@ formulario `http://localhost:8080/dags/<dag_id>/trigger` (caja **Configuration J
 
 1. **`automl_venta_financiera`**, sin configuración: entrena con p1–p5, hace backtesting en p6,
    elige el campeón (GetBestModel, D8) entre 9 modelos de árboles y boosting y lo registra como
-   `@champion`. Tarda unos 12 minutos. Una corrida desde cero elige **xgb** como v1. Ver D8 en
+   `@champion`. Tarda entre 12 y 17 minutos según la máquina. Una corrida desde cero elige **xgb** como v1. Ver D8 en
    `docs/decisiones_diseno.md`.
 2. **`inferencia_venta_financiera`** con `{"mes": "p7"}`. Repetir **en orden** para p8, p9... Cada
    mes dispara solo el monitoreo y este regenera el tablero. El orden importa: la migración entre

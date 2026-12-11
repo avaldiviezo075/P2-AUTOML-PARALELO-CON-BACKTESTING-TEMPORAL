@@ -91,6 +91,17 @@ docker compose exec airflow-scheduler airflow dags trigger aprobacion_challenger
   --conf '{"accion":"revertir","responsable":"<nombre>","motivo":"<motivo>"}'
 ```
 
+**Forzar el gatillo (reentrenamiento en vivo).** Se envía al DAG de entrenamiento la misma
+configuración que manda el monitoreo cuando el gatillo se dispara, más el motivo en `demostracion`.
+`mes_comparacion` es el mes medido (tiene que tener target) y `origen_gatillo`, el mes del monitoreo
+(el siguiente). El challenger entrena con la ventana corrida (D21), se compara en `mes_comparacion`
+y la política de `config.yaml` decide:
+
+```bash
+docker compose exec airflow-scheduler airflow dags trigger automl_venta_financiera \
+  --conf '{"modo":"challenger","mes_comparacion":"p11","origen_gatillo":"p12","demostracion":"<motivo>"}'
+```
+
 ## Cómo se revierte
 
 `revertir` mueve `@champion` a la versión guardada en `@champion_anterior`, en un solo paso, **sin
