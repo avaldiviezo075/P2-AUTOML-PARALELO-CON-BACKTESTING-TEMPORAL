@@ -1,0 +1,2 @@
+# Los scripts de bash del CI/CD local siempre con LF (Git en Windows los pasaria a CRLF y bash fallaria)
+*.sh text eol=lf
